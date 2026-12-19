@@ -101,3 +101,62 @@ char *out;
 	sub_29d9(buf, out);
 	msg_missing = 0;
 }
+
+print_message(n, win, color)
+int n;
+char *win;
+int color;
+{
+	char buf[80];
+
+	get_message(n, buf);
+	if (color >= 16)
+		sub_251d(win, buf, color - 15);
+	else
+		win_puts(win, buf, color);
+}
+
+extern int db_fd;			/* DS:0842 */
+extern long db_base[];			/* DS:3048: file offset of each record type */
+extern unsigned char dat_3070[], dat_3080[], dat_30c0[], dat_31c0[], dat_32c0[];
+extern int db_recsize[];		/* DS:3300 */
+extern char db_packed[];		/* DS:3338: records are compressed */
+
+/* Read (mode 0) or write (mode 1) record `index` of type `type`. */
+db_io(type, buf, index, mode)
+int type;
+char *buf;
+int index, mode;
+{
+	char tmp[255];
+
+	switch (type) {
+	case 2:
+	case 3:
+		index = dat_3070[index];
+		break;
+	case 5:
+		index = dat_3080[index];
+		break;
+	case 7:
+		index = dat_30c0[index];
+		break;
+	case 4:
+		index = dat_31c0[index];
+		break;
+	case 8:
+		index = dat_32c0[index];
+		break;
+	}
+	sub_3640();
+	lseek(db_fd, (long)index * db_recsize[type] + db_base[type], 0);
+	if (db_packed[type] == 0) {
+		if (mode == 0)
+			read(db_fd, buf, db_recsize[type]);
+		else if (mode == 1)
+			write(db_fd, buf, db_recsize[type]);
+	} else if (mode == 0) {
+		read(db_fd, tmp, db_recsize[type]);
+		sub_29d9(tmp, buf);
+	}
+}
