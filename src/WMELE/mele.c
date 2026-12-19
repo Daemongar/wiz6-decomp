@@ -98,8 +98,8 @@ struct member {			/* one monster of a group, 0x2c bytes */
 
 struct group {			/* 0x1a0 bytes, DS:43a8 */
 	struct member m[9];
-	char f18c[6];
-	char f192[4];
+	unsigned char f18c[6];	/* timed effects */
+	unsigned char f192[4];
 	char f196[4];
 	unsigned char mon;	/* +19a */
 	unsigned char slot;	/* +19b picture slot */
@@ -279,7 +279,7 @@ int mon, g;
 }
 
 extern int dat_4ed8;
-extern char dat_4eda;
+extern int dat_4eda;
 
 /* Group 0 is the party. */
 sub_4d5b()
@@ -1122,4 +1122,144 @@ sub_6fb6()
 		free(sprites[i]);
 	for (j = 0; j < 3; j++)
 		dat_4322[j + 4] = 0;
+}
+
+/* The monsters approach. */
+sub_70ce()
+{
+	int i;
+
+	for (i = 0; i < nparty; i++)
+		draw_member(i);
+	sub_6bf6();
+	sub_6e12(0);
+	if (dat_5012 == 0)
+		sub_574b();
+	dat_5012 = 0;
+	game_state = 12;
+}
+
+/* Wear off the groups' timed effects. */
+sub_7113()
+{
+	int g, i, d, v;
+
+	for (g = 0; g < 7; g++) {
+		for (i = 0; i < 6; i++) {
+			if ((v = dat_43a8[g]->f18c[i]) > 0) {
+				switch (i) {
+				case 0:
+					d = v / 10;
+					break;
+				case 1:
+					d = v / 10;
+					break;
+				case 2:
+					d = v / 12;
+					break;
+				case 3:
+					d = v / 12;
+					break;
+				case 4:
+					d = v / 20;
+					break;
+				case 5:
+					d = 1;
+					break;
+				}
+				if (d < 1)
+					d = 1;
+				v -= d;
+				if (v < 0)
+					v = 0;
+				dat_43a8[g]->f18c[i] = v;
+			}
+		}
+		for (i = 0; i < 4; i++)
+			if (dat_43a8[g]->f192[i] > 0)
+				dat_43a8[g]->f192[i]--;
+	}
+	if (dat_4ed8 > 0)
+		dat_4eda = dat_43a8[0]->f18c[4];
+	if (dat_4eda <= 0) {
+		dat_4ed8 = 0;
+		dat_4eda = 0;
+	}
+}
+
+/* End of a combat round. */
+sub_724f()
+{
+	int i;
+
+	sub_5c7a();
+	sub_55ea();
+	sub_53ca(6);
+	sub_7113();
+	sub_32be(dat_438a, 0x20, 3, 0);
+	sub_02f0(dat_438c, 0);
+	sub_02f0(dat_4fb6, 0);
+	if (dat_4356 == 1) {
+		for (i = 0; i < nparty; i++)
+			draw_member(i);
+		sub_6fb6();
+		game_state = dat_4fce;
+	} else {
+		game_state = 11;
+		sub_2a63();
+	}
+}
+
+struct window *open_window();
+char *malloc();
+extern int dat_4352, dat_4fae;
+
+/* Start of combat. */
+sub_72d1()
+{
+	int i, j;
+	char unused[0x296];
+
+	dat_5012 = 1;
+	dat_4352 = 0;
+	for (i = 0; i < 7; i++) {
+		dat_43b6[i] = (struct monster *)malloc(0xde);
+		dat_43a8[i] = (struct group *)malloc(0x1a0);
+	}
+	for (i = 0; i < 12; i++) {
+		sprites[i] = (struct sprite *)malloc(0x18);
+		sprites[i]->key = 0xff;
+	}
+	for (i = 0; i < 3; i++)
+		dat_4322[i + 4] = 0;
+	for (i = 0; i < 1; i++)
+		for (j = 0; j < 5; j++) {
+			dat_4348[i][j] = 0;
+			dat_433e[i][j] = 0;
+		}
+	sub_3118(dat_4fb0);
+	dat_438a = open_window(0, 0x13, 0x13, 5, 0xb, -4, 0, 0);
+	dat_438c = open_window(0x14, 0x13, 0x14, 5, 10, -1, 0, 0);
+	dat_4fae = 0;
+	sub_3118(dat_438c);
+	sub_3118(dat_438a);
+	sub_02f0(dat_4fb6, 0);
+	sub_62ce();
+	dat_500e = dat_4fce == 0x12 ? 0 : 1;
+	dat_5010 = dat_4fce == 0x12 ? 1 : 0;
+	if (dat_4fce == 0x12 && dat_4360 > 1) {
+		sub_3118(active_window);
+		sub_3118(dat_4fb2);
+		sub_02f0(dat_4fb6, 0);
+		sub_2a63();
+		sub_45a6(1);
+		strcpy(dat_5014, dat_43b6[1]->name[0]);
+		get_message(0xdb8, dat_5064);
+		set_cursor(dat_4fb6, 20 - (strlen(dat_5014) + strlen(dat_5064) + 1) / 2, 0);
+		win_puts(dat_4fb6, dat_5014, 6);
+		win_puts(dat_4fb6, dat_5064, 14);
+		play_sound(0);
+	}
+	sub_5c7a();
+	game_state = 11;
 }
