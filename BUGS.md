@@ -26,6 +26,8 @@ and no prototypes. The bugs in play are fixed in the native version,
 | A Hercules card isn't found on a fast computer. | The test counts to 5,000 while it waits for the vertical sync; that takes less than one frame. | `try_herc`, `src/WROOT/asm/video.inc` |
 | If the graphics card isn't found, the game opens a file with a random name before it gives up. | `video_init` goes on to load a driver although the name was never set. | `load_driver`, `src/WROOT/asm/video.inc` |
 | A middle class of computer speed is never used. | A jump is missing after a `cmp`, so `cpu_class` is 0 or 2, never 1. | `count_tick`, `src/WROOT/asm/sound.inc` |
+| Forcing something open and picking a lock are too fast: the bars are a blur, and a member who strains loses stamina so fast that they soon faint. | The loops don't wait, so each reading takes as long as drawing it: 15 ms in DOSBox with 3000 cycles, 5 with 10,000, 2 with 30,000. In one of 50 readings the member loses a point of stamina. | `pick_lock` (by strength) and `force_lock` (by skill), `src/WMAZE/event.c` |
+| The karma of a new character rolls too fast to be read. | The same. | `roll_karma`, `src/WPCMK/pcmk.c` |
 | At some speeds the game hangs while a sound plays. | Not known. In dosbox-x it happens with `cycles=max` now and then, and at 20,000 with one sequence of keys every time. | |
 
 ## Harmless
