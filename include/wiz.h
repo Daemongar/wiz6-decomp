@@ -4,9 +4,9 @@ struct sound {			/* 12 bytes; SOUNDnn.SND table at DS:3344 */
 	int data;		/* 0 */
 	int f2;			/* 2 */
 	long len;		/* 4: file length; 0 = alias of sound `data` */
-	int f8;			/* 8 */
+	int f8;			/* 8: the higher, the slower it plays */
 	unsigned char vol;	/* 10 */
-	unsigned char fb;	/* 11 */
+	unsigned char fb;	/* 11: 1 wait for its end, 2 not while another plays */
 };
 extern struct sound sounds[];
 extern struct sound music;	/* DS:33ec */
@@ -96,8 +96,9 @@ extern int nparty;			/* DS:43ce */
 
 struct picslot {
 	unsigned char hdr[4];	/* +000 */
-	long buf;		/* +004 */
-	unsigned char f8[0x31];
+	long buf;		/* +004: size of the .PIC file */
+	unsigned char f8[0x31];	/* +008: x of each frame, normal and mirrored; the
+				   last one is the spare f39[0] */
 	unsigned char f39[0x1b];	/* +039: y offset per glyph */
 	unsigned char f54[10], f5e[10], f68[10];
 	unsigned char f72[9];

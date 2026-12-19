@@ -305,7 +305,7 @@ spinner()
 	for (i = 0; i < 4; i++)
 		open[i] = sub_2962(bits, i + 8, 1);
 	count = sub_2962(bits, 0, 8);
-	dist = dat_4fa8->f630[dat_4ee8];
+	dist = dat_4fa8->arg[dat_4ee8];
 	spin = sub_2962(bits, 12, 1);
 	step = sub_2962(bits, 13, 1) == 1 ? 1 : -1;
 	random = sub_2962(bits, 14, 1);
@@ -372,7 +372,7 @@ teleport()
 	dat_4fa0 = sub_2962(bits, 0, 3);
 	dat_4f9e = sub_2962(bits, 3, 3);
 	dat_4f9c = sub_2962(bits, 6, 4);
-	z = dat_4fa8->f630[dat_4ee8];
+	z = dat_4fa8->arg[dat_4ee8];
 	if (z == 99)
 		z = -1;
 	dat_4fa4 = dat_4faa->ox[dat_4f9c] + dat_4fa0;
@@ -437,7 +437,7 @@ fight_ev()
 		show_text(dat_4fa8->msg[dat_4ee8], 0);
 	if (sub_2962(bits, 8, 1) == 1)
 		return;
-	dat_43c4 = dat_4fa8->f630[dat_4ee8];
+	dat_43c4 = dat_4fa8->arg[dat_4ee8];
 	game_state = 0x15;
 }
 
@@ -506,7 +506,7 @@ wall_ev()
 	}
 	if (any)
 		search();
-	b = dat_4fa8->f630[dat_4ee8];
+	b = dat_4fa8->arg[dat_4ee8];
 	set_flag(sub_2962(b, 5, 2));
 }
 
@@ -534,17 +534,17 @@ walls_ev()
 	fl = sub_2962(bits, 11, 2);
 	x = dat_4faa->ox[z] + lx;
 	y = dat_4faa->oy[z] + ly;
-	bits = dat_4fa8->f630[dat_4ee8];
+	bits = dat_4fa8->arg[dat_4ee8];
 	cell = z * 64 + ly * 8 + lx;
-	sub_28da(dat_4faa->seen, cell, 2, field2(bits, 0));
-	sub_28da(dat_4faa->f120, cell, 2, field2(bits, 1));
+	sub_28da(dat_4faa->north, cell, 2, field2(bits, 0));
+	sub_28da(dat_4faa->east, cell, 2, field2(bits, 1));
 	if (locate(&lx, &ly, &z, x, y - 1) == 0) {
 		cell = z * 64 + ly * 8 + lx;
-		sub_28da(dat_4faa->seen, cell, 2, field2(bits, 2));
+		sub_28da(dat_4faa->north, cell, 2, field2(bits, 2));
 	}
 	if (locate(&lx, &ly, &z, x - 1, y) == 0) {
 		cell = z * 64 + ly * 8 + lx;
-		sub_28da(dat_4faa->f120, cell, 2, field2(bits, 3));
+		sub_28da(dat_4faa->east, cell, 2, field2(bits, 3));
 	}
 	if (show == 1)
 		show_maze();
@@ -558,8 +558,8 @@ switch_ev()
 {
 	int bits, flag, want, lvl;
 
-	if (dat_4fa8->f630[dat_4ee8] > 0)
-		play_sound(dat_4fa8->f630[dat_4ee8]);
+	if (dat_4fa8->arg[dat_4ee8] > 0)
+		play_sound(dat_4fa8->arg[dat_4ee8]);
 	bits = dat_4fa8->bits[dat_4ee8];
 	want = sub_2962(bits, 15, 1);
 	if (sub_28af(dat_4eec[game_state_arg], dat_4fa8->msg[dat_4ee8]) != want
@@ -706,13 +706,13 @@ trap_ev()
 		return;
 	}
 	dat_5230 = 1;
-	if (dat_4fa8->f630[dat_4ee8] > 0) {
-		if (dat_4fa8->f630[dat_4ee8] >= 14) {
-			if (dat_4fa8->f630[dat_4ee8] != cur_music)
-				load_music(dat_4fa8->f630[dat_4ee8]);
+	if (dat_4fa8->arg[dat_4ee8] > 0) {
+		if (dat_4fa8->arg[dat_4ee8] >= 14) {
+			if (dat_4fa8->arg[dat_4ee8] != cur_music)
+				load_music(dat_4fa8->arg[dat_4ee8]);
 			play_sound(14);
 		} else
-			play_sound(dat_4fa8->f630[dat_4ee8]);
+			play_sound(dat_4fa8->arg[dat_4ee8]);
 	}
 	if (dat_4fa8->msg[dat_4ee8] > 0)
 		show_text(dat_4fa8->msg[dat_4ee8], 0);
@@ -775,9 +775,9 @@ extern int *dat_4f84, dat_4338, dat_4354;
 encounter_ev()
 {
 	if (sub_2962(dat_4fa8->bits[dat_4ee8], 3, 1) == 1)
-		*dat_4f84 = sub_467b(dat_4fa8->f630[dat_4ee8]);
+		*dat_4f84 = sub_467b(dat_4fa8->arg[dat_4ee8]);
 	else
-		*dat_4f84 = dat_4fa8->f630[dat_4ee8];
+		*dat_4f84 = dat_4fa8->arg[dat_4ee8];
 	dat_4338 = 1;
 	dat_4354 = 1;
 	game_state = 10;
@@ -796,7 +796,7 @@ npc_ev()
 		if (dat_4f8a != dat_4f9a)
 			return;
 	}
-	*dat_4f84 = dat_4fa8->f630[dat_4ee8];
+	*dat_4f84 = dat_4fa8->arg[dat_4ee8];
 	dat_4338 = 1;
 	game_state = 0x12;
 	dat_4ee8++;
@@ -812,13 +812,13 @@ int x, y, dir, on, force;
 	if (locate(&lx, &ly, &z, x, y) == 0) {
 		cell = z * 64 + ly * 8 + lx;
 		if (on == 0) {
-			if (force == 1 || sub_2925(dat_4faa->f1f8, cell, 4) == 7) {
-				sub_28da(dat_4faa->f1f8, cell, 4, 0);
-				sub_28da(dat_4faa->f378, cell, 2, 0);
+			if (force == 1 || sub_2925(dat_4faa->feature, cell, 4) == 7) {
+				sub_28da(dat_4faa->feature, cell, 4, 0);
+				sub_28da(dat_4faa->facing, cell, 2, 0);
 			}
-		} else if (force == 1 || sub_2925(dat_4faa->f1f8, cell, 4) == 0) {
-			sub_28da(dat_4faa->f1f8, cell, 4, 7);
-			sub_28da(dat_4faa->f378, cell, 2, dir);
+		} else if (force == 1 || sub_2925(dat_4faa->feature, cell, 4) == 0) {
+			sub_28da(dat_4faa->feature, cell, 4, 7);
+			sub_28da(dat_4faa->facing, cell, 2, dir);
 		}
 	}
 }
@@ -889,7 +889,7 @@ door_ev()
 	rel = (dat_4f9a - side + 4) % 4;
 	if (rel == 3)
 		rel = -1;
-	snd = dat_4fa8->f630[dat_4ee8];
+	snd = dat_4fa8->arg[dat_4ee8];
 	lx = sub_2962(bits, 0, 3);
 	ly = sub_2962(bits, 3, 3);
 	z = sub_2962(bits, 6, 4);
@@ -908,14 +908,14 @@ door_ev()
 	}
 	switch (side) {
 	case 0:
-		sub_28da(dat_4faa->seen, cell, 2, val);
+		sub_28da(dat_4faa->north, cell, 2, val);
 		if (door == 1) {
 			set_door(x, y, 0, open, 0);
 			set_door(x, y + 1, 2, open, 0);
 		}
 		break;
 	case 1:
-		sub_28da(dat_4faa->f120, cell, 2, val);
+		sub_28da(dat_4faa->east, cell, 2, val);
 		if (door == 1) {
 			set_door(x, y, 1, open, 0);
 			set_door(x + 1, y, 3, open, 0);
@@ -928,7 +928,7 @@ door_ev()
 		}
 		if (locate(&lx, &ly, &z, x, y - 1) == 0) {
 			cell = z * 64 + ly * 8 + lx;
-			sub_28da(dat_4faa->seen, cell, 2, val);
+			sub_28da(dat_4faa->north, cell, 2, val);
 		}
 		break;
 	case 3:
@@ -938,7 +938,7 @@ door_ev()
 		}
 		if (locate(&lx, &ly, &z, x - 1, y) == 0) {
 			cell = z * 64 + ly * 8 + lx;
-			sub_28da(dat_4faa->f120, cell, 2, val);
+			sub_28da(dat_4faa->east, cell, 2, val);
 		}
 		break;
 	}
@@ -985,7 +985,7 @@ random_ev()
 	sub_533b(5);
 	bits = dat_4fa8->bits[dat_4ee8];
 	range = sub_2962(bits, 0, 8);
-	v = dat_4fa8->f630[dat_4ee8];
+	v = dat_4fa8->arg[dat_4ee8];
 	if (v > 0)
 		thr = v;
 	else
@@ -1011,8 +1011,8 @@ feature_ev()
 	ly = sub_2962(bits, 3, 3);
 	z = sub_2962(bits, 6, 4);
 	cell = z * 64 + ly * 8 + lx;
-	sub_28da(dat_4faa->f1f8, cell, 4, dat_4fa8->msg[dat_4ee8]);
-	sub_28da(dat_4faa->f378, cell, 2, dat_4fa8->f630[dat_4ee8]);
+	sub_28da(dat_4faa->feature, cell, 4, dat_4fa8->msg[dat_4ee8]);
+	sub_28da(dat_4faa->facing, cell, 2, dat_4fa8->arg[dat_4ee8]);
 	if (sub_2962(bits, 10, 1) == 1)
 		show_maze();
 	if (dat_4fa8->delay[dat_4ee8] > 0)
@@ -1048,8 +1048,8 @@ puzzle_ev()
 	int avail[16];
 	int flag;
 
-	if (dat_4fa8->f630[dat_4ee8] > 0)
-		show_text(dat_4fa8->msg[dat_4ee8] + dat_4fa8->f630[dat_4ee8], 0);
+	if (dat_4fa8->arg[dat_4ee8] > 0)
+		show_text(dat_4fa8->msg[dat_4ee8] + dat_4fa8->arg[dat_4ee8], 0);
 	bits = dat_4fa8->bits[dat_4ee8];
 	n = sub_2962(bits, 0, 4);
 	len = sub_2962(bits, 4, 4);
@@ -1133,7 +1133,7 @@ item_ev()
 			if (party[i].items[j].id == id
 			    && (party[i].items[j].f6[1] & 1))
 				ok = 0;
-	swap_flags(dat_4fa8->delay[dat_4ee8], dat_4fa8->f630[dat_4ee8], ok);
+	swap_flags(dat_4fa8->delay[dat_4ee8], dat_4fa8->arg[dat_4ee8], ok);
 	if (ok == 0)
 		set_flag(sub_2962(dat_4fa8->bits[dat_4ee8], 0, 2));
 }
@@ -1170,7 +1170,7 @@ riddle_ev()
 		msg++;
 		get_message(msg, text);
 	}
-	swap_flags(dat_4fa8->delay[dat_4ee8], dat_4fa8->f630[dat_4ee8], ok);
+	swap_flags(dat_4fa8->delay[dat_4ee8], dat_4fa8->arg[dat_4ee8], ok);
 	if (ok == 0)
 		set_flag(fl + 1);
 	close_window(dat_522a, 0);
@@ -1185,7 +1185,7 @@ flag_ev()
 	int v;
 
 	v = sub_28af(dat_3498, dat_4fa8->msg[dat_4ee8]);
-	swap_flags(dat_4fa8->delay[dat_4ee8], dat_4fa8->f630[dat_4ee8], v);
+	swap_flags(dat_4fa8->delay[dat_4ee8], dat_4fa8->arg[dat_4ee8], v);
 	set_flag(sub_2962(dat_4fa8->bits[dat_4ee8], 0, 2));
 }
 
@@ -1214,7 +1214,7 @@ fountain_ev()
 {
 	int i, j, who, bits, n, sides, amt, good, bad;
 
-	if ((dat_4f8a = dat_4fa8->f630[dat_4ee8]) != dat_4f9a)
+	if ((dat_4f8a = dat_4fa8->arg[dat_4ee8]) != dat_4f9a)
 		return;
 	if (dat_4fa8->msg[dat_4ee8] > 0)
 		show_text(dat_4fa8->msg[dat_4ee8], 0);
@@ -1313,7 +1313,7 @@ run_events()
 	dat_5230 = 0;
 	while ((dat_4ee8 = find_event(dat_4fa0, dat_4f9e, dat_4f9c, dat_4ee8)) != -1) {
 		dat_5232 = 1;
-		switch (dat_4fa8->n[dat_4ee8]) {
+		switch (dat_4fa8->kind[dat_4ee8]) {
 		case 1:
 			warp_ev();
 			break;
@@ -1421,21 +1421,21 @@ open_wall(ev)
 	cell = z * 64 + y * 8 + x;
 	switch (dat_4f9a) {
 	case 0:
-		sub_28da(dat_4faa->seen, cell, 2, 1);
+		sub_28da(dat_4faa->north, cell, 2, 1);
 		break;
 	case 1:
-		sub_28da(dat_4faa->f120, cell, 2, 1);
+		sub_28da(dat_4faa->east, cell, 2, 1);
 		break;
 	case 2:
 		if (locate(&x, &y, &z, nx, ny - 1) == 0) {
 			cell = z * 64 + y * 8 + x;
-			sub_28da(dat_4faa->seen, cell, 2, 1);
+			sub_28da(dat_4faa->north, cell, 2, 1);
 		}
 		break;
 	case 3:
 		if (locate(&x, &y, &z, nx - 1, ny) == 0) {
 			cell = z * 64 + y * 8 + x;
-			sub_28da(dat_4faa->f120, cell, 2, 1);
+			sub_28da(dat_4faa->east, cell, 2, 1);
 		}
 		break;
 	}
@@ -1468,8 +1468,8 @@ use_wall()
 	int cell, ev, fail;
 
 	cell = dat_4f9c * 64 + dat_4f9e * 8 + dat_4fa0;
-	if (sub_2925(dat_4faa->f1f8, cell, 4) == 5
-	    && sub_2925(dat_4faa->f378, cell, 2) == dat_4f9a) {
+	if (sub_2925(dat_4faa->feature, cell, 4) == 5
+	    && sub_2925(dat_4faa->facing, cell, 2) == dat_4f9a) {
 		sub_53e5(0x7fc);
 		play_sound(4);
 		sub_533b(2);
@@ -1481,12 +1481,12 @@ use_wall()
 	}
 	ev = dat_4fa8->first[dat_4f9c];
 	while ((ev = find_event(dat_4fa0, dat_4f9e, dat_4f9c, ev)) != -1) {
-		if (dat_4fa8->n[ev] == 7
+		if (dat_4fa8->kind[ev] == 7
 		    && sub_2962(dat_4fa8->bits[ev], dat_4f9a * 2 + 8, 2) == 2) {
 			open_wall(ev);
 			return;
 		}
-		if (dat_4fa8->n[ev] == 8 && use_switch(ev) == 1)
+		if (dat_4fa8->kind[ev] == 8 && use_switch(ev) == 1)
 			return;
 		ev++;
 	}
@@ -1557,7 +1557,7 @@ pick_lock(who, ev)
 		put_cell(win, i, 4, 7);
 	}
 	delay = dat_4fa8->delay[ev];
-	bits = dat_4fa8->f630[ev];
+	bits = dat_4fa8->arg[ev];
 	lvl = sub_2962(bits, 0, 5);
 	locked = 0;
 	bits = dat_4fa8->bits[ev];
@@ -1669,7 +1669,7 @@ force_lock(who, ev)
 	}
 	sub_31d1(win);
 	delay = dat_4fa8->delay[ev];
-	bits = dat_4fa8->f630[ev];
+	bits = dat_4fa8->arg[ev];
 	lvl = sub_2962(bits, 0, 5);
 	skill = party[who].f24 + party[who].skill[15];
 	if (skill > 0x5f)
@@ -1742,7 +1742,7 @@ lock_menu(ev)
 	int sel, bits, lvl, delay;
 
 	delay = dat_4fa8->delay[ev];
-	bits = dat_4fa8->f630[ev];
+	bits = dat_4fa8->arg[ev];
 	lvl = sub_2962(bits, 0, 5);
 	for (i = 0; i < 6; i++)
 		dat_5234[i] = rnd(lvl * 5);
@@ -1789,7 +1789,7 @@ fight_here(ev)
 	if (sub_2962(bits, 8, 1) == 0)
 		return 0;
 	dat_4ee8 = ev;
-	dat_43c4 = dat_4fa8->f630[ev];
+	dat_43c4 = dat_4fa8->arg[ev];
 	game_state = 0x15;
 	return 1;
 }
@@ -1800,9 +1800,9 @@ open_ev()
 
 	ev = dat_4fa8->first[dat_4f9c];
 	while ((ev = find_event(dat_4fa0, dat_4f9e, dat_4f9c, ev)) != -1) {
-		if (dat_4fa8->n[ev] == 3 && fight_here(ev) == 1)
+		if (dat_4fa8->kind[ev] == 3 && fight_here(ev) == 1)
 			return;
-		if (dat_4fa8->n[ev] == 7
+		if (dat_4fa8->kind[ev] == 7
 		    && (sub_2962(dat_4fa8->bits[ev], dat_4f9a * 2, 2) == 1
 		    || sub_2962(dat_4fa8->bits[ev], dat_4f9a * 2, 2) == 2)) {
 			lock_menu(ev);

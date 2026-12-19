@@ -31,6 +31,7 @@ WROOT  CS:0d26 insert_disk               # prompt until DISK.HDR matches
 WROOT  CS:1124 need_disk                 # (kind, what) -> insert_disk if needed
 WROOT  CS:22b7 win_putc                  # (win, ch, color)
 WROOT  CS:24e9 win_puts                  # (win, str, color)
+WROOT  DS:0546 recipes
 WROOT  DS:0842 db_fd
 WROOT  DS:0844 msg_fd
 WROOT  DS:0848 msg_nblocks
@@ -59,6 +60,7 @@ WROOT  DS:4336 cur_music
 WROOT  DS:4362 grid                      # int[2][5] combat positions: group number
 WROOT  DS:438e nsprites
 WROOT  DS:4390 sprites                   # struct sprite *[], combat draw list
+WROOT  DS:43ca cur_item
 WROOT  DS:43cc cur_member
 WROOT  DS:43ce nparty
 WROOT  DS:43e8 party                     # struct pc[6], 0x1b0 each
@@ -157,8 +159,8 @@ WDOPT  CS:7f30 cast_menu
 WDOPT  CS:8096 in_region
 WDOPT  CS:80d3 locate
 WDOPT  CS:818a find_event
-WDOPT  CS:81f9 seen_bit
-WDOPT  CS:825e map_bit2
+WDOPT  CS:81f9 south_wall
+WDOPT  CS:825e west_wall
 WDOPT  CS:82c3 step_pos
 WDOPT  CS:8344 look_side
 WDOPT  CS:872d face_a
@@ -232,8 +234,8 @@ WMAZE  CS:7868 flee
 WMAZE  CS:7ade in_region
 WMAZE  CS:7b1b locate
 WMAZE  CS:7bd2 find_event
-WMAZE  CS:7c41 seen_bit
-WMAZE  CS:7ca6 map_bit2
+WMAZE  CS:7c41 south_wall
+WMAZE  CS:7ca6 west_wall
 WMAZE  CS:7d0b step_pos
 WMAZE  CS:7d8c look_side
 WMAZE  CS:8175 face_a
@@ -365,8 +367,8 @@ WMELE  CS:72d1 combat_start              # game_state 10
 WMELE  CS:74ef in_region
 WMELE  CS:752c locate
 WMELE  CS:75e3 find_event
-WMELE  CS:7652 seen_bit
-WMELE  CS:76b7 map_bit2
+WMELE  CS:7652 south_wall
+WMELE  CS:76b7 west_wall
 WMELE  CS:771c step_pos
 WMELE  CS:779d look_side
 WMELE  CS:7b86 face_a
@@ -474,8 +476,8 @@ WMEXE  CS:d109 run_round
 WMEXE  CS:d4c9 in_region
 WMEXE  CS:d506 locate
 WMEXE  CS:d5bd find_event
-WMEXE  CS:d62c seen_bit
-WMEXE  CS:d691 map_bit2
+WMEXE  CS:d62c south_wall
+WMEXE  CS:d691 west_wall
 WMEXE  CS:d6f6 step_pos
 WMEXE  CS:d777 look_side
 WMEXE  CS:db60 face_a
@@ -628,8 +630,8 @@ WMNPC  CS:d674 converse
 WMNPC  CS:d8d1 in_region
 WMNPC  CS:d90e locate
 WMNPC  CS:d9c5 find_event
-WMNPC  CS:da34 seen_bit
-WMNPC  CS:da99 map_bit2
+WMNPC  CS:da34 south_wall
+WMNPC  CS:da99 west_wall
 WMNPC  CS:dafe step_pos
 WMNPC  CS:db7f look_side
 WMNPC  CS:df68 face_a
@@ -908,8 +910,6 @@ WPCVW  CS:f6e6 rank_up
 WPCVW  CS:f784 level_up
 WPCVW  CS:f8c6 check_level
 WPCVW  CS:fa10 level_check
-WPCVW  DS:0546 recipes                   # struct {int a, b, result} [9]
-WPCVW  DS:43ca cur_item
 WPCVW  DS:5538 dice_ret                  # mkdice's hidden static
 WPCVW  DS:553c label_next                # which of the two blinking labels is next, -1 = none
 WPCVW  DS:553e menu_keys
@@ -969,8 +969,8 @@ WPOPS  CS:8aea command_round
 WPOPS  CS:8c6c in_region
 WPOPS  CS:8ca9 locate
 WPOPS  CS:8d60 find_event
-WPOPS  CS:8dcf seen_bit
-WPOPS  CS:8e34 map_bit2
+WPOPS  CS:8dcf south_wall
+WPOPS  CS:8e34 west_wall
 WPOPS  CS:8e99 step_pos
 WPOPS  CS:8f1a look_side
 WPOPS  CS:9303 face_a
@@ -1067,8 +1067,8 @@ WTREA  CS:9c29 chest_ev
 WTREA  CS:9c96 in_region
 WTREA  CS:9cd3 locate
 WTREA  CS:9d8a find_event
-WTREA  CS:9df9 seen_bit
-WTREA  CS:9e5e map_bit2
+WTREA  CS:9df9 south_wall
+WTREA  CS:9e5e west_wall
 WTREA  CS:9ec3 step_pos
 WTREA  CS:9f44 look_side
 WTREA  CS:a32d face_a

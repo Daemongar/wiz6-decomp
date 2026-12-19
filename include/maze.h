@@ -1,20 +1,20 @@
 /* Maze data: DS:4faa -> map (0x542 bytes), DS:4fa8 -> events (0x6cc). */
 
 struct maze {			/* DS:4faa -> */
-	unsigned char f0[0x60];	/* [region][4][3] encounter table */
-	unsigned char seen[0xc0];	/* +060 automap bits */
-	unsigned char f120[0xc0];	/* +120 bits */
-	unsigned char ox[12];	/* +1e0 region origins */
+	unsigned char mons[0x60];	/* monsters met: [group][4][3], the last index by rarity */
+	unsigned char north[0xc0];	/* +060 2 bits a square: 0 open, 1 doorway, 2 wall, 3 door */
+	unsigned char east[0xc0];	/* +120 the same for the east side */
+	unsigned char ox[12];	/* +1e0 the map is 12 regions of 8 x 8; where they lie */
 	unsigned char oy[12];	/* +1ec */
-	unsigned char f1f8[0x180];	/* +1f8 4-bit fields */
-	unsigned char f378[0xc0];	/* +378 2-bit fields */
+	unsigned char feature[0x180];	/* +1f8 4 bits a square: FEATURES in tools/data.py */
+	unsigned char facing[0xc0];	/* +378 2 bits: side the feature is on, 0 north */
 	char f438[2];
-	unsigned char f43a[0x60];	/* +43a bits */
-	unsigned char f49a[0x60];	/* +49a bits */
+	unsigned char pit[0x60];	/* +43a 1 bit: falling in kills, on some maps water or a slide */
+	unsigned char f49a[0x60];	/* +49a 1 bit: drawn without a ceiling */
 	unsigned char f4fa[0x18];	/* +4fa 3-bit x [region][5] */
 	unsigned char f512[0x18];	/* +512 3-bit y */
-	unsigned char f52a[12];	/* +52a */
-	unsigned char f536[12];	/* +536 */
+	unsigned char groups[12];	/* +52a 4 bits: two encounter groups a region... */
+	unsigned char group_pct[12];	/* +536 ...and the percent chance of the first */
 };
 extern struct maze *dat_4faa;
 
@@ -22,12 +22,12 @@ struct mevents {		/* DS:4fa8 -> */
 	int msg[0x90];		/* +000 message shown first */
 	int delay[0x90];	/* +120 */
 	int bits[0x90];		/* +240 packed parameters */
-	unsigned char n[0x90];	/* +360 */
+	unsigned char kind[0x90];	/* +360: see run_events */
 	unsigned char x[0x90];	/* +3f0 */
 	unsigned char y[0x90];	/* +480 */
 	unsigned char z[0x90];	/* +510 */
 	unsigned char flag[0x90];	/* +5a0 */
-	unsigned char f630[0x90];
+	unsigned char arg[0x90];	/* +630 */
 	unsigned char first[12];	/* +6c0 first event of each region */
 };
 extern struct mevents *dat_4fa8;

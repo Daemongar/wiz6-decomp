@@ -1,6 +1,7 @@
 /* WBASE overlay */
 
 #include "wiz.h"
+#include "save.h"
 
 extern int dat_4fce;
 
@@ -17,11 +18,6 @@ ovmain()
 	return 0;
 }
 
-struct pchdr {			/* PCFILE.DBS header, DS:4fd0 (0x18 bytes) */
-	int recsize;
-	int f2;
-	long base;
-};
 extern struct pchdr pcfile;
 
 /* Read (mode 0) or write (mode 1) character record `index`. */
@@ -575,21 +571,8 @@ protection()
 	return 0;
 }
 
-struct scenhdr {		/* SCENARIO.HDR / savegame header, DS:33f8 */
-	char f0[0x148];
-	char dirs[4][20];	/* +148 = data_dirs */
-	unsigned char sound_mode, f199, layout, f19b, f19c, adapter;
-};
 extern struct scenhdr scen_hdr;
 
-struct xy { int a, b; };
-struct savestate {		/* 0x42 bytes after the scenario records */
-	int arg;
-	int f2, f4, f6, f8, fa, fc, fe, f10, f12, f14, f16, f18, f1a;
-	long l1c, l20, l24;
-	struct xy pos[6];
-	int nparty;
-};
 
 extern int dat_4fa4, dat_4fa2, dat_4fa0, dat_4f9e, dat_4f9c, dat_4f9a;
 extern int dat_4f98, dat_4f96, dat_4f94, dat_4f92, dat_4f90, dat_4f8e;
@@ -698,27 +681,27 @@ int mode;
 	}
 	if ((n = read(fd, &st, 0x42)) <= 0)
 		LOAD_FAILED(0);
-	dat_4fa4 = st.f2;
-	dat_4fa2 = st.f4;
-	dat_4fa0 = st.f6;
-	dat_4f9e = st.f8;
-	dat_4f9c = st.fa;
-	dat_4f9a = st.fc;
-	game_state_arg = st.arg;
-	dat_4f96 = st.f10;
-	dat_4f94 = st.f12;
-	dat_4f92 = st.f14;
-	dat_4f90 = st.f16;
-	dat_4f8e = st.f18;
-	dat_4f8c = st.f1a;
-	dat_4f98 = st.fe;
+	dat_4fa4 = st.x;
+	dat_4fa2 = st.y;
+	dat_4fa0 = st.lx;
+	dat_4f9e = st.ly;
+	dat_4f9c = st.region;
+	dat_4f9a = st.facing;
+	game_state_arg = st.map;
+	dat_4f96 = st.old_x;
+	dat_4f94 = st.old_y;
+	dat_4f92 = st.old_lx;
+	dat_4f90 = st.old_ly;
+	dat_4f8e = st.old_region;
+	dat_4f8c = st.old_facing;
+	dat_4f98 = st.last_map;
 	for (i = 0; i < 6; i++) {
-		dat_4ec8[i].a = st.pos[i].a;
-		dat_4ec8[i].b = st.pos[i].b;
+		dat_4ec8[i].a = st.effects[i].a;
+		dat_4ec8[i].b = st.effects[i].b;
 	}
-	dat_4f80 = st.l1c;
-	dat_4f7c = st.l20;
-	dat_4f78 = st.l24;
+	dat_4f80 = st.clock;
+	dat_4f7c = st.f20;
+	dat_4f78 = st.f24;
 	if (mode == 1) {
 		nparty = 0;
 		for (i = 0; i < st.nparty; i++) {
@@ -1000,7 +983,7 @@ pick_roster()
 	char label[10];
 
 	n = 0;
-	for (c = 0; c < pcfile.f2; c++) {
+	for (c = 0; c < pcfile.count; c++) {
 		if (pc_status[c] == 1) {
 			pcfile_io(&rec, c, 0);
 			strcpy(roster_name[n], rec.name);
@@ -1315,7 +1298,7 @@ camp()
 		if (nparty < 2)
 			avail[3] = 0;
 		avail[0] = 0;
-		for (i = 0; i < pcfile.f2; i++)
+		for (i = 0; i < pcfile.count; i++)
 			if (pc_status[i] == 1)
 				avail[0] = 1;
 		if (nparty > 5)

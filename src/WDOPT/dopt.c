@@ -396,7 +396,7 @@ find_lock()
 
 	ev = dat_4fa8->first[dat_4f9c];
 	while ((ev = find_event(dat_4fa0, dat_4f9e, dat_4f9c, ev)) != -1) {
-		if (dat_4fa8->n[ev] == 7
+		if (dat_4fa8->kind[ev] == 7
 		    && (sub_2962(dat_4fa8->bits[ev], dat_4f9a * 2, 2) == 1
 		    || sub_2962(dat_4fa8->bits[ev], dat_4f9a * 2, 2) == 2))
 			return ev;
@@ -413,7 +413,7 @@ spell_unlock(power)
 	if ((ev = find_lock()) == -1)
 		return -1;
 	delay = dat_4fa8->delay[ev];
-	bits = dat_4fa8->f630[ev];
+	bits = dat_4fa8->arg[ev];
 	lvl = sub_2962(bits, 0, 5);
 	locked = 0;
 	bits = dat_4fa8->bits[ev];
@@ -478,18 +478,18 @@ grid_set(dir, val, x, y)
 		dat_50c6[x][y] = val;
 }
 
-/* Map bit of the given kind at x, y in region z. */
+/* The wall on side kind (0 north - 3 west) of square x, y in region z. */
 map_bit(kind, z, x, y, a, b)
 {
 	switch (kind) {
 	case 0:
-		return sub_2925(dat_4faa->seen, z * 64 + y * 8 + x, 2);
+		return sub_2925(dat_4faa->north, z * 64 + y * 8 + x, 2);
 	case 1:
-		return sub_2925(dat_4faa->f120, z * 64 + y * 8 + x, 2);
+		return sub_2925(dat_4faa->east, z * 64 + y * 8 + x, 2);
 	case 2:
-		return seen_bit(a, b, x, y, z);
+		return south_wall(a, b, x, y, z);
 	case 3:
-		return map_bit2(a, b, x, y, z);
+		return west_wall(a, b, x, y, z);
 	}
 }
 
@@ -518,19 +518,19 @@ map_cell(px, py, gx, gy)
 		return;
 	}
 	cell = z * 64 + y * 8 + x;
-	if (sub_2925(dat_4faa->f1f8, cell, 4) == 1) {
-		dir = sub_2925(dat_4faa->f378, cell, 2);
+	if (sub_2925(dat_4faa->feature, cell, 4) == 1) {
+		dir = sub_2925(dat_4faa->facing, cell, 2);
 		grid_set(dir, dat_5164, gx, gy);
 	}
-	if (sub_2925(dat_4faa->f1f8, cell, 4) == 2) {
-		dir = sub_2925(dat_4faa->f378, cell, 2);
+	if (sub_2925(dat_4faa->feature, cell, 4) == 2) {
+		dir = sub_2925(dat_4faa->facing, cell, 2);
 		grid_set(dir, dat_5166, gx, gy);
 	}
-	if (sub_2925(dat_4faa->f1f8, cell, 4) == 13)
+	if (sub_2925(dat_4faa->feature, cell, 4) == 13)
 		icon = dat_50f8;
-	if (sub_2925(dat_4faa->f1f8, cell, 4) == 14)
+	if (sub_2925(dat_4faa->feature, cell, 4) == 14)
 		icon = dat_5168;
-	if ((a = sub_28af(dat_4faa->f43a, cell)) == 1)
+	if ((a = sub_28af(dat_4faa->pit, cell)) == 1)
 		icon = dat_516a;
 	if ((b = sub_28af(dat_4faa->f49a, cell)) == 1)
 		icon = dat_50fa;
@@ -586,8 +586,8 @@ map_cell(px, py, gx, gy)
 		icon2 = dat_516e;
 		break;
 	}
-	if (sub_2925(dat_4faa->f1f8, cell, 4) == 7
-	    && sub_2925(dat_4faa->f378, cell, 2) == 0)
+	if (sub_2925(dat_4faa->feature, cell, 4) == 7
+	    && sub_2925(dat_4faa->facing, cell, 2) == 0)
 		icon2 = dat_5170;
 	if (icon2 != -1)
 		dat_50fe[gx][gy] = icon2;
@@ -603,8 +603,8 @@ map_cell(px, py, gx, gy)
 		icon2 = dat_5174;
 		break;
 	}
-	if (sub_2925(dat_4faa->f1f8, cell, 4) == 7
-	    && sub_2925(dat_4faa->f378, cell, 2) == 3)
+	if (sub_2925(dat_4faa->feature, cell, 4) == 7
+	    && sub_2925(dat_4faa->facing, cell, 2) == 3)
 		icon2 = dat_5176;
 	if (icon2 != -1)
 		dat_5132[gx][gy] = icon2;
@@ -943,24 +943,24 @@ item_here(n, k)
 
 	ev = dat_4fa8->first[dat_4f9c];
 	while ((ev = find_event(dat_4fa0, dat_4f9e, dat_4f9c, ev)) != -1) {
-		if (dat_4fa8->n[ev] == 0x13
+		if (dat_4fa8->kind[ev] == 0x13
 		    && party[n].items[k].id == dat_4fa8->msg[ev]) {
 			fl = sub_2962(dat_4fa8->bits[ev], 0, 8);
 			sub_2881(dat_4eec[game_state_arg], fl, 0);
 			if ((fl = sub_2962(dat_4fa8->bits[ev], 8, 8)) != 0)
 				sub_2881(dat_4eec[game_state_arg], fl, 1);
-			if (dat_4fa8->f630[ev] > 0) {
-				if (dat_4fa8->f630[ev] >= 14) {
-					if (dat_4fa8->f630[ev] != cur_music)
-						load_music(dat_4fa8->f630[ev]);
+			if (dat_4fa8->arg[ev] > 0) {
+				if (dat_4fa8->arg[ev] >= 14) {
+					if (dat_4fa8->arg[ev] != cur_music)
+						load_music(dat_4fa8->arg[ev]);
 					play_sound(14);
 				} else
-					play_sound(dat_4fa8->f630[ev]);
+					play_sound(dat_4fa8->arg[ev]);
 			}
 			dat_4ee8 = ev + 1;
 			return 1;
 		}
-		if (dat_4fa8->n[ev] == 7
+		if (dat_4fa8->kind[ev] == 7
 		    && (sub_2962(dat_4fa8->bits[ev], dat_4f9a * 2, 2) == 1
 		    || sub_2962(dat_4fa8->bits[ev], dat_4f9a * 2, 2) == 2)) {
 			key = dat_4fa8->delay[ev];

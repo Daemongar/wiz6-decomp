@@ -107,6 +107,12 @@ finished C can be copied with a search and replace.
 `python3 -I tools/msg.py 5dc-5e7` prints messages from your copy's MSG.DBS by hex number, which
 helps to name things: code refers to all its text by number. Don't commit its output.
 
+### Game data
+
+`python3 -I tools/data.py` shows items, monsters, maps, characters and saved games, and
+`python3 -I tools/media.py all` writes the pictures and sounds to `build/media`. Both have a
+`check` command. [FORMATS.md](FORMATS.md) describes the files. Don't commit the output.
+
 ### Matching decompilation
 
 Source lives in `src/<MODULE>/*.c`, written in K&R C for Aztec C86 4.10d. Check it with
@@ -165,4 +171,4 @@ Rules:
 - [x] WPCVW overlay: the character sheet: items, equipment, spells, trading, class changes, gaining levels (101 functions, CS:4572-fadb)
 - [x] Name sync between `names.txt` and all Ghidra programs (`tools/sync_names.sh`)
 - [ ] Name game functions and globals
-- [ ] Data file formats (SCENARIO.DBS, MSG.DBS, *.PIC, *.SND, saves)
+- [x] Data file formats: described in [FORMATS.md](FORMATS.md), with tools to read them

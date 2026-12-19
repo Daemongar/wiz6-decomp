@@ -1,5 +1,6 @@
 /* WMAZE: walking the maze */
 #include "wiz.h"
+#include "save.h"
 #include "maze.h"
 
 char *malloc();
@@ -58,15 +59,15 @@ sub_467b(a)
 	i = rnd(100) % 4;
 	r = rnd(100);
 	k = r < 74 ? 0 : r < 92 ? 1 : 2;
-	return dat_4faa->f0[a * 12 + i * 3 + k];
+	return dat_4faa->mons[a * 12 + i * 3 + k];
 }
 
 sub_46e8(a)
 {
 	int k;
 
-	k = rnd(100) < dat_4faa->f536[a] ? 0 : 1;
-	return sub_2925(dat_4faa->f52a, a * 2 + k, 4);
+	k = rnd(100) < dat_4faa->group_pct[a] ? 0 : 1;
+	return sub_2925(dat_4faa->groups, a * 2 + k, 4);
 }
 
 sub_4735(z, x, y, v)
@@ -90,13 +91,13 @@ sub_4735(z, x, y, v)
 			}
 		}
 	}
-	if (sub_2925(dat_4faa->seen, cell, 2) == 0 && y < 7)
+	if (sub_2925(dat_4faa->north, cell, 2) == 0 && y < 7)
 		sub_4735(z, x, y + 1, v);
-	if (sub_2925(dat_4faa->f120, cell, 2) == 0 && x < 7)
+	if (sub_2925(dat_4faa->east, cell, 2) == 0 && x < 7)
 		sub_4735(z, x + 1, y, v);
-	if (y > 0 && sub_2925(dat_4faa->seen, z * 64 + y * 8 + x - 8, 2) == 0)
+	if (y > 0 && sub_2925(dat_4faa->north, z * 64 + y * 8 + x - 8, 2) == 0)
 		sub_4735(z, x, y - 1, v);
-	if (x > 0 && sub_2925(dat_4faa->f120, z * 64 + y * 8 + x - 1, 2) == 0)
+	if (x > 0 && sub_2925(dat_4faa->east, z * 64 + y * 8 + x - 1, 2) == 0)
 		sub_4735(z, x - 1, y, v);
 }
 
@@ -121,7 +122,7 @@ sub_4937(n)
 	for (i = 0; i < 12; i++) {
 		j = dat_4fa8->first[i];
 		while (j < 0x90 && dat_4fa8->z[j] == i) {
-			if (dat_4fa8->n[j] > 0)
+			if (dat_4fa8->kind[j] > 0)
 				sub_2881(dat_4e68, i * 64 + dat_4fa8->y[j] * 8 + dat_4fa8->x[j], 1);
 			j++;
 		}
@@ -432,18 +433,18 @@ sub_5404(msg)
 	game_state = 8;
 }
 
-/* Map bit of the given kind at x, y in region z. */
+/* The wall on side kind (0 north - 3 west) of square x, y in region z. */
 sub_548e(kind, z, x, y, a, b)
 {
 	switch (kind) {
 	case 0:
-		return sub_2925(dat_4faa->seen, z * 64 + y * 8 + x, 2);
+		return sub_2925(dat_4faa->north, z * 64 + y * 8 + x, 2);
 	case 1:
-		return sub_2925(dat_4faa->f120, z * 64 + y * 8 + x, 2);
+		return sub_2925(dat_4faa->east, z * 64 + y * 8 + x, 2);
 	case 2:
-		return seen_bit(a, b, x, y, z);
+		return south_wall(a, b, x, y, z);
 	case 3:
-		return map_bit2(a, b, x, y, z);
+		return west_wall(a, b, x, y, z);
 	}
 }
 
@@ -476,7 +477,6 @@ struct rect *rects;
 	}
 }
 
-struct xy { int a, b; };
 extern struct xy dat_4ec8[];
 
 sub_55b7(n)
@@ -565,8 +565,8 @@ int dir;
 	save_pos();
 	cell = dat_4f9c * 64 + dat_4f9e * 8 + dat_4fa0;
 	dat_5032 = 1;
-	c = sub_2925(dat_4faa->f1f8, cell, 4);
-	if ((c == 1 || c == 2) && sub_2925(dat_4faa->f378, cell, 2) == dir)
+	c = sub_2925(dat_4faa->feature, cell, 4);
+	if ((c == 1 || c == 2) && sub_2925(dat_4faa->facing, cell, 2) == dir)
 		dat_5032 = 0;
 	sub_55ef(dir, 1);
 	if (locate(&dat_4fa0, &dat_4f9e, &dat_4f9c, dat_4fa4, dat_4fa2)) {
@@ -578,7 +578,7 @@ int dir;
 		return 1;
 	}
 	cell = dat_4f9c * 64 + dat_4f9e * 8 + dat_4fa0;
-	a = sub_28af(dat_4faa->f43a, cell);
+	a = sub_28af(dat_4faa->pit, cell);
 	b = sub_28af(dat_4faa->f49a, cell);
 	if (dat_4eca == 1 && a == 0)
 		dat_4eca = 0;
@@ -985,13 +985,6 @@ char *str;
 	sub_533b(dat_4fca);
 }
 
-struct savestate {		/* 0x42 bytes after the scenario records */
-	int arg;
-	int f2, f4, f6, f8, fa, fc, fe, f10, f12, f14, f16, f18, f1a;
-	long l1c, l20, l24;
-	struct xy pos[6];
-	int nparty;
-};
 extern int dat_3318, disk_id;
 extern struct window *dat_4fb0, *dat_4fb2;
 
@@ -1075,27 +1068,27 @@ save_game()
 		if ((n = write(fd, buf2, dat_3306)) <= 0)
 			SAVE_FAILED;
 	}
-	st.f2 = dat_4fa4;
-	st.f4 = dat_4fa2;
-	st.f6 = dat_4fa0;
-	st.f8 = dat_4f9e;
-	st.fa = dat_4f9c;
-	st.fc = dat_4f9a;
-	st.arg = game_state_arg;
-	st.f10 = dat_4f96;
-	st.f12 = dat_4f94;
-	st.f14 = dat_4f92;
-	st.f16 = dat_4f90;
-	st.f18 = dat_4f8e;
-	st.f1a = dat_4f8c;
-	st.fe = dat_4f98;
+	st.x = dat_4fa4;
+	st.y = dat_4fa2;
+	st.lx = dat_4fa0;
+	st.ly = dat_4f9e;
+	st.region = dat_4f9c;
+	st.facing = dat_4f9a;
+	st.map = game_state_arg;
+	st.old_x = dat_4f96;
+	st.old_y = dat_4f94;
+	st.old_lx = dat_4f92;
+	st.old_ly = dat_4f90;
+	st.old_region = dat_4f8e;
+	st.old_facing = dat_4f8c;
+	st.last_map = dat_4f98;
 	for (i = 0; i < 6; i++) {
-		st.pos[i].a = dat_4ec8[i].a;
-		st.pos[i].b = dat_4ec8[i].b;
+		st.effects[i].a = dat_4ec8[i].a;
+		st.effects[i].b = dat_4ec8[i].b;
 	}
-	st.l1c = dat_4f80;
-	st.l20 = dat_4f7c;
-	st.l24 = dat_4f78;
+	st.clock = dat_4f80;
+	st.f20 = dat_4f7c;
+	st.f24 = dat_4f78;
 	st.nparty = nparty;
 	if ((n = write(fd, &st, 0x42)) <= 0)
 		SAVE_FAILED;
@@ -1344,7 +1337,7 @@ maze_loop()
 			dat_503c = 0;
 		}
 		if ((game_state_arg == 5 || game_state_arg == 12 && dat_4f9c > 8)
-		    && sub_28af(dat_4faa->f43a, dat_4f9c * 64 + dat_4f9e * 8 + dat_4fa0) == 1) {
+		    && sub_28af(dat_4faa->pit, dat_4f9c * 64 + dat_4f9e * 8 + dat_4fa0) == 1) {
 			sub_09fb(active_window, 1);
 			sub_282f();
 			sub_53e5(0x7e7);
@@ -1428,8 +1421,8 @@ char *visited;
 	register int cell;
 
 	cell = dat_4f9c * 64 + dat_4f9e * 8 + dat_4fa0;
-	c = sub_2925(dat_4faa->f1f8, cell, 4);
-	if ((c == 1 || c == 2) && sub_2925(dat_4faa->f378, cell, 2) == dir)
+	c = sub_2925(dat_4faa->feature, cell, 4);
+	if ((c == 1 || c == 2) && sub_2925(dat_4faa->facing, cell, 2) == dir)
 		return 1;
 	ox = dat_4fa4;
 	oy = dat_4fa2;
@@ -1443,7 +1436,7 @@ char *visited;
 		move_to(ox, oy);
 		return 1;
 	}
-	a = sub_28af(dat_4faa->f43a, cell);
+	a = sub_28af(dat_4faa->pit, cell);
 	b = sub_28af(dat_4faa->f49a, cell);
 	if (a == 1) {
 		switch (game_state_arg) {

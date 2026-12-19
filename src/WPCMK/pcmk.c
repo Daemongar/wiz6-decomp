@@ -1,5 +1,6 @@
-/* WPCMK: character creation */
+/* WPCMK: character creation and the roster */
 #include "wiz.h"
+#include "save.h"
 
 extern int dat_4fc4, dat_3596, dat_0846;
 struct rect { unsigned char a, b, c, d; };
@@ -28,11 +29,6 @@ ovmain()
 	return 0;
 }
 
-struct pchdr {			/* PCFILE.DBS header, DS:4fd0 (0x18 bytes) */
-	int recsize;
-	int f2;
-	long base;
-};
 extern struct pchdr pcfile;
 
 /* Read (mode 0) or write (mode 1) character record `index`. */
@@ -2277,7 +2273,7 @@ free_slot()
 {
 	register int i;
 
-	for (i = 0; i < pcfile.f2; i++)
+	for (i = 0; i < pcfile.count; i++)
 		if (pc_status[i] == 0)
 			return i;
 	return -1;
@@ -2290,7 +2286,7 @@ char *name;
 	struct pc rec;
 	register int i;
 
-	for (i = 0; i < pcfile.f2; i++)
+	for (i = 0; i < pcfile.count; i++)
 		if (pc_status[i] > 0) {
 			pcfile_io(&rec, i, 0);
 			if (strcmp(name, rec.name) == 0)
@@ -2500,7 +2496,7 @@ int title;
 	char back[10];
 
 	n = 0;
-	for (i = 0; i < pcfile.f2; i++)
+	for (i = 0; i < pcfile.count; i++)
 		if (pc_status[i] == 1) {
 			pcfile_io(&newpc, i, 0);
 			strcpy(roster_name[n], newpc.name);
@@ -2602,7 +2598,7 @@ char_menu()
 		if (free_slot() == -1)
 			flags[0] = 0;
 		any = 0;
-		for (i = 0; i < pcfile.f2; i++)
+		for (i = 0; i < pcfile.count; i++)
 			if (pc_status[i] == 1)
 				any = 1;
 		flags[1] = any;

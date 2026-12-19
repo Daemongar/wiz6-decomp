@@ -47,29 +47,29 @@ register int i;
 	for (; i < 0x90; i++) {
 		if (dat_4fa8->z[i] != z)
 			return -1;
-		if (dat_4fa8->x[i] == x && dat_4fa8->y[i] == y && dat_4fa8->n[i] > 0
+		if (dat_4fa8->x[i] == x && dat_4fa8->y[i] == y && dat_4fa8->kind[i] > 0
 		    && sub_28af(dat_4eec[game_state_arg], dat_4fa8->flag[i]) == 0)
 			return i;
 	}
 	return -1;
 }
 
-/* Automap bit for a, b. */
-seen_bit(a, b, x, y, z)
+/* Wall south of a, b: the north wall of the square below it. */
+south_wall(a, b, x, y, z)
 int a, b, x, y, z;
 {
 	if (locate(&x, &y, &z, a, b - 1) != 0)
 		return game_state_arg != 10 && game_state_arg != 12 ? 2 : 0;
-	return sub_2925(dat_4faa->seen, z * 64 + y * 8 + x, 2);
+	return sub_2925(dat_4faa->north, z * 64 + y * 8 + x, 2);
 }
 
-/* The +120 bit for a, b. */
-map_bit2(a, b, x, y, z)
+/* Wall west of a, b. */
+west_wall(a, b, x, y, z)
 int a, b, x, y, z;
 {
 	if (locate(&x, &y, &z, a - 1, b) != 0)
 		return game_state_arg != 10 && game_state_arg != 12 ? 2 : 0;
-	return sub_2925(dat_4faa->f120, z * 64 + y * 8 + x, 2);
+	return sub_2925(dat_4faa->east, z * 64 + y * 8 + x, 2);
 }
 
 extern int dat_4f9a;			/* facing: 0-3 */
@@ -123,7 +123,7 @@ int mx, my, x, y, z, off;
 		return 2;
 	}
 	bit = z * 64 + y * 8 + x;
-	if (sub_28af(dat_4faa->f43a, bit) == 1) {
+	if (sub_28af(dat_4faa->pit, bit) == 1) {
 		switch (game_state_arg) {
 		case 0: case 4: case 5: case 12:
 			if (game_state_arg == 12 && z < 9)
@@ -171,20 +171,20 @@ int mx, my, x, y, z, off;
 	r = 0;
 	switch (dat_4f9a) {
 	case 0:
-		r = sub_2925(dat_4faa->seen, bit, 2);
+		r = sub_2925(dat_4faa->north, bit, 2);
 		break;
 	case 1:
-		r = sub_2925(dat_4faa->f120, bit, 2);
+		r = sub_2925(dat_4faa->east, bit, 2);
 		break;
 	case 2:
-		r = seen_bit(mx, my, x, y, z);
+		r = south_wall(mx, my, x, y, z);
 		break;
 	case 3:
-		r = map_bit2(mx, my, x, y, z);
+		r = west_wall(mx, my, x, y, z);
 		break;
 	}
-	f = sub_2925(dat_4faa->f1f8, bit, 4);
-	d = sub_2925(dat_4faa->f378, bit, 2);
+	f = sub_2925(dat_4faa->feature, bit, 4);
+	d = sub_2925(dat_4faa->facing, bit, 2);
 	if (d == dat_4f9a || f == 6 || f > 12) {
 		switch (f) {
 		case 1: r = 5; break;
@@ -230,7 +230,7 @@ int mx, my, x, y, z, off;
 		return 2;
 	}
 	bit = z * 64 + y * 8 + x;
-	if (sub_28af(dat_4faa->f43a, bit) == 1)
+	if (sub_28af(dat_4faa->pit, bit) == 1)
 		switch (game_state_arg) {
 		case 0: case 4: case 5: case 12:
 			if (game_state_arg != 12 || z > 8)
@@ -240,20 +240,20 @@ int mx, my, x, y, z, off;
 	r = 0;
 	switch (dat_4f9a) {
 	case 0:
-		r = map_bit2(mx, my, x, y, z);
+		r = west_wall(mx, my, x, y, z);
 		break;
 	case 1:
-		r = sub_2925(dat_4faa->seen, bit, 2);
+		r = sub_2925(dat_4faa->north, bit, 2);
 		break;
 	case 2:
-		r = sub_2925(dat_4faa->f120, bit, 2);
+		r = sub_2925(dat_4faa->east, bit, 2);
 		break;
 	case 3:
-		r = seen_bit(mx, my, x, y, z);
+		r = south_wall(mx, my, x, y, z);
 		break;
 	}
-	f = sub_2925(dat_4faa->f1f8, bit, 4);
-	d = (sub_2925(dat_4faa->f378, bit, 2) + 1) % 4;
+	f = sub_2925(dat_4faa->feature, bit, 4);
+	d = (sub_2925(dat_4faa->facing, bit, 2) + 1) % 4;
 	if (d == dat_4f9a)
 		switch (f) {
 		case 1: r = 5; break;
@@ -283,7 +283,7 @@ int mx, my, x, y, z, off;
 		return 2;
 	}
 	bit = z * 64 + y * 8 + x;
-	if (sub_28af(dat_4faa->f43a, bit) == 1)
+	if (sub_28af(dat_4faa->pit, bit) == 1)
 		switch (game_state_arg) {
 		case 0: case 4: case 5: case 12:
 			if (game_state_arg != 12 || z > 8)
@@ -293,20 +293,20 @@ int mx, my, x, y, z, off;
 	r = 0;
 	switch (dat_4f9a) {
 	case 0:
-		r = sub_2925(dat_4faa->f120, bit, 2);
+		r = sub_2925(dat_4faa->east, bit, 2);
 		break;
 	case 1:
-		r = seen_bit(mx, my, x, y, z);
+		r = south_wall(mx, my, x, y, z);
 		break;
 	case 2:
-		r = map_bit2(mx, my, x, y, z);
+		r = west_wall(mx, my, x, y, z);
 		break;
 	case 3:
-		r = sub_2925(dat_4faa->seen, bit, 2);
+		r = sub_2925(dat_4faa->north, bit, 2);
 		break;
 	}
-	f = sub_2925(dat_4faa->f1f8, bit, 4);
-	d = (sub_2925(dat_4faa->f378, bit, 2) + 3) % 4;
+	f = sub_2925(dat_4faa->feature, bit, 4);
+	d = (sub_2925(dat_4faa->facing, bit, 2) + 3) % 4;
 	if (d == dat_4f9a)
 		switch (f) {
 		case 1: r = 5; break;
@@ -620,7 +620,7 @@ draw_maze()
 	dat_4fa6 = 0;
 	dat_433c = 1;
 	sub_3694(dat_4fbc, 0);
-	if (sub_28af(dat_4faa->f43a, z * 64 + y * 8 + x) == 1)
+	if (sub_28af(dat_4faa->pit, z * 64 + y * 8 + x) == 1)
 		switch (game_state_arg) {
 		case 0: case 4: case 5:
 			draw_icons();
