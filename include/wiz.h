@@ -46,7 +46,11 @@ struct slot {			/* 16 bytes, two per party member at +f0 */
 };
 
 struct pc {			/* party member, 0x1b0 bytes */
-	char name[0x18];
+	char name[8];
+	long age;			/* +08 in days */
+	long exp;			/* +0c */
+	long gold;			/* +10 */
+	char f14[4];
 	int hp, maxhp, sp, maxsp;	/* +18 */
 	int f20, f22, f24;
 	int f26;
@@ -70,13 +74,14 @@ struct pc {			/* party member, 0x1b0 bytes */
 	unsigned char align;		/* +19d */
 	unsigned char race;		/* +19e */
 	unsigned char klass;		/* +19f */
-	char f1a0;
+	unsigned char f1a0;		/* +1a0: with klass picks the title */
 	unsigned char f1a1;
 	unsigned char f1a2, f1a3;
 	unsigned char f1a4;
 	unsigned char f1a5;
 	unsigned char f1a6, f1a7;
-	char f1a8[4];
+	unsigned char points;		/* +1a8: unspent bonus points */
+	char f1a9[3];
 	unsigned char f1ac;
 	unsigned char f1ad;		/* +1ad: items in the second list (from items[10]) */
 	char f1ae[2];
