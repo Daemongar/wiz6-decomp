@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Compile a C file with Aztec C86 4.10d and compare it byte-for-byte with the game.
 
-    cmatch.py MODULE file.c [-v]
+    cmatch.py MODULE file.c [-v] [--only NAME]
+
+--only NAME places the file so that function NAME sits at its game address and compares
+just that function, even when other functions in the file don't line up yet.
 
 The compiled module is linked at the address of its first function, between two
 generated layout modules that define every external symbol it uses at the symbol's
@@ -69,6 +72,21 @@ class Names:
         if m:
             return ("CS" if m.group(1) == "sub" else "DS", int(m.group(2), 16))
         return self.by_name.get(n)
+
+
+_starts = None
+
+
+def game_starts():
+    """Function starts Ghidra found (all modules), for --only."""
+    global _starts
+    if _starts is None:
+        _starts = set()
+        d = os.path.join(BUILD, "ghidra", "decomp")
+        for f in os.listdir(d):
+            if f.endswith(".c"):
+                _starts |= {int(a, 16) for a in re.findall(r"^/\* 1000:([0-9a-f]{4}) \*/", open(os.path.join(d, f)).read(), re.M)}
+    return sorted(_starts)
 
 
 def module_images(module):
@@ -185,6 +203,7 @@ def main():
         sys.exit(__doc__)
     module, src = sys.argv[1].upper(), os.path.abspath(sys.argv[2])
     verbose = "-v" in sys.argv[3:]
+    only = sys.argv[sys.argv.index("--only") + 1] if "--only" in sys.argv else None
     names = Names(module)
     gcode, gdata = module_images(module)
 
@@ -223,13 +242,23 @@ def main():
 
     # place the file so its first function lands at its game address
     funcs = sorted(defined.items(), key=lambda kv: kv[1])
+    if only:
+        funcs = [(n, o) for n, o in funcs if Names.cname(n) == only] + \
+                [(n, o) for n, o in funcs if Names.cname(n) != only]
+        if Names.cname(funcs[0][0]) != only:
+            sys.exit(f"{only} is not defined in the file")
     placed = {}
-    for n, off in funcs:
+    for n, off in funcs[:1] if only else funcs:
         loc = names.lookup(n)
         if loc is None or loc[0] != "CS":
             sys.exit(f"don't know the game address of {Names.cname(n)} (use sub_XXXX or names.txt)")
         placed[n] = loc[1]
     base = placed[funcs[0][0]] - funcs[0][1]
+    if only:   # compare just this function; its extent is up to the next function in the file
+        o = funcs[0][1]
+        nxt = min([x for _, x in funcs if x > o] + [csize])
+        funcs = [(funcs[0][0], o)]
+        csize_only = nxt
     for (n, off) in funcs[1:]:
         if placed[n] != base + off:
             want = ", ".join(f"{Names.cname(x)}@{placed[x]:04x}" for x, _ in funcs)
@@ -280,16 +309,20 @@ def main():
     total_ok = True
     for i, (n, off) in enumerate(funcs):
         start = base + off
-        end = base + (funcs[i + 1][1] if i + 1 < len(funcs) else csize)
+        end = base + (funcs[i + 1][1] if i + 1 < len(funcs) else (csize_only if only else csize))
         mine = ccode[start:end]
         theirs = gcode[start:end]
+        if only:   # the game function's own extent, from Ghidra's function starts
+            gend = next((a for a in game_starts() if a > start), len(gcode))
+            theirs = gcode[start:gend]
+            end = max(end, gend)
         diffs = [k for k in range(len(mine)) if k >= len(theirs) or mine[k] != theirs[k]]
 
         # words that point into this file's own data: compare the strings they name
         lits, seen = [], set()
         for k in list(diffs):
             for w in (k, k - 1):
-                if 0 <= w and w + 1 < len(mine) and w not in seen:
+                if 0 <= w and w + 1 < min(len(mine), len(theirs)) and w not in seen:
                     mv = mine[w] | mine[w + 1] << 8
                     gv = theirs[w] | theirs[w + 1] << 8
                     if own_lo <= mv < own_lo + dsize:

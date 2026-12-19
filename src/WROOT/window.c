@@ -203,3 +203,35 @@ int n, width, color;
 {
 	print_long(win, (long)n, width, color);
 }
+
+/* Replace the first `ch` in s with the string rep. */
+str_subst(s, rep, ch)
+unsigned char *s;
+char *rep;
+char ch;
+{
+	int k;
+	char buf[80];
+	register int i, j;
+
+	i = 0;
+	k = 0;
+	while (s[i]) {
+		if (s[i] == ch) {
+			j = 0;
+			while (rep[j]) {
+				buf[k] = rep[j];
+				k++;
+				j++;
+			}
+			ch = 0;
+			i++;
+		} else {
+			buf[k] = s[i];
+			k++;
+			i++;
+		}
+	}
+	buf[k] = 0;
+	strcpy(s, buf);
+}

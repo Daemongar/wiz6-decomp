@@ -4,7 +4,7 @@ long lmalloc();
 
 extern long dat_07d2[14];	/* far buffers released at shutdown */
 extern long dat_080a[14];
-extern int dat_0842, dat_0844;	/* open file handles */
+extern int dat_0842, msg_fd;	/* open file handles */
 extern int dat_0846;
 
 /* Release resources; how much depends on how far startup got (the exit code). */
@@ -38,7 +38,7 @@ int code;
 	case 10:
 		close(dat_0842);
 	case 8:
-		close(dat_0844);
+		close(msg_fd);
 	case 3:
 	case 4:
 	case 5:
