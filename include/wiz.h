@@ -51,7 +51,9 @@ struct pc {			/* party member, 0x1b0 bytes */
 	unsigned char cond[10];		/* +122 */
 	char f12c;
 	unsigned char f12d;
-	char f12e[6];
+	char f12e[2];
+	unsigned char f130;		/* +130 */
+	char f131[3];
 	unsigned char skill[0x30];	/* +134 */
 	char f164[0x38];
 	unsigned char portrait;		/* +19c */

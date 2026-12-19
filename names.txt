@@ -287,3 +287,9 @@ WMAZE  CS:a6a8 walls_ev
 WMAZE  CS:a88c switch_ev
 WMAZE  CS:aa50 say_line
 WMAZE  CS:ab6c afflict
+WMAZE  CS:ac20 hurt
+WMAZE  CS:ad18 add_cond
+WMAZE  CS:ae49 trap_ev
+WMAZE  CS:b123 msg_ev
+WMAZE  CS:b1c6 encounter_ev
+WMAZE  CS:b252 npc_ev

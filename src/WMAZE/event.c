@@ -637,3 +637,169 @@ int n, msg, save, cond;
 		}
 	}
 }
+
+/* Member n takes cnt d sides damage. */
+hurt(n, cnt, sides)
+int n, cnt, sides;
+{
+	int dmg;
+	char a[20], b[20], c[20];
+
+	dmg = roll(mkdice(cnt, sides, 0));
+	if (dmg == 0 || party[n].f1a1 >= 3)
+		return;
+	itoa(dmg, b);
+	get_message(0x146f, a);
+	get_message(0x1470, c);
+	if (party[n].hp < dmg)
+		dmg = party[n].hp;
+	party[n].hp -= dmg;
+	say_line(n, a, b, c, 1, 5, 5, 5);
+	draw_member(n);
+	if (party[n].hp <= 0) {
+		sub_533b(2);
+		afflict(n, 0x1490, 0, 3);
+	} else {
+		play_sound(2);
+		sub_533b(dat_4fca);
+	}
+}
+
+/* Member n gets cnt d sides + base of condition k unless saved. */
+add_cond(n, msg, save, k, cnt, sides, base)
+int n, msg, save, k, cnt, sides, base;
+{
+	int x, y, amt;
+	char buf[80], s1[80], s2[80];
+
+	if (party[n].f1a1 >= 2)
+		return;
+	amt = roll(mkdice(cnt, sides, base));
+	if (save == 0 || rnd(100) > party[n].skill[save + 0x1e] - cnt * 3) {
+		if (base == 0xff)
+			party[n].cond[k] = 0xff;
+		else {
+			if (party[n].cond[k] + amt > 250)
+				amt = 250 - party[n].cond[k];
+			party[n].cond[k] += amt;
+		}
+		if (k == 5)
+			party[n].f1a4 = cnt;
+		get_message(msg, buf);
+		s1[0] = 0;
+		s2[0] = 0;
+		say_line(n, buf, s1, s2, 1, 6, 0, 0);
+		draw_member(n);
+		sub_533b(dat_4fca);
+	}
+}
+
+extern int dat_4edc;
+
+/* A trap: damage and conditions for the party. */
+trap_ev()
+{
+	int i, kind, bits, cnt, sides, save, nosave, chk;
+	char buf[80];
+
+	bits = dat_4fa8->bits[dat_4ee8];
+	if (sub_2962(bits, 8, 4) == 4) {
+		sub_5404(10000, 4);
+		return;
+	}
+	dat_5230 = 1;
+	if (dat_4fa8->f630[dat_4ee8] > 0) {
+		if (dat_4fa8->f630[dat_4ee8] >= 14) {
+			if (dat_4fa8->f630[dat_4ee8] != cur_music)
+				load_music(dat_4fa8->f630[dat_4ee8]);
+			play_sound(14);
+		} else
+			play_sound(dat_4fa8->f630[dat_4ee8]);
+	}
+	if (dat_4fa8->msg[dat_4ee8] > 0)
+		show_text(dat_4fa8->msg[dat_4ee8], 0);
+	sub_3118(active_window);
+	sub_3118(dat_4fb2);
+	dat_522a = open_window(0, 0x13, 0x28, 5, 0x14, -1, 0, 0);
+	kind = sub_2962(bits, 8, 4);
+	sides = sub_2962(bits, 0, 4);
+	cnt = sub_2962(bits, 4, 4);
+	chk = sub_2962(bits, 12, 1);
+	nosave = sub_2962(bits, 15, 1);
+	if (chk != 0 && dat_4edc > 0) {
+		nosave = 1;
+		get_message(0x808, buf);
+		sub_02f0(dat_522a, 0);
+		sub_2a63();
+		set_cursor(dat_522a, 20 - (strlen(buf) + 1) / 2, 1);
+		win_puts(dat_522a, buf, 6);
+		play_sound(0);
+		sub_533b(dat_4fca);
+	}
+	save = dat_4fa8->delay[dat_4ee8];
+	for (i = 0; i < nparty; i++) {
+		if (rnd(0x36) > party[i].f130 - cnt) {
+			if (nosave == 0 && (save == 0
+			    || rnd(100) > party[i].skill[save + 0x1e] - cnt * 3))
+				hurt(i, cnt, sides);
+			if (kind > 0) {
+				if (kind < 6)
+					afflict(i, kind + 0x148d, save, kind);
+				else
+					add_cond(i, kind + 0x147c, save, kind - 6, cnt, 10, cnt);
+			}
+		}
+	}
+	set_flag(sub_2962(dat_4fa8->bits[dat_4ee8], 13, 2));
+	close_window(dat_522a, 0);
+	sub_31d1(active_window);
+	sub_31d1(dat_4fb2);
+}
+
+/* Show the event's text. */
+msg_ev()
+{
+	int bits;
+
+	bits = dat_4fa8->bits[dat_4ee8];
+	if (sub_2962(bits, 6, 1) == 1) {
+		dat_4f8a = sub_2962(bits, 4, 2);
+		if (dat_4f8a != dat_4f9a)
+			return;
+	}
+	show_text(dat_4fa8->msg[dat_4ee8], sub_2962(dat_4fa8->bits[dat_4ee8], 2, 1));
+	set_flag(sub_2962(dat_4fa8->bits[dat_4ee8], 0, 2));
+}
+
+extern int *dat_4f84, dat_4338, dat_4354;
+
+/* Start a set or random encounter. */
+encounter_ev()
+{
+	if (sub_2962(dat_4fa8->bits[dat_4ee8], 3, 1) == 1)
+		*dat_4f84 = sub_467b(dat_4fa8->f630[dat_4ee8]);
+	else
+		*dat_4f84 = dat_4fa8->f630[dat_4ee8];
+	dat_4338 = 1;
+	dat_4354 = 1;
+	game_state = 10;
+	set_flag(sub_2962(dat_4fa8->bits[dat_4ee8], 4, 2));
+	dat_4ee8++;
+}
+
+/* Meet a character. */
+npc_ev()
+{
+	int bits;
+
+	bits = dat_4fa8->bits[dat_4ee8];
+	if (sub_2962(bits, 2, 1) == 1) {
+		dat_4f8a = sub_2962(bits, 0, 2);
+		if (dat_4f8a != dat_4f9a)
+			return;
+	}
+	*dat_4f84 = dat_4fa8->f630[dat_4ee8];
+	dat_4338 = 1;
+	game_state = 0x12;
+	dat_4ee8++;
+}
