@@ -88,3 +88,4 @@ WBASE  CS:5190 free_id
 WBASE  CS:523f anim_getkey
 WBASE  CS:529e get_line
 WBASE  CS:5416 put_glyph
+WBASE  CS:543f protection                # disabled in this release

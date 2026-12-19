@@ -507,3 +507,70 @@ unsigned char ch;
 	set_cursor(win, x, y);
 	sub_23e3(win, ch, 1);
 }
+
+extern int dat_4fc0;		/* 1 once the check has been passed */
+
+/*
+ * Copy-protection check: show three random symbols and ask for the word
+ * they select.  In this release the check is disabled: the #asm block
+ * copies the typed text over the expected answer before the strcmp, so
+ * any input passes.  The block is reproduced byte for byte.
+ */
+protection()
+{
+	struct window *win;
+	char answer[42];
+	char input[40];
+	int i, tries, a, b, c, x;
+
+	if (dat_4fc0 == 1)
+		return 0;
+	sub_09fb(active_window, 0);
+	win = open_window(0, 0x13, 0x28, 5, 0xa, -1, 0, 0);
+	sub_32be(win, 0x20, 3, 0);
+	sub_3118(win);
+	get_message(0x41a, answer);
+	center_text(win, answer, 1, 0x12);
+	put_glyph(win, 7, 2, 0x11);
+	put_glyph(win, 0x21, 2, 0x13);
+	put_glyph(win, 7, 4, 6);
+	put_glyph(win, 0x21, 4, 8);
+	for (i = 8; i < 0x21; i++) {
+		put_glyph(win, i, 2, 0x12);
+		put_glyph(win, i, 4, 7);
+	}
+	put_glyph(win, 7, 3, 4);
+	put_glyph(win, 0x21, 3, 5);
+	tries = 0;
+	sub_3118(win);
+	clear_lines(win, 8, 3, 0x20, 3);
+	a = rnd(8);
+	c = rnd(8);
+	b = rnd(4) + c / 4 * 4;
+	set_cursor(win, 10, 3);
+	win_putc(win, (unsigned char)(a + 0x68), 4);
+	win->cx++;
+	win_putc(win, (unsigned char)(b + 0x70), 5);
+	win->cx++;
+	win_putc(win, (unsigned char)(c + 0x78), 2);
+	x = win->cx + 2;
+	sub_31d1(win);
+	sub_2a63();
+	tries++;
+	clear_lines(win, 0x10, 3, 0x20, 3);
+	set_cursor(win, x, 3);
+	get_message((b * 8 + c * 64 + a) % 79 + 4000, input);
+	get_line(win, input, 15, 5, 0);
+	dat_4f84 = &dat_433a;
+	/* strcpy(answer, input) */
+#asm
+	db	0fch,056h,057h,08dh,076h,0ach,08dh,07eh,0d4h
+	db	036h,0ach,036h,0aah,03ch,000h,075h,0f8h,05fh,05eh
+	db	090h,090h
+#endasm
+	close_window(win, 0);
+	if (strcmp(answer, input))
+		return -1;
+	dat_4fc0 = 1;
+	return 0;
+}
