@@ -1498,3 +1498,138 @@ int mx, my, x, y, z, off;
 		dat_433c = 0;
 	return r;
 }
+
+/* What is drawn facing the square off to the side at this depth. */
+sub_7b86(mx, my, x, y, z, off)
+int mx, my, x, y, z, off;
+{
+	int f, d;
+	register int bit, r;
+
+	if (off != 0 && sub_771c(&mx, &my, &x, &y, &z, off, 0) != 0) {
+		if (game_state_arg == 10 || game_state_arg == 12)
+			return 0;
+		return 2;
+	}
+	bit = z * 64 + y * 8 + x;
+	if (sub_28af(dat_4faa->f43a, bit) == 1)
+		switch (game_state_arg) {
+		case 0: case 4: case 5: case 12:
+			if (game_state_arg != 12 || z > 8)
+				return 0;
+			break;
+		}
+	r = 0;
+	switch (dat_4f9a) {
+	case 0:
+		r = sub_76b7(mx, my, x, y, z);
+		break;
+	case 1:
+		r = sub_2925(dat_4faa->seen, bit, 2);
+		break;
+	case 2:
+		r = sub_2925(dat_4faa->f120, bit, 2);
+		break;
+	case 3:
+		r = sub_7652(mx, my, x, y, z);
+		break;
+	}
+	f = sub_2925(dat_4faa->f1f8, bit, 4);
+	d = (sub_2925(dat_4faa->f378, bit, 2) + 1) % 4;
+	if (d == dat_4f9a)
+		switch (f) {
+		case 1: r = 5; break;
+		case 2: r = 6; break;
+		case 3: r = 8; break;
+		case 4: r = 9; break;
+		case 7: r = 4; break;
+		case 8: r = 7; break;
+		case 9: r = 10; break;
+		case 10: r = 11; break;
+		case 11: r = 12; break;
+		case 12: r = 13; break;
+		}
+	return r;
+}
+
+/* The same, seen from the other side. */
+sub_7d43(mx, my, x, y, z, off)
+int mx, my, x, y, z, off;
+{
+	int f, d;
+	register int bit, r;
+
+	if (off != 0 && sub_771c(&mx, &my, &x, &y, &z, off, 0) != 0) {
+		if (game_state_arg == 10 || game_state_arg == 12)
+			return 0;
+		return 2;
+	}
+	bit = z * 64 + y * 8 + x;
+	if (sub_28af(dat_4faa->f43a, bit) == 1)
+		switch (game_state_arg) {
+		case 0: case 4: case 5: case 12:
+			if (game_state_arg != 12 || z > 8)
+				return 0;
+			break;
+		}
+	r = 0;
+	switch (dat_4f9a) {
+	case 0:
+		r = sub_2925(dat_4faa->f120, bit, 2);
+		break;
+	case 1:
+		r = sub_7652(mx, my, x, y, z);
+		break;
+	case 2:
+		r = sub_76b7(mx, my, x, y, z);
+		break;
+	case 3:
+		r = sub_2925(dat_4faa->seen, bit, 2);
+		break;
+	}
+	f = sub_2925(dat_4faa->f1f8, bit, 4);
+	d = (sub_2925(dat_4faa->f378, bit, 2) + 3) % 4;
+	if (d == dat_4f9a)
+		switch (f) {
+		case 1: r = 5; break;
+		case 2: r = 6; break;
+		case 3: r = 8; break;
+		case 4: r = 9; break;
+		case 7: r = 4; break;
+		case 8: r = 7; break;
+		case 9: r = 10; break;
+		case 10: r = 11; break;
+		case 11: r = 12; break;
+		case 12: r = 13; break;
+		}
+	return r;
+}
+
+struct dq {			/* maze draw queue entry, 11 bytes */
+	int x, y, a, b;
+	unsigned char slot, glyph, c;
+};
+extern int ndq;				/* DS:51a6 */
+extern struct dq dq[];			/* DS:51a8, 30 entries */
+
+/* Queue glyph g of picture slot at x, y. */
+sub_7f02(slot, x, y, g, a, b, c)
+int slot, x, y;
+unsigned char g;
+int a, b, c;
+{
+	dq[ndq].slot = slot;
+	dq[ndq].x = x;
+	dq[ndq].y = y;
+	if (slot != 0xff) {
+		dq[ndq].x += dat_36de[slot].hdr[6 + g * 2];
+		dq[ndq].y += dat_36de[slot].f39[g];
+	}
+	dq[ndq].glyph = g;
+	dq[ndq].a = a;
+	dq[ndq].b = b;
+	dq[ndq].c = c;
+	if (++ndq >= 30)
+		for (;;)
+			play_sound(0);
+}
