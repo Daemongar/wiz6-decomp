@@ -1382,8 +1382,8 @@ int *px, *py, *x, *y, *z, fwd, side;
 }
 
 extern int dat_5118;
-extern char dat_511b[][3], dat_513f[][3], dat_5183[][3];
-extern int dat_5128[][3], dat_5190[][3];
+extern char dat_511a[][3], dat_513e[][3], dat_5182[][3];	/* [depth][side + 1] */
+extern int dat_5126[][3], dat_518e[][3];
 extern char dat_514a[][8];
 
 /* Look at the square off to the side (-1, 0, 1) at depth dat_5118 and
@@ -1398,8 +1398,8 @@ int mx, my, x, y, z, off;
 		if (dat_5118 == 0 && off == 0)
 			dat_433c = 0;
 		if (game_state_arg == 10 || game_state_arg == 12) {
-			dat_511b[dat_5118][off] = 1;
-			dat_5128[dat_5118][off] = 1;
+			dat_511a[dat_5118][off + 1] = 1;
+			dat_5126[dat_5118][off + 1] = 1;
 			return 0;
 		}
 		return 2;
@@ -1409,9 +1409,9 @@ int mx, my, x, y, z, off;
 		switch (game_state_arg) {
 		case 0: case 4: case 5: case 12:
 			if (game_state_arg == 12 && z < 9)
-				dat_5128[dat_5118][off] = 1;
+				dat_5126[dat_5118][off + 1] = 1;
 			else {
-				dat_513f[dat_5118][off] = 1;
+				dat_513e[dat_5118][off + 1] = 1;
 				switch (off) {
 				case -1:
 					dat_514a[0][dat_5118] = 0;
@@ -1431,14 +1431,14 @@ int mx, my, x, y, z, off;
 			}
 			break;
 		case 1:
-			dat_5183[dat_5118][off] = 1;
-			dat_511b[dat_5118][off] = 1;
+			dat_5182[dat_5118][off + 1] = 1;
+			dat_511a[dat_5118][off + 1] = 1;
 			break;
 		case 2: case 3: case 6: case 11: case 13:
-			dat_5183[dat_5118][off] = 1;
+			dat_5182[dat_5118][off + 1] = 1;
 			break;
 		case 8: case 10:
-			dat_5128[dat_5118][off] = 1;
+			dat_5126[dat_5118][off + 1] = 1;
 			break;
 		}
 	}
@@ -1446,7 +1446,7 @@ int mx, my, x, y, z, off;
 		switch (game_state_arg) {
 		case 0: case 1: case 3: case 4: case 6: case 8:
 		case 10: case 11: case 12: case 13:
-			dat_511b[dat_5118][off] = 1;
+			dat_511a[dat_5118][off + 1] = 1;
 			break;
 		}
 	}
@@ -1475,7 +1475,7 @@ int mx, my, x, y, z, off;
 		case 4: r = 9; break;
 		case 5: r = 14; break;
 		case 6:
-			dat_5190[dat_5118][off] = 1;
+			dat_518e[dat_5118][off + 1] = 1;
 			break;
 		case 7: r = 4; break;
 		case 8: r = 7; break;
@@ -1484,13 +1484,13 @@ int mx, my, x, y, z, off;
 		case 11: r = 12; break;
 		case 12: r = 13; break;
 		case 13:
-			dat_5128[dat_5118][off] = 1;
+			dat_5126[dat_5118][off + 1] = 1;
 			break;
 		case 14:
-			dat_5183[dat_5118][off] = 1;
+			dat_5182[dat_5118][off + 1] = 1;
 			break;
 		case 15:
-			dat_511b[dat_5118][off] = 1;
+			dat_511a[dat_5118][off + 1] = 1;
 			break;
 		}
 	}
@@ -1632,4 +1632,116 @@ int a, b, c;
 	if (++ndq >= 30)
 		for (;;)
 			play_sound(0);
+}
+
+extern int dat_52f2, dat_52f4, dat_363e;
+extern int dat_0052[][3];
+
+/* Draw the walls, doors and specials of the square at depth d, side off. */
+sub_7fe1(d, kind, off, x, y, w0, w1, w2, w3, w4, w5, w6, w7, w8, w9, w10,
+    w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24,
+    w25, w26, w27, w28, w29)
+int d, kind, off, x, y, w0, w1, w2, w3, w4, w5, w6, w7, w8, w9, w10;
+int w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24;
+int w25, w26, w27, w28, w29;
+{
+	if (dat_511a[d][off] == 0)
+		sub_36ac(dat_52f2 ? w1 + d : w0 + d, 1, dat_52f2 ? w0 + d : -1);
+	if (d < 3) {
+		if (kind == 2 || kind >= 7)
+			sub_36ac(dat_52f4 ? w3 + d : w2 + d, 1, dat_52f4 ? w2 + d : -1);
+		switch (kind) {
+		case 1: case 3: case 4:
+			if (kind == 3) {
+				if (off == 1) {
+					if (d == 0 && dat_363e > 0)
+						sub_7f02(2, 0, 0, dat_363e + 15, x, y, d);
+					else if (d > 0 || dat_363e == 0)
+						sub_7f02(0xff, w4 + d, -1, 0, -1, -1, d);
+				} else if (d > 0)
+					sub_7f02(0xff, w4 + d, -1, 0, -1, -1, d);
+			} else if (kind == 4) {
+				if (d > 0 || off == 1)
+					sub_7f02(2, dat_0052[d][off], 0, d + 10, x, y, d);
+			}
+			sub_7f02(0xff, w5 + d, w7 + d, 0, w6 + d, w8 + d, d);
+			sub_7f02(0xff, w9 + d, w11 + d, 0, w10 + d, w12 + d, d);
+			if (d > 0 || off == 1)
+				sub_7f02(2, dat_0052[d][off], 0, d + 13, x, y, d + 1);
+			break;
+		case 5:
+			sub_36ac(dat_52f4 ? w14 + d : w13 + d, 1, dat_52f4 ? w13 + d : -1);
+			break;
+		case 6:
+			sub_36ac(dat_52f4 ? w16 + d : w15 + d, 1, dat_52f4 ? w15 + d : -1);
+			break;
+		case 7:
+			sub_36ac(dat_52f4 ? w18 + d : w17 + d, 0, -1);
+			break;
+		case 8:
+			if (d > 0 || off == 1)
+				sub_7f02(1, dat_0052[d][off], 0,
+				    (dat_52f4 && d < 2 ? 18 : 0) + d * 2 + anim_frame + 1, x, y, d);
+			break;
+		case 9:
+			if (d > 0 || off == 1)
+				sub_7f02(2, dat_0052[d][off], 0, d + 1, x, y, d);
+			break;
+		case 10: case 11: case 12: case 13:
+			sub_36ac(dat_52f4 ? w20 + d : w19 + d, 0, dat_52f4 ? w19 + d : -1);
+			if (kind == 11)
+				sub_36ac(dat_52f4 ? w22 + d : w21 + d, 0, dat_52f4 ? w21 + d : -1);
+			else if (kind == 12)
+				sub_36ac(dat_52f4 ? w24 + d : w23 + d, 0, dat_52f4 ? w23 + d : -1);
+			else if (kind == 13)
+				sub_36ac(w25 + d, 0, -1);
+			break;
+		case 14:
+			if (d == 0 && off == 1)
+				sub_36ac(0x158, 0, dat_52f4 ? 0x158 : -1);
+			break;
+		}
+	}
+	if (dat_5182[d][off] == 0) {
+		if (dat_5126[d][off] == 0) {
+			sub_36ac(dat_52f2 ? w27 + d : w26 + d, 1, dat_52f2 ? w26 + d : -1);
+			if (d == 1 && off == 1 && dat_518e[d][off] == 1)
+				sub_36ac(0x159, 0, dat_52f2 ? 0x159 : -1);
+		} else
+			sub_36ac((dat_52f2 + anim_frame) % 2 ? w29 + d : w28 + d, 1,
+			    (dat_52f2 + anim_frame) % 2 ? w28 + d : -1);
+	}
+}
+
+/* Draw the square straight ahead at depth d. */
+sub_8529(d, kind, a, b, w0, w1, w2, w3, w4, w5, w6, w7, w8, w9, w10, w11)
+int d, kind, a, b, w0, w1, w2, w3, w4, w5, w6, w7, w8, w9, w10, w11;
+{
+	if (d == 3 && kind != 0 || kind == 2 || kind >= 7)
+		sub_36ac(dat_52f2 ? w1 + d : w0 + d, 1, dat_52f2 ? w0 + d : -1);
+	if (d < 3)
+		switch (kind) {
+		case 1: case 3: case 4:
+			sub_36ac(dat_52f2 ? w3 + d : w2 + d, 1, dat_52f2 ? w2 + d : -1);
+			if (kind == 3)
+				sub_36ac(w4 + d, d < 3 ? 0 : 1, -1);
+			else if (kind == 4)
+				sub_36ac(w5 + d, d < 3 ? 0 : 1, -1);
+			break;
+		case 5: case 6:
+			sub_36ac(dat_52f2 ? w7 + d : w6 + d, 1, dat_52f2 ? w6 + d : -1);
+			break;
+		case 7:
+			sub_36ac(dat_52f2 ? w9 + d : w8 + d, 0, dat_52f2 ? w8 + d : -1);
+			break;
+		case 8:
+			sub_7f02(1, 0, 0, d * 2 + a + anim_frame, 0x48, 0xf8, d);
+			break;
+		case 9:
+			sub_7f02(2, 0, 0, d + b, 0x48, 0xf8, d);
+			break;
+		case 10: case 11: case 12: case 13:
+			sub_36ac(dat_52f2 ? w11 + d : w10 + d, 0, dat_52f2 ? w10 + d : -1);
+			break;
+		}
 }
