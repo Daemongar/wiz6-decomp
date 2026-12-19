@@ -964,7 +964,6 @@ int sel, hilite, n;
 	win_draw(win);
 }
 
-extern unsigned char pc_status[];	/* DS:4fd8: 1 in roster, 2 in party */
 extern int roster_slot[];		/* DS:515a */
 extern int roster_id[];
 
@@ -980,7 +979,7 @@ pick_roster()
 
 	n = 0;
 	for (c = 0; c < pcfile.count; c++) {
-		if (pc_status[c] == 1) {
+		if (pcfile.status[c] == 1) {
 			pcfile_io(&rec, c, 0);
 			strcpy(roster_name[n], rec.name);
 			roster_sex[n] = rec.sex;
@@ -1084,7 +1083,7 @@ add_member()
 	if ((r = pick_roster()) != -1) {
 		idx = roster_slot[r];
 		pcfile_io(&rec, idx, 0);
-		pc_status[idx] = 2;
+		pcfile.status[idx] = 2;
 		roster_id[nparty] = idx;
 		face_slot[nparty] = free_id(nparty);
 		load_portrait(rec.portrait, face_slot[nparty]);
@@ -1100,7 +1099,7 @@ int n;
 {
 	int i;
 
-	pc_status[roster_id[n]] = 1;
+	pcfile.status[roster_id[n]] = 1;
 	nparty--;
 	for (i = n; i < nparty; i++) {
 		party[i] = party[i + 1];
@@ -1295,7 +1294,7 @@ camp()
 			avail[3] = 0;
 		avail[0] = 0;
 		for (i = 0; i < pcfile.count; i++)
-			if (pc_status[i] == 1)
+			if (pcfile.status[i] == 1)
 				avail[0] = 1;
 		if (nparty > 5)
 			avail[0] = 0;
@@ -1330,7 +1329,7 @@ camp()
 			break;
 		case 3:
 			for (i = 0; i < nparty; i++)
-				pc_status[roster_id[i]] = 1;
+				pcfile.status[roster_id[i]] = 1;
 			start_game(0);
 			break;
 		case 4:

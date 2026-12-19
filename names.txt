@@ -107,8 +107,7 @@ WROOT  DS:080a event_store
 WROOT  DS:0842 db_fd
 WROOT  DS:0844 msg_fd
 WROOT  DS:0846 mouse_on
-WROOT  DS:0848 msg_nblocks
-WROOT  DS:084a msg_blocks
+WROOT  DS:0848 msg_hdr                   # MSG.HDR: which messages each block has
 WROOT  DS:1c36 msg_cache_tag
 WROOT  DS:1c3e msg_page
 WROOT  DS:203e msg_cache
@@ -238,8 +237,7 @@ WROOT  DS:4fc8 msg_delay
 WROOT  DS:4fca text_delay
 WROOT  DS:4fcc cracked                   # set if the manual check was cut out: then every attack misses
 WROOT  DS:4fce next_state
-WROOT  DS:4fd0 pcfile                    # PCFILE.DBS header
-WROOT  DS:4fd8 pc_status                 # per PCFILE record: 1 roster, 2 party
+WROOT  DS:4fd0 pcfile                    # PCFILE.DBS header, with the state of each slot
 WROOT  DS:4fe8 pic_fd
 WROOT  DS:4fea hdr_fd
 WBASE  CS:459a pcfile_io                 # PCFILE.DBS record read/write

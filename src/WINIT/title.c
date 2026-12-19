@@ -1,6 +1,8 @@
 /* WINIT: credits / title screens, CS:49ca- */
 
 #include "wiz.h"
+#include "range.h"
+#include "save.h"
 
 char *open_window();
 
@@ -24,9 +26,9 @@ show_credits()
 extern int check_passed, snd_status, hardware, msg_delay, text_delay;
 extern int cracked, hdr_fd;
 extern char *active_window, *full_win;
-extern char pcfile[];
+extern struct pchdr pcfile;
 extern int mouse_on, mouse_click;
-extern int msg_nblocks;
+extern struct msghdr msg_hdr;
 extern int msg_cur_page, msg_cache_next, msg_cache_tag[];
 extern long map_store[14], event_store[14];
 long far_alloc();
@@ -116,8 +118,8 @@ startup()
 	show_credits();
 	read_file_into("MASTER.HDR", &master, 0x42);
 	read_file_into("DISK.HDR", &disk_hdr, 700);
-	read_file_into("MSG.HDR", &msg_nblocks, 0x13ee);
-	read_file_into("PCFILE.DBS", pcfile, 0x18);
+	read_file_into("MSG.HDR", &msg_hdr, sizeof(msg_hdr));
+	read_file_into("PCFILE.DBS", &pcfile, sizeof(pcfile));
 	load_misc("MISC.HDR");
 	if ((msg_fd = open(make_path("MSG.DBS", 0), 0)) == -1)
 		die(7);

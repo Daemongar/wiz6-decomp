@@ -12,9 +12,9 @@ struct savestate {		/* 0x42 bytes after the scenario records */
 	int nparty;
 };
 
-struct pchdr {			/* PCFILE.DBS header, DS:4fd0 (0x18 bytes) */
+struct pchdr {			/* PCFILE.DBS header, 0x18 bytes, DS:4fd0 */
 	int recsize;
 	int count;		/* character slots */
 	long base;		/* offset of the first */
-	/* +8: pc_status[16]: 0 free, 1 roster, 2 party */
+	unsigned char status[16];	/* of each slot: 0 free, 1 roster, 2 party */
 };

@@ -131,6 +131,26 @@ To change the game, edit `src/` and run `play.sh`. It runs in its own copy of th
 overlay together must stay below 64 KB, and WPCVW, the largest, has 456 bytes left. `build.py`
 stops if an overlay gets too big.
 
+### Testing a changed game
+
+```sh
+tools/replay.py --build build/game-play     # the same keys in the original and in your build
+tools/moved.py && tools/replay.py           # the same for a build with everything moved
+tools/replay.py --build build/game-play --keys '{enter *17}{up}' --show /tmp/screens.png
+```
+
+`replay.py` starts both games in dosbox-x without a window, types the same keys and clicks the same
+places, and compares every screen, the random numbers, the files opened and the saved games. It
+needs nothing but the keys, because the game's random numbers depend only on how often it looked
+for a key. It is for changes that should change nothing, such as moving code around; after a
+change to the rules, the first difference shows where the two games part. `quick` (the default)
+takes about 20 seconds, `all` starts a game on every square where something happens and takes
+about ten minutes. `--show` draws the screens, which is also the fastest way to look at a change.
+
+`moved.py` builds a copy of the sources with all code shifted, the variables in another order and
+gaps between them. It plays exactly like the original, so nothing in the sources depends on an
+address. Data that must stay together, such as what one `read` fills, has to be in one struct.
+
 ### Matching decompilation
 
 Source lives in `src/<MODULE>/*.c`, written in K&R C for Aztec C86 4.10d. Check it with
@@ -185,6 +205,7 @@ the same for them.
 - [x] WROOT hand-written assembler code (CS:1462-36DC, 8,826 bytes: sound, windows, text, keyboard, random numbers) matches
 - [x] The graphics drivers EGA.DRV, CGA.DRV, HERC.DRV and TANDY.DRV (assembler, 32,824 bytes) match
 - [x] The whole game builds from source, identical to the original (`tools/build.py`)
+- [x] A build with everything moved plays exactly like the original (`tools/moved.py`, `tools/replay.py`)
 - [x] WINIT overlay C code (CS:4572-575d, 16 functions) matches
 - [x] WBASE overlay C code (CS:4572-7e9f, 46 functions) matches
 - [x] WMELE overlay C code (CS:4572-92e8, 61 functions: combat setup, monster groups, animation, maze view) matches

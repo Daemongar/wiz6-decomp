@@ -307,8 +307,8 @@ def characters():
     data = load("PCFILE.DBS")
     hdr = STRUCTS["pchdr"].decode(data)
     size = STRUCTS["pc"].size
-    return hdr, data[8:8 + hdr["count"]], [data[hdr["base"] + i * size:hdr["base"] + (i + 1) * size]
-                                           for i in range(hdr["count"])]
+    chars = [data[hdr["base"] + i * size:][:size] for i in range(hdr["count"])]
+    return hdr, hdr["status"][:hdr["count"]], chars
 
 
 def split_save(data, maps=16):

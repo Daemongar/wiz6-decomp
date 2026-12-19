@@ -45,12 +45,23 @@ Where the work stands and how to pick it up. Last updated 2026-12-19.
 - **File boundaries:** the data of each file starts on an even address. That showed that some files I had split were one: `npc.c` and `cvw3.c` were two each. A boundary after an even number of bytes can't be checked this way.
 - **Structs from the link:** `DISK.HDR`, `MASTER.HDR` and the settings are one struct each (`include/hdr.h`), the music is `sounds[14]`, and the pictures of the camp are slots 2 and 4 of `picslots`. names.txt still has names for some members, such as `difficulty`, for Ghidra.
 - **Unused:** nine ints after `school_colors`, two after `door_frame`, one next to `bottom_win`, 80 bytes at the end of WPCMK. `click_rects` has two bytes more than 20 rects.
-- **Tested with everything moved:** with extra code, data and variables at the start of WROOT, the title screen and the main menu still came up right. The other overlays have not been run that way.
+- **Tested with everything moved:** `tools/moved.py` shifts all code and puts the 448 variables of the `vars.c` files in another order, with gaps. `replay.py all` then played 1,695 games (510,000 keys: every event square of the 16 maps, every person, all four graphics cards) and all were the same as in the original. 807 of the 894 functions counted ran; `-v` lists the rest, mostly the automap (WDOPT), spells cast at a chest (WTREA), and buying and selling (WMNPC).
 - **`PLAY`:** `build.py --play` (used by `play.sh`) defines it. It replaces the hand patch below with C.
+
+## Comparing two builds (`tools/replay.py`, `tools/feed.asm`, `tools/moved.py`)
+
+- **Why it is exact:** the three random seeds step only in `key_ready` and `rand16`, and one starts from the BIOS clock. `feed.asm` is loaded before the game, sets that seed, and hands out keys after a number of polls instead of after some time. Sound and waits take no polls, so nothing depends on speed.
+- **How it gets around:** it changes the start in `NEWGAME.DBS` to the square of any event, and gives the party in `PCFILE.DBS` hit points, spells and items (`Scenes`). Keys are random, by style.
+- **Coverage:** breakpoints on the first byte of 894 functions (those that begin with `push bp`), only in the run of the original.
+- **What it can miss:** a wrong address in code that ran shows up only if it holds another value. Of errors planted by hand in instructions that ran, one game noticed about half. So more games help, and a build from `moved.py` with another seed moves everything elsewhere.
+- **What it found:** `startup` read MSG.HDR into `msg_nblocks` and on into the array behind it, and the header of PCFILE.DBS ran on into `pc_status`. They are one struct each now (`msghdr`, `pchdr`); the program is the same.
+- **In dosbox-x:** fixed cycles, because with `max` the game now and then hangs while a sound plays, and at 20000 one key sequence always does; that is the original, and I didn't look for the cause. Its Hercules card shows no vertical sync, which the game needs to find the card, so `feed.asm` skips that test.
+- **Bug in the game:** if the card isn't found, `video_init` still loads a driver, with a name that was never set.
+- **Tandy:** the screen is the top of main memory there. A resident program of 47 KB pushed the sounds into it, so `feed.asm` keeps only what it uses.
 
 ## Suggested next step
 
-Nothing is left to decompile. What could follow: playing through a build with everything moved (only the title screen and main menu have been run that way), `media.py` for the `.CGA` files, whose layout is now known from the drivers, or changes to the game itself.
+Nothing is left to decompile, and a changed build is safe to make (see above). What could follow: changes to the game itself, such as fixing the bugs noted here, or `media.py` for the `.CGA` files, whose layout is now known from the drivers.
 
 All functions and variables the C uses have names, apart from one that is written but never read (`dat_5280`). The struct fields still called `fNN` are ones the C code never reads. `tools/data.py` shows what is in a field across all records.
 

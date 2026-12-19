@@ -4,8 +4,7 @@
 #include "hdr.h"
 #include "range.h"
 
-extern int msg_nblocks;			/* DS:0848 */
-extern struct range msg_blocks[];	/* DS:084A */
+extern struct msghdr msg_hdr;
 
 /* Binary search for the block containing number n. */
 struct range *
@@ -16,11 +15,11 @@ int n;
 	struct range *e;
 	register int mid, hi;
 
-	hi = msg_nblocks - 1;
+	hi = msg_hdr.nblocks - 1;
 	lo = 0;
 	while (hi >= lo) {
 		mid = (hi - lo) / 2 + lo;
-		e = &msg_blocks[mid];
+		e = &msg_hdr.blocks[mid];
 		if (e->first > n)
 			hi = mid - 1;
 		else if (e->first + e->count < n)

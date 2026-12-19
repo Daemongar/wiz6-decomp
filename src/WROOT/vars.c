@@ -15,8 +15,7 @@ long event_store[14];
 int db_fd;
 int msg_fd;
 int mouse_on;
-int msg_nblocks;
-struct range msg_blocks[850];
+struct msghdr msg_hdr;
 int msg_cache_tag[4];
 unsigned char msg_page[1024];
 char msg_cache[4][1024];
@@ -37,7 +36,6 @@ int game_state_arg;
 /* Only used by the overlays */
 int hdr_fd;
 int pic_fd;
-unsigned char pc_status[16];	/* per PCFILE record: 1 roster, 2 party */
 struct pchdr pcfile;		/* PCFILE.DBS header */
 int next_state;
 int cracked;			/* set if the manual check was cut out: then every attack misses */

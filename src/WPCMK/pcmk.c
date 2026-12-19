@@ -9,7 +9,6 @@ extern char menu_keys[];
 extern int hardware;			/* video mode bits */
 struct window *open_window();
 extern struct window *prompt_win, *menu_win;	/* DS:56ca, 56cc */
-extern unsigned char pc_status[];	/* DS:4fd8, per PCFILE record */
 extern int text_delay;
 extern int cheat;			/* DS:56ce: 21 bonus points; always 0 */
 extern char roster_name[][8];		/* DS:56d0 */
@@ -2260,10 +2259,10 @@ int slot;
 	ans = menu(prompt_win, 0x45a, flags, prompt_win->cx + 1, 1, 4, 1, 5, 0);
 	if (ans == 0) {
 		pcfile_io(&newpc, slot, 1);
-		pc_status[slot] = 1;
+		pcfile.status[slot] = 1;
 		wait_sound();
 		fd = open(make_path("PCFILE.DBS", 0), 2);
-		write(fd, &pcfile, 0x18);
+		write(fd, &pcfile, sizeof(pcfile));
 		close(fd);
 	}
 }
@@ -2274,7 +2273,7 @@ free_slot()
 	register int i;
 
 	for (i = 0; i < pcfile.count; i++)
-		if (pc_status[i] == 0)
+		if (pcfile.status[i] == 0)
 			return i;
 	return -1;
 }
@@ -2287,7 +2286,7 @@ char *name;
 	register int i;
 
 	for (i = 0; i < pcfile.count; i++)
-		if (pc_status[i] > 0) {
+		if (pcfile.status[i] > 0) {
 			pcfile_io(&rec, i, 0);
 			if (strcmp(name, rec.name) == 0)
 				return -1;
@@ -2383,10 +2382,10 @@ int slot;
 	print_message(0x465, prompt_win, 0x12);
 	ans = menu(prompt_win, 0x466, flags, prompt_win->cx + 1, 1, 4, 1, 5, 1);
 	if (ans == 0) {
-		pc_status[slot] = 0;
+		pcfile.status[slot] = 0;
 		wait_sound();
 		fd = open(make_path("PCFILE.DBS", 0), 2);
-		write(fd, &pcfile, 0x18);
+		write(fd, &pcfile, sizeof(pcfile));
 		close(fd);
 	}
 }
@@ -2497,7 +2496,7 @@ int title;
 
 	n = 0;
 	for (i = 0; i < pcfile.count; i++)
-		if (pc_status[i] == 1) {
+		if (pcfile.status[i] == 1) {
 			pcfile_io(&newpc, i, 0);
 			strcpy(roster_name[n], newpc.name);
 			roster_sex[n] = newpc.sex;
@@ -2599,7 +2598,7 @@ char_menu()
 			flags[0] = 0;
 		any = 0;
 		for (i = 0; i < pcfile.count; i++)
-			if (pc_status[i] == 1)
+			if (pcfile.status[i] == 1)
 				any = 1;
 		flags[1] = any;
 		flags[2] = any;
