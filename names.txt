@@ -116,3 +116,7 @@ WBASE  CS:6fe7 close_base_windows
 WBASE  CS:705b menu_pos
 WBASE  CS:709a camp                      # game_state 4
 WROOT  DS:43cc cur_member
+WBASE  CS:7345 leave_maze                # game_state 7
+WBASE  CS:73c0 choose_key
+WBASE  CS:7418 read_line
+WBASE  CS:7585 draw_option

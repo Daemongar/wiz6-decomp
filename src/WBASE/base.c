@@ -7,7 +7,7 @@ extern int dat_4fce;
 ovmain()
 {
 	if (game_state == 7)
-		sub_7345();
+		leave_maze();
 	if (game_state == 4)
 		camp();
 	if (game_state == 0x18) {
@@ -1400,4 +1400,127 @@ camp()
 			break;
 		}
 	}
+}
+
+/* game_state 7: back from the maze; clear the party panels. */
+leave_maze()
+{
+	if (dat_4fa8)
+		free(dat_4fa8);
+	if (dat_4faa)
+		free(dat_4faa);
+	close_window(dat_4fb0, 0);
+	sub_32be(dat_4fba, 0x20, 3, 0);
+	sub_32be(dat_4fb8, 0x20, 3, 0);
+	sub_32be(dat_4fb6, 0x1a, 3, 0);
+	nparty = 0;
+	game_state = 4;
+}
+
+/* get_choice without the camp animation. */
+choose_key(keys, rects)
+char *keys, *rects;
+{
+	int r;
+
+	dat_4fc4 = 0;
+	for (;;) {
+		while (sub_2643(1) == 0) {
+			r = sub_0bd8(rects);
+			if (dat_3596 == 1) {
+				dat_4fc4 = 1;
+				return r - 1;
+			}
+		}
+		if ((r = sub_3350(keys, (unsigned char)sub_2724(1))) >= 0)
+			return r;
+	}
+}
+
+/* get_line without the camp animation. */
+read_line(win, buf, max, color, mode)
+struct window *win;
+char *buf;
+int max, color, mode;
+{
+	int c, len, x, y;
+
+	x = win->cx;
+	y = win->cy;
+	len = 0;
+	buf[0] = 0;
+	win_putc(win, 'a', 1);
+	while ((c = (unsigned char)sub_2724(1)) != '\r') {
+		set_cursor(win, x, y);
+		win_putc(win, ' ', 1);
+		set_cursor(win, x, y);
+		if (c == 8) {
+			if (len > 0) {
+				len--;
+				buf[len] = 0;
+				x--;
+				set_cursor(win, x, y);
+				win_putc(win, ' ', 1);
+				set_cursor(win, x, y);
+			} else
+				play_sound(0);
+		} else if (len >= max)
+			play_sound(0);
+		else if (mode == 0 && c >= ' ' && c <= 0x7f ||
+		    mode == 1 && c >= '0' && c <= '9') {
+			buf[len] = c;
+			len++;
+			buf[len] = 0;
+			win_putc(win, (unsigned char)c, color);
+			x++;
+		}
+		win_putc(win, 'a', 1);
+	}
+	set_cursor(win, x, y);
+	win_putc(win, ' ', 1);
+}
+
+/* Value of setup option `item` at `row`. */
+draw_option(win, item, row, color)
+struct window *win;
+int item, row, color;
+{
+	int x, w;
+	char buf[80];
+
+	x = item < 5 ? 7 : 0x13;
+	w = item == 1 ? 3 : item < 5 ? 10 : 0x14;
+	clear_lines(win, x, row, w + x - 1, row);
+	switch (item) {
+	case 0:
+		get_message(scen_hdr.sound_mode + 0x92e, buf);
+		break;
+	case 1:
+		itoa(scen_hdr.f199, buf);
+		break;
+	case 2:
+		get_message(scen_hdr.f19b + 0x935, buf);
+		break;
+	case 3:
+		get_message(scen_hdr.f19c + 0x938, buf);
+		break;
+	case 4:
+		get_message(scen_hdr.adapter + 0x93b, buf);
+		break;
+	case 5:
+		strcpy(buf, scen_hdr.dirs[3]);
+		break;
+	case 6:
+		strcpy(buf, scen_hdr.dirs[0]);
+		break;
+	case 7:
+		strcpy(buf, scen_hdr.dirs[1]);
+		break;
+	}
+	if (buf[0] == 0) {
+		buf[0] = ' ';
+		buf[1] = 0;
+	}
+	set_cursor(win, x, row);
+	win_puts(win, buf, color);
 }
