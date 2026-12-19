@@ -48,34 +48,23 @@ WROOT  DS:3338 db_packed
 WROOT  DS:3342 active_window
 WROOT  DS:3344 sounds                    # 12-byte records
 WROOT  DS:33ec music                     # struct sound
+WROOT  DS:33f8 scen_hdr                  # struct scenhdr, 0x19e bytes
 WROOT  DS:3540 data_dirs                 # char [][20]
 WROOT  DS:3590 sound_mode
 WROOT  DS:35ea path_buf
 WROOT  DS:363a game_state                # selects the overlay main() runs next
 WROOT  DS:363c game_state_arg
+WROOT  DS:3646 anim_frame
 WROOT  DS:4336 cur_music
+WROOT  DS:43cc cur_member
+WROOT  DS:43ce nparty
+WROOT  DS:43e8 party                     # struct pc[6], 0x1b0 each
+WROOT  DS:4fd0 pcfile                    # PCFILE.DBS header
+WROOT  DS:4fd8 pc_status                 # per PCFILE record: 1 roster, 2 party
 WROOT  DS:4fe8 pic_fd
-WINIT  CS:45a3 load_file
-WINIT  CS:469f read_file_into
-WINIT  CS:4721 load_monster_pic
-WINIT  CS:47f5 load_sounds               # SOUNDnn.SND for records 0..n-1
-WINIT  CS:48ee load_music                # one sound into slot 14
-WINIT  CS:49ca show_credits
-WINIT  CS:4a89 startup                   # game_state 0
-WINIT  CS:4e5b show_picture
-WINIT  CS:4ee0 draw_glyph
-WINIT  CS:4f12 wait_enter
-WINIT  CS:4f57 title                     # game_state 1
-WINIT  CS:535a graveyard                 # game_state 8
-WINIT  CS:54a7 setup_screen              # game_state 2
 WBASE  CS:459a pcfile_io                 # PCFILE.DBS record read/write
 WBASE  CS:4617 anim_wait
 WBASE  CS:469f get_choice
-WROOT  DS:4fd0 pcfile                    # PCFILE.DBS header
-WBASE  DS:5060 anim_tick
-WROOT  DS:3646 anim_frame
-WBASE  DS:5062 anim_y
-WBASE  DS:5064 anim_x
 WBASE  CS:473a show_prompt
 WBASE  CS:4785 draw_menu_item
 WBASE  CS:47c0 menu
@@ -90,9 +79,6 @@ WBASE  CS:529e get_line
 WBASE  CS:5416 put_glyph
 WBASE  CS:543f protection                # disabled in this release
 WBASE  CS:570a load_game                 # NEWGAME.DBS / SAVEGAME.DBS
-WROOT  DS:33f8 scen_hdr                  # struct scenhdr, 0x19e bytes
-WROOT  DS:43e8 party                     # struct pc[6], 0x1b0 each
-WROOT  DS:43ce nparty
 WBASE  CS:5f71 start_game
 WBASE  CS:5fb0 gauge
 WBASE  CS:6091 draw_member
@@ -100,14 +86,8 @@ WBASE  CS:6372 prompt_at
 WBASE  CS:63ce glyph_at
 WBASE  CS:63f7 roster_frame
 WBASE  CS:6475 draw_roster
-WBASE  DS:507a roster_name               # char [16][8]
-WBASE  DS:50fa roster_race
-WBASE  DS:511a roster_align
-WBASE  DS:513a roster_class
 WBASE  CS:66a7 pick_roster
 WBASE  CS:6a9e add_member
-WROOT  DS:4fd8 pc_status                 # per PCFILE record: 1 roster, 2 party
-WBASE  DS:515a roster_slot
 WBASE  CS:6b30 remove_member
 WBASE  CS:6be6 member_name
 WBASE  CS:6c2b choose_member
@@ -115,8 +95,29 @@ WBASE  CS:6fd4 remove_all
 WBASE  CS:6fe7 close_base_windows
 WBASE  CS:705b menu_pos
 WBASE  CS:709a camp                      # game_state 4
-WROOT  DS:43cc cur_member
 WBASE  CS:7345 leave_maze                # game_state 7
 WBASE  CS:73c0 choose_key
 WBASE  CS:7418 read_line
 WBASE  CS:7585 draw_option
+WBASE  CS:76b5 options                   # game_state 0x18
+WBASE  DS:5060 anim_tick
+WBASE  DS:5062 anim_y
+WBASE  DS:5064 anim_x
+WBASE  DS:507a roster_name               # char [16][8]
+WBASE  DS:50fa roster_race
+WBASE  DS:511a roster_align
+WBASE  DS:513a roster_class
+WBASE  DS:515a roster_slot
+WINIT  CS:45a3 load_file
+WINIT  CS:469f read_file_into
+WINIT  CS:4721 load_monster_pic
+WINIT  CS:47f5 load_sounds               # SOUNDnn.SND for records 0..n-1
+WINIT  CS:48ee load_music                # one sound into slot 14
+WINIT  CS:49ca show_credits
+WINIT  CS:4a89 startup                   # game_state 0
+WINIT  CS:4e5b show_picture
+WINIT  CS:4ee0 draw_glyph
+WINIT  CS:4f12 wait_enter
+WINIT  CS:4f57 title                     # game_state 1
+WINIT  CS:535a graveyard                 # game_state 8
+WINIT  CS:54a7 setup_screen              # game_state 2

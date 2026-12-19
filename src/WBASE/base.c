@@ -11,7 +11,7 @@ ovmain()
 	if (game_state == 4)
 		camp();
 	if (game_state == 0x18) {
-		sub_76b5();
+		options();
 		game_state = dat_4fce;
 	}
 	return 0;
@@ -1386,7 +1386,7 @@ camp()
 			break;
 		case 6:
 			dat_4fce = 4;
-			sub_76b5();
+			options();
 			break;
 		case 7:
 			remove_all();
@@ -1523,4 +1523,188 @@ int item, row, color;
 	}
 	set_cursor(win, x, row);
 	win_puts(win, buf, color);
+}
+
+extern int dat_4fea;
+
+/* game_state 0x18: the options screen; saves SCENARIO.HDR if changed. */
+options()
+{
+	int i, v;
+	struct window *win;
+	int sel, prev, key, wr;
+	char lbl1[10];
+	char lbl2[10];
+	int px, py, x, u2a, w, u2e, u30, changed;
+	char errmsg[60];
+
+	get_message(1000, dat_5066);
+	changed = 0;
+	win = open_window(0, 0x13, 0x28, 5, 0x16, -1, 0, 0);
+	sub_32be(win, 0x20, 3, 0);
+	sub_09fb(active_window, 0);
+	sub_09fb(dat_4fb2, 0);
+	get_message(0x904, lbl1);
+	get_message(0x905, lbl2);
+	show_prompt(0x903);
+	px = active_window->cx;
+	py = active_window->cy;
+	sub_3118(win);
+	for (i = 0; i < 5; i++) {
+		set_cursor(win, 1, i);
+		print_message(i + 0x8fc, win, 0x12);
+		draw_option(win, i, i, i < 2 ? 5 : 6);
+		x = i == 1 ? 9 : i < 5 ? 7 : 0x13;
+		w = i == 1 ? 1 : i < 5 ? 10 : 0x14;
+		sub_0c16(i, win->x + x, win->y + i, win->x + x + w - 1, win->y + i);
+	}
+	set_cursor(win, 0x16, 0);
+	print_message(0x901, win, 0x12);
+	clear_lines(win, 0x13, 1, 0x26, 1);
+	draw_option(win, 5, 1, 7);
+	sub_0c16(5, win->x + 0x13, win->y + 1, win->x + 0x26, win->y + 1);
+	set_cursor(win, 0x16, 2);
+	print_message(0x902, win, 0x12);
+	clear_lines(win, 0x13, 3, 0x26, 3);
+	draw_option(win, 6, 3, 4);
+	sub_0c16(6, win->x + 0x13, win->y + 3, win->x + 0x26, win->y + 3);
+	clear_lines(win, 0x13, 4, 0x26, 4);
+	draw_option(win, 7, 4, 4);
+	sub_0c16(7, win->x + 0x13, win->y + 4, win->x + 0x26, win->y + 4);
+	sub_0c16(8, win->x + 7, win->y + 1, win->x + 8, win->y + 1);
+	sub_0c16(9, active_window->x + px, active_window->y + py,
+	    strlen(lbl2) + active_window->x + px - 1, active_window->y + py);
+	sub_0c16(10, 0xff, 0, 0, 0);
+	sub_31d1(win);
+	sub_2a63();
+	if (dat_0846 == 0) {
+		set_cursor(active_window, px, py);
+		win_puts(active_window, lbl2, -5);
+	} else {
+		set_cursor(active_window, px, py);
+		sub_251d(active_window, lbl1, 3);
+	}
+	sel = -1;
+	do {
+		if (dat_0846 == 0) {
+			if (sel == -1) {
+				set_cursor(active_window, px, py);
+				win_puts(active_window, lbl2, -5);
+			} else if (sel < 5)
+				draw_option(win, sel, sel, -5);
+			else
+				draw_option(win, sel, sel - (sel == 5 ? 4 : 3), -5);
+		} else {
+			if (sel == -1) {
+				set_cursor(active_window, px, py);
+				sub_251d(active_window, lbl1, 3);
+			} else if (sel < 5)
+				draw_option(win, sel, sel, sel < 2 ? 5 : 6);
+			else
+				draw_option(win, sel, sel - (sel == 5 ? 4 : 3),
+				    sel == 5 ? 7 : 4);
+		}
+		prev = sel;
+		if (dat_4fce == 0x19)
+			key = choose_key(dat_5066, dat_3598);
+		else
+			key = get_choice(dat_5066, dat_3598);
+		if (dat_4fc4 == 1) {
+			if (key == 8) {
+				sel = 1;
+				key = 1;
+			} else {
+				sel = key < 8 ? key : -1;
+				key = sel == -1 ? 5 : 3;
+			}
+		}
+		switch (key) {
+		case 2:
+			if (sel == -1)
+				sel = 7;
+			else
+				sel--;
+			break;
+		case 4:
+			if (sel == -1)
+				sel = 0;
+			else if (sel < 7)
+				sel++;
+			else
+				sel = -1;
+			break;
+		case 1:
+		case 3:
+			changed = 1;
+			i = key == 1 ? -1 : 1;
+			switch (sel) {
+			case 0:
+				scen_hdr.sound_mode = (scen_hdr.sound_mode + i + 6) % 6;
+				break;
+			case 1:
+				v = scen_hdr.f199 + i;
+				if (v >= 0 && v <= 255)
+					scen_hdr.f199 = v;
+				else
+					play_sound(0);
+				dat_4fc8 = scen_hdr.f199;
+				break;
+			case 2:
+				scen_hdr.f19b = (scen_hdr.f19b + i + 3) % 3;
+				break;
+			case 3:
+				scen_hdr.f19c = (scen_hdr.f19c + i + 2) % 2;
+				break;
+			case 4:
+				play_sound(0);
+				break;
+			case 5:
+				clear_lines(win, 0x13, 1, 0x26, 1);
+				set_cursor(win, 0x13, 1);
+				read_line(win, scen_hdr.dirs[3], 0x13, 7, 0);
+				break;
+			case 6:
+				play_sound(0);
+				break;
+			case 7:
+				play_sound(0);
+				break;
+			}
+			break;
+		}
+		if (dat_0846 == 0 && prev != sel) {
+			if (prev == -1) {
+				set_cursor(active_window, px, py);
+				sub_251d(active_window, lbl1, 3);
+			} else if (prev < 5)
+				draw_option(win, prev, prev, prev < 2 ? 5 : 6);
+			else
+				draw_option(win, prev, prev - (prev == 5 ? 4 : 3),
+				    prev == 5 ? 7 : 4);
+		}
+	} while (key != 5 || sel != -1);
+	sub_3640();
+	if (changed == 1) {
+		get_message(0x8d2, errmsg);
+		if ((dat_4fea = open(make_path("SCENARIO.HDR", 0), 2)) == -1)
+			die(0x13);
+		lseek(dat_4fea, 0L, 0);
+		if ((wr = write(dat_4fea, &scen_hdr, 0x19e)) == -1)
+			sub_5211(errmsg, 0);
+		close(dat_4fea);
+	}
+	dat_4fc8 = scen_hdr.f199;
+	if ((dat_4fc6 & 0x1000) && scen_hdr.f19c == 1) {
+		if (dat_0846 == 0)
+			sub_36b8();
+		dat_0846 = 1;
+	} else {
+		if (dat_0846 == 1)
+			sub_36c4();
+		dat_0846 = 0;
+	}
+	sub_0bd1();
+	close_window(win, 0);
+	sub_09fb(active_window, 0);
+	sub_0a42(dat_4fb2, 0);
 }
