@@ -58,7 +58,7 @@ struct pc {			/* party member, 0x1b0 bytes */
 	unsigned char klass;		/* +19f */
 	char f1a0;
 	unsigned char f1a1;
-	char f1a2, f1a3;
+	unsigned char f1a2, f1a3;
 	unsigned char f1a4;
 	char f1a5[0xb];
 };

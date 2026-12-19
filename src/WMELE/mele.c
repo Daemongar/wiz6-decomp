@@ -109,21 +109,23 @@ struct group {			/* 0x1a0 bytes, DS:43a8 */
 };
 
 struct monster {		/* MONSTERS database record (db_io 4) */
-	char f0[0x74];
+	char name[2][2][16];	/* [identified][plural] */
+	char f40[0x34];
 	struct dice num;	/* +74 group size */
 	struct dice hp;		/* +78 */
 	struct dice f7c;
 	char f80[0x24];
 	unsigned char ally[2];	/* +a4 */
 	unsigned char ally_pct[2];
-	char fa8[0x29];
+	unsigned char fa8, fa9, faa, fab;
+	char fac[0x25];
 	unsigned char pic;	/* +d1 */
 	unsigned char music;	/* +d2 */
 	char fd3[4];
 	unsigned char fd7;
 	char fd8[2];
-	unsigned char fda, fdb, fdc;
-};
+	unsigned char fda, fdb, fdc, fdd;
+};				/* 0xde bytes */
 
 extern struct group *dat_43a8[];
 extern int grid[][5];			/* DS:4362: group at row, col */
@@ -473,4 +475,198 @@ sub_54d5()
 				sub_5493(i, 23, 0);
 			}
 		}
+}
+
+/* Reload the pictures and music of the groups. */
+sub_5574()
+{
+	int g, i;
+
+	for (i = 0; i < 3; i++)
+		dat_4322[i + 4] = 0;
+	for (g = 1; g <= dat_4360; g++)
+		dat_43a8[g]->slot = pic_slot(dat_43b6[g]->pic);
+	if (dat_43b6[1]->music > 0 && dat_43b6[1]->music != cur_music)
+		load_music(dat_43b6[1]->music);
+}
+
+extern int dat_4fce;
+
+/* End of round: drop dead monsters and empty groups. */
+sub_55ea()
+{
+	int g, i, n, a, b, c;
+
+	n = 0;
+	for (g = 1; g <= dat_4360; g++) {
+		sub_53ca(g);
+		if (dat_43a8[g]->count > 0) {
+			n++;
+			if (n != g) {
+				*dat_43a8[n] = *dat_43a8[g];
+				*dat_43b6[n] = *dat_43b6[g];
+				sub_5066(n);
+				dat_43a8[g]->count = 0;
+			} else
+				for (i = 0; i < dat_43a8[n]->count; i++) {
+					if (dat_43a8[n]->m[i].pos == 11 && grid[0][3] == 0) {
+						grid[1][1] = 0;
+						grid[0][3] = n;
+						dat_43a8[n]->m[i].pos = 3;
+						sub_4f02(n, 3);
+					}
+					if (dat_43a8[n]->m[i].pos == 12 && grid[0][4] == 0) {
+						grid[1][2] = 0;
+						grid[0][4] = n;
+						dat_43a8[n]->m[i].pos = 4;
+						sub_4f02(n, 4);
+					}
+				}
+		}
+	}
+	dat_4360 = n;
+	if (dat_4360 == 0) {
+		if (dat_4fce != 8)
+			dat_4fce = 15;
+		dat_4356 = 1;
+	}
+	sub_5574();
+	sub_54d5();
+}
+
+extern struct window *active_window, *dat_4fb2, *dat_4fb6;
+extern char dat_5014[], dat_5064[];
+extern int dat_50b4[][5];
+
+/* Stronger groups behind may push forward past weaker ones. */
+sub_574b()
+{
+	int g, i, row, col, j, sum, power[7];
+	char unused[0x322];
+
+	sub_3118(active_window);
+	sub_3118(dat_4fb2);
+	for (g = 1; g <= dat_4360; g++) {
+		power[g] = 0;
+		for (i = 0; i < dat_43a8[g]->count; i++) {
+			if (dat_43a8[g]->m[i].f22 == 0 && dat_43a8[g]->m[i].cond[2] == 0
+			    && dat_43a8[g]->m[i].cond[3] == 0) {
+				sum = 0;
+				for (j = 0; j < 10; j++)
+					if (dat_43a8[g]->m[i].cond[j] > 0)
+						sum += dat_43a8[g]->m[i].hp / 4;
+				if (dat_43a8[g]->m[i].hp > sum)
+					power[g] += dat_43a8[g]->m[i].hp - sum;
+			}
+		}
+		if (dat_43b6[g]->fa8 > 0)
+			power[g] /= dat_43b6[g]->fa8 / 10 + 1;
+		if (dat_43b6[g]->faa > 0)
+			power[g] = (long)power[g] * dat_43b6[g]->faa / 100 + power[g];
+		if (dat_43b6[g]->fab > 0)
+			power[g] = (long)power[g] * dat_43b6[g]->fab / 100 + power[g];
+		if (dat_36de[dat_43a8[g]->slot].f135 != 0)
+			power[g] = 0;
+	}
+	for (g = dat_4360; g >= 2; g--) {
+		if (rnd(power[g]) > rnd(power[g - 1])) {
+			sub_02f0(dat_4fb6, 0);
+			sub_2a63();
+			sub_45a6(1);
+			strcpy(dat_5014, dat_43b6[g]->name[0][0] + ((dat_43a8[g]->count == 1 ? 0 : 1) * 16
+			    + dat_43a8[g]->f19c * 32));
+			get_message(dat_43a8[g]->count == 1 ? 0xdb6 : 0xdb7, dat_5064);
+			set_cursor(dat_4fb6, 20 - (strlen(dat_5014) + strlen(dat_5064) + 1) / 2, 0);
+			win_puts(dat_4fb6, dat_5014, 6);
+			win_puts(dat_4fb6, dat_5064, 14);
+			play_sound(0);
+			for (i = 0; i < dat_43a8[g - 1]->count; i++)
+				if (dat_43a8[g - 1]->m[i].pos != -1) {
+					row = dat_43a8[g - 1]->m[i].pos / 10;
+					col = dat_43a8[g - 1]->m[i].pos % 10;
+					dat_50b4[row][col] = 1;
+				}
+			sub_6e12(1);
+			for (i = 0; i < dat_43a8[g - 1]->count; i++)
+				if (dat_43a8[g - 1]->m[i].pos != -1) {
+					row = dat_43a8[g - 1]->m[i].pos / 10;
+					col = dat_43a8[g - 1]->m[i].pos % 10;
+					grid[row][col] = 0;
+					dat_43a8[g - 1]->m[i].pos = 0xff;
+				}
+			sub_6e01();
+			row = power[g];
+			power[g] = power[g - 1];
+			power[g - 1] = row;
+			swapmem(dat_43a8[g], dat_43a8[g - 1], 0x1a0);
+			swapmem(dat_43b6[g], dat_43b6[g - 1], 0xde);
+			sub_5574();
+			sub_5066(g - 1);
+			sub_6bf6();
+			sub_6e12(0);
+		}
+	}
+}
+
+/* Copy party member n's combat state back to the party. */
+sub_5bf3(n)
+int n;
+{
+	party[n].hp = dat_43a8[0]->m[n].hp;
+	party[n].sp = dat_43a8[0]->m[n].sp;
+	party[n].f1a1 = dat_43a8[0]->m[n].f22;
+	movmem(dat_43a8[0]->m[n].cond, party[n].cond, 10);
+	party[n].f1a4 = dat_43a8[0]->m[n].f23;
+}
+
+extern struct window *dat_4fb8, *dat_4fba;
+extern int dat_43d0[], dat_43dc[];
+
+/* End of round for the party: tick, re-sort by status, check for defeat. */
+sub_5c7a()
+{
+	int i, j;
+	struct pc tp;
+	struct member tm;
+	int t, flag;
+
+	for (i = 0; i < nparty; i++) {
+		if (dat_43a8[0]->m[i].f22 < 3) {
+			if (sub_51f0(0, i, party[i].f1a2, party[i].f1a3) == 1) {
+				sub_5fe6(i);
+				play_sound(party[i].race + 8);
+				set_cursor(i % 2 == 0 ? dat_4fba : dat_4fb8, 0, i / 2 * 4);
+				win_puts(i % 2 == 0 ? dat_4fba : dat_4fb8, party[i].name, -4);
+			}
+		}
+	}
+	for (i = 0; i < nparty; i++)
+		sub_5bf3(i);
+	for (i = 0; i < nparty - 1; i++)
+		for (j = i + 1; j < nparty; j++)
+			if (party[i].f1a1 > party[j].f1a1) {
+				swapmem(&party[i], &party[j], sizeof(struct pc));
+				swapmem(&dat_43a8[0]->m[i], &dat_43a8[0]->m[j], sizeof(struct member));
+				t = dat_43dc[i];
+				dat_43dc[i] = dat_43dc[j];
+				dat_43dc[j] = t;
+				t = dat_43d0[i];
+				dat_43d0[i] = dat_43d0[j];
+				dat_43d0[j] = t;
+			}
+	j = 0;
+	flag = 0;
+	for (i = 0; i < nparty; i++) {
+		if (party[i].f1a1 >= 2)
+			j++;
+		if (dat_43a8[0]->m[i].f2b == 2)
+			flag = 1;
+	}
+	if (j == nparty) {
+		dat_4fce = 8;
+		dat_4356 = 1;
+	} else if (flag > 0) {
+		dat_4fce = 0x17;
+		dat_4356 = 1;
+	}
 }
