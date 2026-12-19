@@ -45,6 +45,7 @@ extern int anim_tick, anim_frame;	/* DS:5060, DS:3646 */
 extern int anim_x, anim_y;		/* DS:5064, DS:5062 */
 extern char *dat_4fbc;
 extern struct window *active_window;
+struct window *open_window();
 extern int dat_3596, dat_4fc4, dat_0846;
 struct rect { unsigned char a, b, c, d; };
 extern struct rect dat_3598[];
@@ -62,7 +63,7 @@ int n;
 			return;
 		if (anim_tick == 0) {
 			anim_frame = (anim_frame + 1) % 2;
-			sub_4d1b(anim_frame, anim_x, anim_y);
+			draw_camp(anim_frame, anim_x, anim_y);
 			sub_36a0(dat_4fbc);
 		} else {
 			sub_2858();
@@ -89,7 +90,7 @@ char *keys, *rects;
 			}
 			if (anim_tick == 0) {
 				anim_frame = (anim_frame + 1) % 2;
-				sub_4d1b(anim_frame, anim_x, anim_y);
+				draw_camp(anim_frame, anim_x, anim_y);
 				sub_36a0(dat_4fbc);
 			} else {
 				sub_2858();
@@ -278,4 +279,231 @@ int ch;
 	s[0] = ch;
 	s[1] = 0;
 	sub_3670(2, dat_3958[ch][0], dat_398b[ch], 0x48, 0xf8, 0, 0, s);
+}
+
+/* Redraw the camp scene: frame 0/1 of the fire, sprites offset by x, y. */
+draw_camp(frame, x, y)
+int frame, x, y;
+{
+	sub_3694(dat_4fbc, 0);
+	sub_36ac(0x7b, 1, 0x7b);
+	sub_36ac(0x7c, 1, 0x7c);
+	sub_36ac(0x7d, 1, 0x7d);
+	sub_36ac(0x14, 1, 0x10);
+	sub_36ac(0x15, 1, 0x11);
+	sub_36ac(0x16, 1, 0x12);
+	sub_36ac(0x10, 1, 0x14);
+	sub_36ac(0x11, 1, 0x15);
+	sub_36ac(0x12, 1, 0x16);
+	sub_36ac(0x97, 1, 0x97);
+	sub_36ac(0x98, 1, 0x98);
+	sub_36ac(0x99, 1, 0x99);
+	sub_36ac(0x19, 0, -1);
+	sub_36ac(0x1c, 0, -1);
+	sub_36ac(0x1f, 0, -1);
+	sub_36ac(0x22, 0, -1);
+	sub_4cd9(0xf);
+	sub_4cd9(0xc);
+	sub_4c96(1, 0, 0x48, 0xf8);
+	sub_4c96(2, 0, 0x48, 0xf8);
+	sub_4c96(3, x, 0x80, 0xc0);
+	sub_4c96(4, y, 0x80, 0xc0);
+	if (frame) {
+		sub_4c96(5, 0, 0x48, 0xf8);
+		sub_4c96(6, 0, 0x48, 0xf8);
+	}
+}
+
+sub_4ee8()
+{
+	sub_36ac(0x15a, 0, -1);
+	sub_36ac(0x15d, 0, -1);
+	sub_36ac(0x160, 0, -1);
+	sub_36ac(0x169, 0, -1);
+	sub_36ac(0x163, 0, -1);
+	sub_36ac(0x166, 0, -1);
+	anim_frame = 0;
+	anim_x = 0;
+	anim_y = 0;
+	draw_camp(anim_frame, anim_x, anim_y);
+}
+
+extern int dat_0022;
+
+/* Animate, then show a two-line notice. */
+sub_4f79(line1, line2)
+char *line1, *line2;
+{
+	int i;
+	struct window *win;
+
+	for (i = 1; i < 9; i++) {
+		anim_frame = (anim_frame + 1) % 2;
+		anim_x = (0 - dat_0022) * i / 2;
+		anim_y = i * dat_0022 / 2;
+		draw_camp(anim_frame, anim_x, anim_y);
+		sub_36a0(dat_4fbc);
+		play_sound(3);
+	}
+	anim_wait(5);
+	sub_09fb(active_window, 0);
+	win = open_window(0, 0x13, 0x28, 5, 0x1e, -1, 0, 0);
+	sub_3118(win);
+	sub_32be(win, 0x20, 3, 0);
+	center_text(win, line1, 1, 0x12);
+	center_text(win, line2, 2, 0x12);
+	sub_31d1(win);
+	sub_2a63();
+	close_window(win, 0);
+}
+
+extern int dat_4fc6;
+
+/* Load portrait n (14 per WPORTn file) into picture slot `slot`. */
+load_portrait(n, slot)
+int n, slot;
+{
+	int fd;
+	char name[20];
+	int size;
+	char buf[289];
+
+	if (dat_4fc6 & 1) {
+		strcpy(name, "WPORT1.EGA");
+		size = 0x20;
+	} else if (dat_4fc6 & 2) {
+		strcpy(name, "WPORT1.CGA");
+		size = 0x10;
+	} else if (dat_4fc6 & 4) {
+		strcpy(name, "WPORT1.CGA");
+		size = 0x10;
+	} else if (dat_4fc6 & 8) {
+		strcpy(name, "WPORT1.T16");
+		size = 0x20;
+	} else
+		return;
+	name[5] = n / 14 + '1';
+	n = n % 14;
+	sub_3640();
+	if ((fd = open(make_path(name, 0), 0)) == -1)
+		die(0xe);
+	lseek(fd, (long)(n * size * 9), 0);
+	read(fd, buf, size * 9);
+	close(fd);
+	sub_2256(buf, 2, slot * 9 + 0x48, 9);
+}
+
+extern int dat_43d0[];
+
+/* First id 0..5 not among dat_43d0[0..n-1], else 0. */
+free_id(n)
+int n;
+{
+	int id, i, used;
+
+	for (id = 0; id < 6; id++) {
+		used = 0;
+		for (i = 0; i < n; i++)
+			if (dat_43d0[i] == id)
+				used = 1;
+		if (used == 0)
+			return id;
+	}
+	return 0;
+}
+
+/* Text in the prompt window (left lit). */
+sub_51e4(str)
+char *str;
+{
+	sub_09fb(active_window, 1);
+	center_text(active_window, str, 0, 0x12);
+	sub_280c();
+}
+
+/* Error text with a beep and a pause. */
+sub_5211(str, anim)
+char *str;
+int anim;
+{
+	sub_51e4(str);
+	play_sound(0);
+	if (anim)
+		anim_wait(12);
+	else
+		delay(12);
+}
+
+/* Read a key, animating the camp while waiting. */
+anim_getkey(mode)
+int mode;
+{
+	while (sub_2643(mode) == 0) {
+		if (anim_tick == 0) {
+			anim_frame = (anim_frame + 1) % 2;
+			draw_camp(anim_frame, anim_x, anim_y);
+			sub_36a0(dat_4fbc);
+		} else {
+			sub_2858();
+			sub_2858();
+		}
+		anim_tick = (anim_tick + 1) % 10;
+	}
+	return (unsigned char)sub_2724(mode);
+}
+
+extern int *dat_4f84, dat_433a;
+
+/* Line input into buf (max chars); mode 0: printable, 1: digits only. */
+get_line(win, buf, max, color, mode)
+struct window *win;
+char *buf;
+int max, color, mode;
+{
+	int c, len, x, y;
+
+	x = win->cx;
+	y = win->cy;
+	len = 0;
+	buf[0] = 0;
+	win_putc(win, 'a', 1);
+	while ((c = anim_getkey(1)) != '\r') {
+		set_cursor(win, x, y);
+		win_putc(win, ' ', 1);
+		set_cursor(win, x, y);
+		if (c == 8) {
+			if (len > 0) {
+				len--;
+				buf[len] = 0;
+				x--;
+				set_cursor(win, x, y);
+				win_putc(win, ' ', 1);
+				set_cursor(win, x, y);
+			} else
+				play_sound(0);
+		} else if (len >= max)
+			play_sound(0);
+		else if (mode == 0 && c >= ' ' && c <= 0x7f ||
+		    mode == 1 && c >= '0' && c <= '9') {
+			buf[len] = c;
+			len++;
+			buf[len] = 0;
+			win_putc(win, (unsigned char)c, color);
+			x++;
+			if (len > 2)
+				dat_4f84 = &dat_433a;
+		}
+		win_putc(win, 'a', 1);
+	}
+	set_cursor(win, x, y);
+	win_putc(win, ' ', 1);
+}
+
+put_glyph(win, x, y, ch)
+struct window *win;
+int x, y;
+unsigned char ch;
+{
+	set_cursor(win, x, y);
+	sub_23e3(win, ch, 1);
 }

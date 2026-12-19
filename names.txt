@@ -82,3 +82,9 @@ WBASE  CS:47c0 menu
 WBASE  CS:4ac2 put_2x2
 WBASE  CS:4b35 put_4x2
 WBASE  CS:4bb2 load_pic
+WBASE  CS:4d1b draw_camp
+WBASE  CS:5072 load_portrait
+WBASE  CS:5190 free_id
+WBASE  CS:523f anim_getkey
+WBASE  CS:529e get_line
+WBASE  CS:5416 put_glyph
