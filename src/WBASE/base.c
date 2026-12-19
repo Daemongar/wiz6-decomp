@@ -591,33 +591,6 @@ struct savestate {		/* 0x42 bytes after the scenario records */
 	int nparty;
 };
 
-struct item {			/* 8 bytes */
-	int count;
-	char f2[3];
-	unsigned char glyph;
-	char f6[2];
-};
-
-struct pc {			/* party member, 0x1b0 bytes */
-	char name[0x18];
-	int hp, maxhp, sp, maxsp;	/* +18 */
-	char f20[0x20];
-	struct item items[26];		/* +40 */
-	unsigned char hands[2];		/* +110: item index or 0xff */
-	char f112[0x10];
-	unsigned char cond[10];		/* +122 */
-	char f12c[0x70];
-	unsigned char portrait;		/* +19c */
-	unsigned char align;		/* +19d */
-	unsigned char race;		/* +19e */
-	unsigned char klass;		/* +19f */
-	char f1a0;
-	unsigned char f1a1;
-	char f1a2[0xe];
-};
-extern struct pc party[];		/* DS:43e8 */
-extern int nparty;			/* DS:43ce */
-
 extern int dat_4fa4, dat_4fa2, dat_4fa0, dat_4f9e, dat_4f9c, dat_4f9a;
 extern int dat_4f98, dat_4f96, dat_4f94, dat_4f92, dat_4f90, dat_4f8e;
 extern int dat_4f8c;

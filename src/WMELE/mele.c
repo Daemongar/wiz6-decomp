@@ -82,8 +82,52 @@ int mon, slot;
 	}
 }
 
-extern char *dat_43a8[];
-extern char dat_4362[], dat_4376[];
+struct dice { int base; unsigned char n, sides; };	/* base + n d sides */
+
+struct member {			/* one monster of a group, 0x2c bytes */
+	int f0, hp, maxhp, sp, maxsp;
+	char fa[4];
+	unsigned char cond[10];	/* +0e */
+	char f18[10];
+	unsigned char f22;	/* 3 = dead */
+	unsigned char f23, f24;
+	char f25, f26, f27, f28, f29;
+	char pos;		/* +2a: row*10 + col, -1 = none */
+	char f2b;
+};
+
+struct group {			/* 0x1a0 bytes, DS:43a8 */
+	struct member m[9];
+	char f18c[6];
+	char f192[4];
+	char f196[4];
+	unsigned char mon;	/* +19a */
+	unsigned char slot;	/* +19b picture slot */
+	unsigned char f19c;
+	unsigned char count;	/* +19d */
+	char f19e[2];
+};
+
+struct monster {		/* MONSTERS database record (db_io 4) */
+	char f0[0x74];
+	struct dice num;	/* +74 group size */
+	struct dice hp;		/* +78 */
+	struct dice f7c;
+	char f80[0x24];
+	unsigned char ally[2];	/* +a4 */
+	unsigned char ally_pct[2];
+	char fa8[0x29];
+	unsigned char pic;	/* +d1 */
+	unsigned char music;	/* +d2 */
+	char fd3[4];
+	unsigned char fd7;
+	char fd8[2];
+	unsigned char fda, fdb, fdc;
+};
+
+extern struct group *dat_43a8[];
+extern int grid[][5];			/* DS:4362: group at row, col */
+extern char dat_4376[];
 extern int dat_4360, dat_4356, dat_4358;
 
 sub_47b1()
@@ -92,17 +136,15 @@ sub_47b1()
 	register int i;
 
 	get_message(0xf3c, dat_4376);
-	setmem(dat_4362, 0x14, 0);
+	setmem(grid, 0x14, 0);
 	for (i = 0; i < 7; i++)
 		setmem(dat_43a8[i], 0x1a0, 0);
 	for (i = 0; i < 7; i++)
-		dat_43a8[i][0x19d] = 0;
+		dat_43a8[i]->count = 0;
 	dat_4360 = 0;
 	dat_4356 = 0;
 	dat_4358 = -2;
 }
-
-struct dice { int base; unsigned char n, sides; };
 
 /* base + n rolls of 1..sides */
 roll(d)
@@ -151,4 +193,284 @@ int mon;
 		load_pic(mon, found);
 	}
 	return found;
+}
+
+extern struct monster *dat_43b6[];
+extern unsigned char dat_3593;
+extern int dat_4338;
+
+/* Roll monster `mon` into group g, then maybe an ally group after it. */
+sub_4965(mon, g)
+int mon, g;
+{
+	int i, chance;
+
+	dat_4360++;
+	db_io(4, dat_43b6[g], mon, 0);
+	dat_43a8[g]->mon = mon;
+	dat_43a8[g]->slot = pic_slot(dat_43b6[g]->pic);
+	if (g == 1) {
+		if (dat_43b6[g]->music > 0)
+			load_music(dat_43b6[g]->music);
+		else
+			cur_music = -1;
+	}
+	switch (dat_3593) {
+	case 1:
+		if (dat_43b6[g]->num.base > 0)
+			dat_43b6[g]->num.base--;
+		break;
+	case 2:
+		dat_43b6[g]->num.base++;
+		break;
+	}
+	dat_43a8[g]->count = roll(dat_43b6[g]->num);
+	if (dat_43a8[g]->count < 1)
+		dat_43a8[g]->count = 1;
+	if (dat_43a8[g]->count > 9)
+		dat_43a8[g]->count = 9;
+	dat_43a8[g]->f19c = 1;
+	for (i = 0; i < 6; i++)
+		dat_43a8[g]->f18c[i] = 0;
+	for (i = 0; i < 4; i++)
+		dat_43a8[g]->f192[i] = 0;
+	if (dat_3593 == 2)
+		dat_43b6[g]->hp.n++;
+	for (i = 0; i < dat_43a8[g]->count; i++) {
+		dat_43a8[g]->m[i].f0 = dat_43b6[g]->hp.n;
+		dat_43a8[g]->m[i].maxhp = roll(dat_43b6[g]->hp);
+		dat_43a8[g]->m[i].hp = dat_43a8[g]->m[i].maxhp;
+		dat_43a8[g]->m[i].maxsp = roll(dat_43b6[g]->f7c);
+		dat_43a8[g]->m[i].sp = dat_43a8[g]->m[i].maxsp;
+		dat_43a8[g]->m[i].pos = 0xff;
+		switch (dat_3593) {
+		case 1:
+			dat_43a8[g]->m[i].f26 = 2;
+			dat_43a8[g]->m[i].f27 = 2;
+			dat_43a8[g]->m[i].f29 = -5;
+			break;
+		case 2:
+			dat_43a8[g]->m[i].f26 = -2;
+			dat_43a8[g]->m[i].f27 = -2;
+			dat_43a8[g]->m[i].f29 = 5;
+			break;
+		}
+	}
+	i = (game_state_arg + 1) / 2 + 1;
+	if (dat_4338 > 0)
+		i++;
+	i = i < 5 ? i : 5;
+	chance = dat_3593 == 1 ? 150 : dat_3593 == 2 ? 75 : 100;
+	if (g < i) {
+		i = 0;
+		mon = -1;
+		do {
+			if (dat_43b6[g]->ally_pct[i] > 0
+			    && rnd(chance) < dat_43b6[g]->ally_pct[i])
+				mon = dat_43b6[g]->ally[i];
+			i++;
+		} while (i < 2 && mon == -1);
+		if (mon != -1)
+			sub_4965(mon, g + 1);
+	}
+}
+
+extern int dat_4ed8;
+extern char dat_4eda;
+
+/* Group 0 is the party. */
+sub_4d5b()
+{
+	register int i, g;
+
+	g = 0;
+	dat_43a8[g]->count = nparty;
+	for (i = 0; i < 6; i++)
+		dat_43a8[g]->f18c[i] = 0;
+	if (dat_4ed8 > 0)
+		dat_43a8[g]->f18c[4] = dat_4eda;
+	for (i = 0; i < 4; i++)
+		dat_43a8[g]->f192[i] = 0;
+	for (i = 0; i < nparty; i++) {
+		dat_43a8[g]->m[i].f0 = party[i].f24;
+		dat_43a8[g]->m[i].maxhp = party[i].maxhp;
+		dat_43a8[g]->m[i].hp = party[i].hp;
+		dat_43a8[g]->m[i].maxsp = party[i].maxsp;
+		dat_43a8[g]->m[i].sp = party[i].sp;
+		dat_43a8[g]->m[i].f22 = party[i].f1a1;
+		movmem(party[i].cond, dat_43a8[g]->m[i].cond, 10);
+		dat_43a8[g]->m[i].f23 = party[i].f1a4;
+		dat_43a8[g]->m[i].pos = 0xff;
+	}
+}
+
+struct frame { char a, b, c; };
+extern struct frame dat_3648[][10];
+
+/* Pick picture frames for the members of group g, into row `row`. */
+sub_4f02(g, row)
+int g, row;
+{
+	int a, b;
+	register int s, j;
+
+	s = dat_43a8[g]->slot;
+	for (j = 0; j < dat_36de[s].f138; j++) {
+		if (dat_36de[s].f135 > 0 && dat_36de[s].f135 != 0xff
+		    && dat_432c[s] != 0x2e && dat_432c[s] != 0x24) {
+			a = dat_36de[s].f135 / 25;
+			b = dat_36de[s].f135 % 25;
+			if (dat_432c[s] == 0x36 && j == 0) {
+				a = 0;
+				b = 0;
+			}
+		} else {
+			a = rnd(dat_36de[s].f5e[j]) + dat_36de[s].f54[j];
+			b = rnd(dat_36de[s].f72[a]) + dat_36de[s].f68[a];
+		}
+		dat_3648[row][j].a = a;
+		dat_3648[row][j].b = b;
+		dat_3648[row][j].c = rnd(dat_36de[s].f7c[b][2]) + dat_36de[s].f7c[b][1];
+	}
+}
+
+extern char dat_4348[][5], dat_433e[][5];
+extern char dat_00ba[][5];		/* where each position advances to */
+
+/* Close up the ranks of group g. */
+sub_5066(g)
+int g;
+{
+	int i, pos, row, col, nrow, ncol;
+
+	for (i = 0; i < dat_43a8[g]->count; i++) {
+		if ((pos = dat_43a8[g]->m[i].pos) == -1)
+			continue;
+		row = pos / 10;
+		col = pos % 10;
+		grid[row][col] = 0;
+		dat_4348[row][col] = 0;
+		dat_433e[row][col] = 0;
+		dat_43a8[g]->m[i].pos = 0xff;
+		nrow = dat_00ba[row][col] / 10;
+		ncol = dat_00ba[row][col] % 10;
+		if (row == 1 && col == 0) {
+			nrow = 1;
+			ncol = rnd(2) + 1;
+			if (grid[nrow][ncol] != 0)
+				ncol = ncol % 2 + 1;
+		}
+		if (dat_00ba[row][col] != -1 && grid[nrow][ncol] == 0) {
+			grid[nrow][ncol] = g;
+			dat_43a8[g]->m[i].pos = nrow * 10 + ncol;
+			if (nrow == 0)
+				sub_4f02(g, ncol);
+		}
+	}
+	sub_6e01();
+	sub_45a6(4);
+}
+
+extern char dat_3498[];
+
+/* Apply a, less b and armour, to member i of group g; tick its conditions.
+   Returns 1 if it died. */
+sub_51f0(g, i, a, b)
+int g, i, a, b;
+{
+	int t;
+	struct member *m;
+	int d, j, dead, row, col;
+
+	m = &dat_43a8[g]->m[i];
+	dead = 0;
+	if (m->cond[2] > 0) {
+		t = (long)m->maxsp * 5 / 100;
+		m->sp += rnd(t) + 1;
+		if (m->sp > m->maxsp)
+			m->sp = m->maxsp;
+	}
+	if (m->sp <= 0) {
+		m->sp = 0;
+		m->cond[2] = rnd(6) + 6;
+	}
+	d = a - b - m->f23;
+	m->hp += d;
+	if (m->hp > m->maxhp)
+		m->hp = m->maxhp;
+	if (m->hp <= 0) {
+		m->hp = 0;
+		m->sp = 0;
+		m->f22 = 3;
+		dead = 1;
+		if (g != 0) {
+			if (m->pos != -1) {
+				row = m->pos / 10;
+				col = m->pos % 10;
+				dat_4348[row][col] = 0;
+				dat_433e[row][col] = 0;
+				grid[row][col] = 0;
+				m->pos = 0xff;
+			}
+			if (dat_43b6[g]->fdc & 1)
+				sub_2881(dat_3498, dat_43b6[g]->fda, 1);
+		}
+	}
+	for (j = 0; j < 10; j++)
+		if (m->cond[j] > 0 && m->cond[j] != 0xff)
+			m->cond[j]--;
+	if (m->cond[5] == 0)
+		m->f23 = 0;
+	j = m->f29;
+	m->f29 = j < 0 ? j + 1 : j > 0 ? j - 1 : j;
+	if (m->f24 > 0)
+		m->f24--;
+	if (m->f2b == 3)
+		m->f2b = 0;
+	return dead;
+}
+
+/* Tick group g and drop its dead members. */
+sub_53ca(g)
+int g;
+{
+	int n, i;
+
+	n = 0;
+	for (i = 0; i < dat_43a8[g]->count; i++) {
+		if (dat_43a8[g]->m[i].f22 < 3)
+			if (sub_51f0(g, i, dat_43b6[g]->fd7, 0) == 1)
+				;
+		if (dat_43a8[g]->m[i].f22 < 3) {
+			dat_43a8[g]->m[n] = dat_43a8[g]->m[i];
+			n++;
+		}
+	}
+	dat_43a8[g]->count = n;
+}
+
+/* Maybe raise skill k of party member n. */
+sub_5493(n, k, mult)
+int n, k, mult;
+{
+	if (party[n].skill[k] < 100
+	    && rnd(party[n].skill[k]) - party[n].f24 * mult <= 0)
+		party[n].skill[k]++;
+}
+
+/* Can anyone in the party spot the monster groups? */
+sub_54d5()
+{
+	int g, i, r;
+
+	for (g = 1; g <= dat_4360; g++)
+		for (i = 0; i < nparty; i++) {
+			r = rnd(100);
+			if (dat_43a8[g]->f19c == 1
+			    && (party[i].skill[23] - game_state_arg * 3 > r
+				|| party[i].f12d > r)) {
+				dat_43a8[g]->f19c = 0;
+				sub_5493(i, 23, 0);
+			}
+		}
 }

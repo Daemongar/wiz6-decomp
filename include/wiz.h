@@ -31,12 +31,48 @@ struct window {
 	/* +14: save-under buffer, w*2*h bytes */
 };
 
+struct item {			/* 8 bytes */
+	int count;
+	char f2[3];
+	unsigned char glyph;
+	char f6[2];
+};
+
+struct pc {			/* party member, 0x1b0 bytes */
+	char name[0x18];
+	int hp, maxhp, sp, maxsp;	/* +18 */
+	int f20, f22, f24;
+	char f26[0x1a];
+	struct item items[26];		/* +40 */
+	unsigned char hands[2];		/* +110: item index or 0xff */
+	char f112[0x10];
+	unsigned char cond[10];		/* +122 */
+	char f12c;
+	unsigned char f12d;
+	char f12e[6];
+	unsigned char skill[0x30];	/* +134 */
+	char f164[0x38];
+	unsigned char portrait;		/* +19c */
+	unsigned char align;		/* +19d */
+	unsigned char race;		/* +19e */
+	unsigned char klass;		/* +19f */
+	char f1a0;
+	unsigned char f1a1;
+	char f1a2, f1a3;
+	unsigned char f1a4;
+	char f1a5[0xb];
+};
+extern struct pc party[];		/* DS:43e8 */
+extern int nparty;			/* DS:43ce */
+
 struct picslot {
 	char hdr[4];		/* +000 */
 	long buf;		/* +004 */
-	char pad[300];
+	char f8[0x4c];
+	unsigned char f54[10], f5e[10], f68[10], f72[10];
+	unsigned char f7c[46][4];
 	unsigned char n;	/* +134 */
-	char pad2[5];
+	unsigned char f135, f136, f137, f138, f139;
 };				/* 0x13a bytes */
 extern struct picslot dat_36de[];
 extern unsigned char dat_432c[];	/* picture loaded in each slot, 0xff = none */
