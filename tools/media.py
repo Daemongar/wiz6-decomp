@@ -10,7 +10,7 @@ fonts    WFONT0-4 and the portraits in WPORT1-3
 maze     the bitmaps the maze view is built from, in order
 
 The EGA files are used; the .T16 ones hold the same pictures. FORMATS.md describes the
-formats. Needs your own copy of the game files: $WIZ6, or the GOG folder under ~/Games.
+formats. Needs your own copy of the game files: $GAME, or the GOG folder under ~/Games.
 The output is the game's copyrighted art: keep it out of git (build/ is ignored).
 """
 import os

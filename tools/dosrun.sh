@@ -25,8 +25,9 @@ bat="$work/_RUN.BAT"
 } | sed 's/$/\r/' > "$bat"
 
 links="$(mktemp -d /tmp/dosrun.XXXXXX)"
-trap 'rm -f "$links/c" "$links/d" "$bat"; rmdir "$links"' EXIT
-ln -s "$(cd "$(dirname "$AZTEC")" && pwd)" "$links/c"
+trap 'rm -f "$links/c/AZTECC86" "$links/d" "$bat"; rmdir "$links/c" "$links"' EXIT
+[ -d "$AZTEC" ] || { echo "no Aztec C in $AZTEC (set AZTEC)" >&2; exit 1; }
+mkdir "$links/c"; ln -s "$(cd "$AZTEC" && pwd)" "$links/c/AZTECC86"
 ln -s "$work" "$links/d"
 cd "$links"
 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout "${DOSRUN_TIMEOUT:-30}" \

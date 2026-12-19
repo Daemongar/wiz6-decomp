@@ -1,28 +1,17 @@
-# Handoff
+# Notes
 
-Where the work stands and how to pick it up. Last updated 2026-12-19.
+How the game and its program work, and what helps to change the C without changing the program. The
+overlays were decompiled one at a time; the sections on workflow are kept for anyone who does the same with
+another Aztec C game.
 
 ## State
 
-- `tools/check_all.sh`: **914 C functions match (321,154 bytes), and so does the assembler source (8,826 bytes); 0 differ**. It also builds the whole program, and **all 16 files (WROOT.EXE, 11 overlays, 4 graphics drivers) come out identical to the game's** but for 53 bytes the makers patched by hand, see below (11 seconds in all).
-- Done (byte-for-byte):
-  - WROOT C code (CS:0000-1462)
-  - WROOT assembler code (CS:1462-36DC), `src/WROOT/asm/` (see below)
-  - The graphics drivers EGA.DRV, CGA.DRV, HERC.DRV and TANDY.DRV (32,824 bytes), `src/DRV/` (see below)
-  - WINIT (`src/WINIT/`)
-  - WBASE (`src/WBASE/base.c`)
-  - WMELE (`src/WMELE/mele.c`, CS:4572-92e8, 61 functions)
-  - WMAZE (CS:4572-dbd0, 128 functions): `maze.c` (movement, camp menu, save, flee), `view.c` (includes `include/mazeview.c`, shared with WMELE), `event.c` (maze events, doors, puzzles, lock picking)
-  - WDOPT (CS:4572-9e8f, 69 functions): `dopt.c` (the out-of-combat Use and Cast menus, spell effects, the automap, spell and item lists), `view.c` (includes `include/mazeview.c`)
-  - WPCMK (CS:4572-a168, 75 functions): `pcmk.c` (character creation: roster, race/sex/class, bonus and skill points, starting spells and items)
-  - WPOPS (CS:4572-aa65, 62 functions): `pops.c` (a combat round's commands: party action menu, target picking, then the monsters' and allies' choices), `view.c` (includes `include/mazeview.c`)
-  - WMEXE (CS:4572-f2c2, 93 functions): carries out the combat round. `exec1.c` (the physical attack `strike`, side effects of hits, sprites, message printing, use_charge; CS:4572-7230), `exec2.c` (spells `cast_spell`, items, breath, hide/run/move, the round loop `run_round`; CS:7230-d4c9), `view.c`
-  - WTREA (CS:4572-ba8f, 85 functions): treasure after a fight (game_state 15) or in the maze (21). `trea.c` (chest menu, trap inspection, disarming and effects, sharing the loot; CS:4572-9c96), `view.c`
-  - WMNPC (CS:4572-f6ca, 140 functions): meeting people in the maze. `npc.c` (pictures, windows, menus, member items, then from CS:6a6d `ovmain`, scripts, spells, trade, theft, the main loop), `talk.c` (the typed conversation parser; CS:bb01-d8d1), `view.c`
-  - WPCVW (CS:4572-fadb, 101 functions): looking at a party member (game_state 0x11) and gaining levels after a fight (0x16). `cvw1.c` (sheet, menus, item lists, spell casting and learning; CS:4572-8891), `cvw2.c` (choosing members, using, trading and merging items, class changes, portrait, the main menu; CS:8891-b139), `cvw3.c` (what an item does, equipping, skills, levels; CS:b139-fadb)
-- The data files are described in `FORMATS.md`. `tools/data.py` (records, maps, characters, saves) and `tools/media.py` (PNG, WAV) read them; `check` in both proves the layouts against the files. `data.py` takes its layouts from the structs in `include/`, so keep those headers parseable: plain fields, arrays and nested structs.
-- **All of the game's own code is done:** WROOT.EXE, the eleven overlays and the four graphics drivers.
-- The repo is private on GitHub (Daemongar/wiz6-decomp). Commit and push after each batch. Game files are never committed.
+Everything is done. `tools/check_all.sh` (11 seconds) compiles each function and compares it with the game:
+914 C functions (321,154 bytes) and the assembler code (8,826 bytes) match, and so do all 16 files of the
+whole build, but for 53 bytes the makers patched by hand (see below). Run it after every change here.
+
+`tools/data.py` takes the layouts of the data files from the structs in `include/`, so keep those headers
+parseable: plain fields, arrays and nested structs.
 
 ## The graphics drivers
 
@@ -42,7 +31,7 @@ Where the work stands and how to pick it up. Last updated 2026-12-19.
 - **Commands:** `ln -r +c b800 +d 2000 -o WROOT.EXE <files> OVLD.O -lc` writes WROOT.EXE and WROOT.RSM. The two options leave room for the overlays. Each overlay is `ln -o X.OVR <files> OVBGN.O WROOT.RSM -lc`.
 - **Order of variables:** file statics come first. Then come the shared variables, in the order in which the objects first mention them, whether they define them or not. Variables a file declares but never uses come last, in reverse order of declaration. So `vars.c` of WROOT lists the variables that only overlays use backwards; its first line says so. Declare a new variable in the right `vars.c`.
 - **Headers:** their `extern` lines are under `#ifndef VARS`, because an `extern` before the definition would change that order.
-- **File boundaries:** the data of each file starts on an even address. That showed that some files I had split were one: `npc.c` and `cvw3.c` were two each. A boundary after an even number of bytes can't be checked this way.
+- **File boundaries:** the data of each file starts on an even address. That showed that some files that had been split were one: `npc.c` and `cvw3.c` were two each. A boundary after an even number of bytes can't be checked this way.
 - **Structs from the link:** `DISK.HDR`, `MASTER.HDR` and the settings are one struct each (`include/hdr.h`), the music is `sounds[14]`, and the pictures of the camp are slots 2 and 4 of `picslots`. names.txt still has names for some members, such as `difficulty`, for Ghidra.
 - **Unused:** nine ints after `school_colors`, two after `door_frame`, one next to `bottom_win`, 80 bytes at the end of WPCMK. `click_rects` has two bytes more than 20 rects.
 - **Tested with everything moved:** `tools/moved.py` shifts all code and puts the 448 variables of the `vars.c` files in another order, with gaps. `replay.py all` then played 1,695 games (510,000 keys: every event square of the 16 maps, every person, all four graphics cards) and all were the same as in the original. 807 of the 894 functions counted ran; `-v` lists the rest, mostly the automap (WDOPT), spells cast at a chest (WTREA), and buying and selling (WMNPC).
@@ -55,19 +44,16 @@ Where the work stands and how to pick it up. Last updated 2026-12-19.
 - **Coverage:** breakpoints on the first byte of 894 functions (those that begin with `push bp`), only in the run of the original.
 - **What it can miss:** a wrong address in code that ran shows up only if it holds another value. Of errors planted by hand in instructions that ran, one game noticed about half. So more games help, and a build from `moved.py` with another seed moves everything elsewhere.
 - **What it found:** `startup` read MSG.HDR into `msg_nblocks` and on into the array behind it, and the header of PCFILE.DBS ran on into `pc_status`. They are one struct each now (`msghdr`, `pchdr`); the program is the same.
-- **In dosbox-x:** fixed cycles, because with `max` the game now and then hangs while a sound plays, and at 20000 one key sequence always does; that is the original, and I didn't look for the cause. Its Hercules card shows no vertical sync, which the game needs to find the card, so `feed.asm` skips that test.
-- **Bug in the game:** if the card isn't found, `video_init` still loads a driver, with a name that was never set.
+- **In dosbox-x:** fixed cycles, because with `max` the game now and then hangs while a sound plays, and at 20000 one key sequence always does; that is the original, and the cause is unknown. Its Hercules card shows no vertical sync, which the game needs to find the card, so `feed.asm` skips that test.
 - **Tandy:** the screen is the top of main memory there. A resident program of 47 KB pushed the sounds into it, so `feed.asm` keeps only what it uses.
 
-## Suggested next step
-
-Nothing is left to decompile, and a changed build is safe to make (see above). What could follow: changes to the game itself, such as fixing the bugs noted here, or `media.py` for the `.CGA` files, whose layout is now known from the drivers.
+## Names
 
 All functions and variables the C uses have names, apart from one that is written but never read (`dat_5280`). The struct fields still called `fNN` are ones the C code never reads. `tools/data.py` shows what is in a field across all records.
 
-What worked for WTREA, WMNPC and WPCVW: sketch the whole overlay, put all names in `names.txt` with a script, copy the shared functions by script (address map from `shared.py`), write the rest from the sketch in one go, then run `alldiff.sh`. In WMNPC 95 of the 115 functions outside the view matched on the first compile, in WPCVW 92 of 101. `tools/msg.py` shows the texts behind message numbers, which explains most of the code. Overlays that include `mazeview.c` only need `view.c` plus names.txt entries: CS names at the WMAZE address plus the code delta, and the view's BSS names (vdepth ... vk_sider) at the WMAZE address plus the BSS delta (WDOPT: +0x5b8 code, +0x3d2 BSS; WPOPS: +0x118e code, WDOPT's BSS - 0x398; WTREA: +0x1c00 from WDOPT's code, its BSS - 0x190; WMNPC: +0x583b from WDOPT's code, its BSS + 0x1692). Get the deltas by comparing the `draw_maze` disassembly. `struct maze` and `struct mevents` are now in `include/maze.h`; the party position is DS:4f9a (facing), 4f9c (map z), 4f9e (y), 4fa0 (x). Event records: `mevents.kind[]` is the event type (dispatcher `run_events`, CS:c8eb).
-
 ## Workflow per overlay
+
+What worked for WTREA, WMNPC and WPCVW: sketch the whole overlay, put all names in `names.txt` with a script, copy the shared functions by script (address map from `shared.py`), write the rest from the sketch in one go, then run `alldiff.sh`. In WMNPC 95 of the 115 functions outside the view matched on the first compile, in WPCVW 92 of 101. `tools/msg.py` shows the texts behind message numbers, which explains most of the code. Overlays that include `mazeview.c` only need `view.c` plus names.txt entries: CS names at the WMAZE address plus the code delta, and the view's BSS names (vdepth ... vk_sider) at the WMAZE address plus the BSS delta (WDOPT: +0x5b8 code, +0x3d2 BSS; WPOPS: +0x118e code, WDOPT's BSS - 0x398; WTREA: +0x1c00 from WDOPT's code, its BSS - 0x190; WMNPC: +0x583b from WDOPT's code, its BSS + 0x1692). Get the deltas by comparing the `draw_maze` disassembly. `struct maze` and `struct mevents` are now in `include/maze.h`; the party position is DS:4f9a (facing), 4f9c (map z), 4f9e (y), 4fa0 (x). Event records: `mevents.kind[]` is the event type (dispatcher `run_events`, CS:c8eb).
 
 1. **Dump function boundaries and disassembly.** Overlay code starts at CS:4572; data and BSS start at DS:4FEE. File offset in `build/split/<MOD>/code.bin` = address - 0x4572. The WMELE session dumped one text file per function into a scratch dir. The splitter can produce these again; the rizin/REA tools also work.
    - Check the boundaries: WMELE had a 12-byte function with no stack frame (92dc) hidden inside the "last" one.
@@ -86,7 +72,7 @@ What worked for WTREA, WMNPC and WPCVW: sketch the whole overlay, put all names 
    - Root names are for CS<4572 and DS<4FEE. Use the module prefix for overlay CS and overlay BSS (e.g. `WMELE  DS:51a6`).
    - External names are significant to only 8 characters, so don't add clashes.
    - Then run `tools/sync_names.sh` with the Ghidra GUI closed.
-7. **Finish each module:** run `tools/check_all.sh`, update the README status, commit and push.
+7. **Finish each module:** run `tools/check_all.sh`, commit.
 
 ## The assembler code (WROOT)
 
@@ -128,7 +114,7 @@ Structures are in `include/npc.h`. `ovmain` is at CS:6a6d, not at the start of t
 
 ## Codegen rules (Aztec C86 4.10d, default flags)
 
-The longer list is in the README and the memory notes. These are the ones that matter most:
+These are the ones that matter most:
 
 - **Locals:** allocated downward in declaration order; unused locals still take space (e.g. `char unused[0x322]`, or old struct temps).
 - **Register variables:**

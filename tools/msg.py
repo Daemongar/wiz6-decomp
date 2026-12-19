@@ -3,13 +3,13 @@
 
     msg.py NUMBER|FIRST-LAST ...      numbers in hex, e.g. msg.py 13e8 1b58-1bff
 
-Needs your own copy of the game files: $WIZ6, or the GOG folder under ~/Games.
+Needs your own copy of the game files: $GAME, or the GOG folder under ~/Games.
 """
 import os
 import struct
 import sys
 
-GAME = os.environ.get("WIZ6", os.path.expanduser(
+GAME = os.environ.get("GAME", os.path.expanduser(
     "~/Games/gog/wizardry-6-bane-of-the-cosmic-forge/HDD/wizardry"))
 
 

@@ -12,7 +12,7 @@ KIND is one of: exp items maps events monsters people scripts chests pics sounds
 Fields that are zero are left out; -a shows them. Numbers are decimal. Field names and
 layouts come from the structs in include/, where the comments explain them.
 
-Needs your own copy of the game files: $WIZ6, or the GOG folder under ~/Games.
+Needs your own copy of the game files: $GAME, or the GOG folder under ~/Games.
 """
 import os
 import re

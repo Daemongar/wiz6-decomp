@@ -1,8 +1,68 @@
-# wiz6-decomp
+# Wizardry VI: Bane of the Cosmic Forge, decompiled
 
-Decompilation workbench for *Wizardry VI: Bane of the Cosmic Forge* (DOS, 1990).
+The complete source code of the DOS game (Sir-Tech, 1990), reconstructed from the program. Built with the
+compiler the makers used, it gives **the same files as the game, byte for byte**: WROOT.EXE, the eleven
+overlays and the four graphics drivers. All 914 C functions and all of the assembler code are done, with
+names and comments.
 
-No game files are stored here. Point the tools at your own copy of the game.
+It is a faithful copy, bugs and all, meant as a base to build on: to study how the game works, to
+make mods, or to port it. The known bugs are in [BUGS.md](BUGS.md) and are not fixed here.
+
+**No game files are here.** You need your own copy of the game, and to build the DOS version, the Aztec C
+compiler.
+
+| | |
+|---|---|
+| `src/` | the game: one directory for the main program (`WROOT`), one for each overlay, `DRV` for the drivers |
+| `include/` | the shared structures, among them the records of all data files |
+| `tools/` | building, comparing, testing, and reading the game's data |
+| [FORMATS.md](FORMATS.md) | the data files: maps, monsters, items, texts, pictures, sounds, saved games |
+| [NOTES.md](NOTES.md) | how the game and its parts work, and what the compiler does with C |
+| [BUGS.md](BUGS.md) | bugs in the original |
+| `names.txt` | names and addresses of everything in the original program |
+| `game.sha256` | checksums of the game files this matches |
+
+## Where to look
+
+The main program stays in memory and loads one overlay at a time; `main` in `src/WROOT/main.c` picks it
+by `game_state`. The overlays share the variables in `src/WROOT/vars.c`.
+
+| Directory | What it does |
+|---|---|
+| `WROOT` | main loop, windows, text, messages, sound, files, random numbers, keyboard |
+| `WINIT` | start, title screens |
+| `WBASE` | main menu: choosing the party, starting and loading a game, settings |
+| `WPCMK` | making characters |
+| `WMAZE` | walking, the maze view, events, doors, camp, saving |
+| `WDOPT` | using items and casting spells outside combat, the automap |
+| `WMELE` | start of a fight: who is there, and the pictures |
+| `WPOPS` | a round's commands, and what the monsters decide |
+| `WMEXE` | carrying out the round: attacks, spells, breath |
+| `WTREA` | chests, traps and sharing the loot |
+| `WMNPC` | people: scripts, trade, theft, and the typed conversation |
+| `WPCVW` | the character sheet, equipment, class changes, gaining levels |
+| `DRV` | EGA, CGA, Hercules and Tandy graphics |
+
+Overlays carry their own copies of many functions (the maze view is in seven of them), as the original does.
+
+## Getting started
+
+You need Linux or something like it, with
+
+- Python 3 (Pillow only for pictures), `objdump` (binutils), `dosbox-x`
+- the game. This matches the files in GOG's version, in `HDD/wizardry`; `game.sha256` has the checksums
+- Aztec C86 4.10d, to build (not needed for reading, or for the data tools)
+
+```sh
+export GAME=/path/to/HDD/wizardry AZTEC=/path/to/AztecC86
+tools/run_all.sh          # check the game files and take them apart (once)
+tools/build.py            # build everything and compare it with the game: 16 of 16 files match
+tools/play.sh             # build it and play it
+tools/data.py map 0       # look at the game's data
+```
+
+Without `GAME` and `AZTEC` the tools look in `~/Games/gog/wizardry-6-bane-of-the-cosmic-forge`, under
+`HDD/wizardry` and `compilers/AztecC86`.
 
 ## Toolchain (verified)
 
@@ -26,24 +86,9 @@ DGROUP is paragraph `0FD8` in the EXE image. Each overlay ends with Aztec's `$ov
 entry stub (its header's entry field), followed by whatever library modules `ln` pulled
 into it (`strcmp`, `atol`, `$lml`, …).
 
-## Requirements
+## The tools in detail
 
-- Python 3, `objdump` (binutils, i8086 support)
-- Ghidra 12.1 (for the decompiler project)
-- `dosbox-x` (the DOS toolchain runs in it without a window)
-- Aztec C86 4.10d installed at
-  `~/Games/gog/wizardry-6-bane-of-the-cosmic-forge/compilers/AztecC86`
-  (override with `AZTEC=/path/to/AztecC86`)
-- Game files at `~/Games/gog/wizardry-6-bane-of-the-cosmic-forge/HDD/wizardry`
-  (override with `GAME=/path`)
-
-## Usage
-
-```sh
-tools/run_all.sh
-```
-
-which runs:
+`tools/run_all.sh` runs:
 
 1. `tools/split.py`: splits WROOT.EXE and every `.OVR` into `build/split/<MODULE>/{code,data}.bin`
    plus `build/split/modules.json` (load addresses, sizes, BSS, entry points).
@@ -55,6 +100,8 @@ which runs:
    and callees they touch. Writes `build/labels/<MODULE>.sym` and `build/labels/report.txt`.
 
 ### Ghidra
+
+Only needed to look at the original program itself; tested with Ghidra 12.1.
 
 ```sh
 tools/ghidra_import.sh            # after run_all.sh; about 2 minutes for all modules
@@ -195,28 +242,8 @@ the same for them.
 `tools/dosrun.sh WORKDIR 'cmd' …` runs DOS commands with the Aztec environment set
 (the work dir is `D:`, the compiler is `C:\AZTECC86`).
 
-## Status
+## Rights
 
-- [x] Module splitter
-- [x] Library identification (all library code in every module is labelled)
-- [x] Ghidra project: 1,070 functions, all decompile; all 158 switch jump tables recovered
-- [x] Matching harness (`tools/cmatch.py`)
-- [x] WROOT C code (CS:0000-1462, 38 functions) matches byte-for-byte
-- [x] WROOT hand-written assembler code (CS:1462-36DC, 8,826 bytes: sound, windows, text, keyboard, random numbers) matches
-- [x] The graphics drivers EGA.DRV, CGA.DRV, HERC.DRV and TANDY.DRV (assembler, 32,824 bytes) match
-- [x] The whole game builds from source, identical to the original (`tools/build.py`)
-- [x] A build with everything moved plays exactly like the original (`tools/moved.py`, `tools/replay.py`)
-- [x] WINIT overlay C code (CS:4572-575d, 16 functions) matches
-- [x] WBASE overlay C code (CS:4572-7e9f, 46 functions) matches
-- [x] WMELE overlay C code (CS:4572-92e8, 61 functions: combat setup, monster groups, animation, maze view) matches
-- [x] WMAZE overlay C code (CS:4572-dbd0, 128 functions: movement, camp, events, doors, lock picking, maze view) matches
-- [x] WDOPT overlay C code (CS:4572-9e8f, 69 functions: Use and Cast menus, spell effects, automap) matches
-- [x] WPCMK overlay C code (CS:4572-a168, 75 functions: character creation and roster) matches
-- [x] WPOPS overlay: combat round commands (62 functions, CS:4572-aa65)
-- [x] WMEXE overlay: carries out the combat round: attacks, spells, items, breath (93 functions, CS:4572-f2c2)
-- [x] WTREA overlay: treasure: chests and their traps, sharing gold, experience and items (85 functions, CS:4572-ba8f)
-- [x] WMNPC overlay: meeting people: their scripts, trade, theft, spells and typed conversation (140 functions, CS:4572-f6ca)
-- [x] WPCVW overlay: the character sheet: items, equipment, spells, trading, class changes, gaining levels (101 functions, CS:4572-fadb)
-- [x] Name sync between `names.txt` and all Ghidra programs (`tools/sync_names.sh`)
-- [x] Name the functions, globals and struct fields the C code uses
-- [x] Data file formats: described in [FORMATS.md](FORMATS.md), with tools to read them
+The game and its data belong to their owners; this is a reconstruction of their program, made to understand,
+preserve and repair it, and has nothing to do with them. Nothing here works without your own copy of the
+game. Please don't add game files, or text, pictures or maps taken from them, to this repo.
