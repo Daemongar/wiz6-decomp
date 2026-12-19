@@ -803,3 +803,178 @@ npc_ev()
 	game_state = 0x12;
 	dat_4ee8++;
 }
+
+/* Open (on == 0) or close the door at x, y; with force != 1 only an
+   existing door / an empty side. */
+set_door(x, y, dir, on, force)
+int x, y, dir, on, force;
+{
+	int cell, lx, ly, z;
+
+	if (locate(&lx, &ly, &z, x, y) == 0) {
+		cell = z * 64 + ly * 8 + lx;
+		if (on == 0) {
+			if (force == 1 || sub_2925(dat_4faa->f1f8, cell, 4) == 7) {
+				sub_28da(dat_4faa->f1f8, cell, 4, 0);
+				sub_28da(dat_4faa->f378, cell, 2, 0);
+			}
+		} else if (force == 1 || sub_2925(dat_4faa->f1f8, cell, 4) == 0) {
+			sub_28da(dat_4faa->f1f8, cell, 4, 7);
+			sub_28da(dat_4faa->f378, cell, 2, dir);
+		}
+	}
+}
+
+extern int dat_0022[], dat_002a[], dat_0032[][2], dat_0052[][3];
+extern char *dat_4fbc;
+
+/* Slide door glyph k in or out over seven frames. */
+anim_door(mode, side, k, snd)
+int mode, side, k, snd;
+{
+	int i, slot, g;
+	char str[10];
+	int dx, dy;
+
+	if (mode == 1) {
+		dx = 0;
+		dy = 0 - dat_0022[k];
+	} else {
+		dx = dat_002a[k];
+		dy = dat_0022[k];
+	}
+	for (i = 0; i < 7; i++) {
+		anim_frame = (anim_frame + 1) % 2;
+		draw_maze();
+		slot = 2;
+		g = k + 10;
+		str[0] = g;
+		str[1] = 0;
+		if (k > 0 || side == 1)
+			sub_3670(slot,
+			    dat_0052[k][side] + dat_36de[slot].hdr[g * 2 + 6] + i * dy - dx,
+			    dat_36de[slot].f39[g],
+			    dat_0052[k][side] + dat_0032[k][0],
+			    dat_0052[k][side] + dat_0032[k][1], 0, 0, str);
+		sub_36a0(dat_4fbc);
+		if (snd > 0)
+			play_sound(snd);
+	}
+}
+
+/* n frames of sound snd. */
+sub_b500(n, snd)
+int n, snd;
+{
+	int i;
+
+	for (i = 0; i < n; i++)
+		if (snd > 0) {
+			anim_frame = (anim_frame + 1) % 2;
+			show_maze();
+			play_sound(snd);
+			sub_282f();
+		}
+}
+
+/* Open or close a wall/door, animating it if the party can see it. */
+door_ev()
+{
+	int u, cell, bits, x, y, z, lx, ly, val, vis, door, open, snd, rel;
+	int b, a, side, face;
+
+	bits = dat_4fa8->bits[dat_4ee8];
+	a = dat_4fa8->msg[dat_4ee8] / 256;
+	b = dat_4fa8->msg[dat_4ee8] % 256;
+	side = dat_4fa8->delay[dat_4ee8] / 256;
+	face = dat_4fa8->delay[dat_4ee8] % 256;
+	rel = (dat_4f9a - side + 4) % 4;
+	if (rel == 3)
+		rel = -1;
+	snd = dat_4fa8->f630[dat_4ee8];
+	lx = sub_2962(bits, 0, 3);
+	ly = sub_2962(bits, 3, 3);
+	z = sub_2962(bits, 6, 4);
+	door = sub_2962(bits, 10, 1);
+	open = sub_2962(bits, 11, 1);
+	vis = sub_2962(bits, 12, 1);
+	x = dat_4faa->ox[z] + lx;
+	y = dat_4faa->oy[z] + ly;
+	val = open == 0 ? 1 : 2;
+	cell = z * 64 + ly * 8 + lx;
+	if (vis != 0 && door == 1 && rel == 0 && open == 1) {
+		if (dat_4f9a == face)
+			anim_door(0, a, b, snd);
+		else
+			sub_b500(7, snd);
+	}
+	switch (side) {
+	case 0:
+		sub_28da(dat_4faa->seen, cell, 2, val);
+		if (door == 1) {
+			set_door(x, y, 0, open, 0);
+			set_door(x, y + 1, 2, open, 0);
+		}
+		break;
+	case 1:
+		sub_28da(dat_4faa->f120, cell, 2, val);
+		if (door == 1) {
+			set_door(x, y, 1, open, 0);
+			set_door(x + 1, y, 3, open, 0);
+		}
+		break;
+	case 2:
+		if (door == 1) {
+			set_door(x, y, 2, open, 0);
+			set_door(x, y - 1, 0, open, 0);
+		}
+		if (locate(&lx, &ly, &z, x, y - 1) == 0) {
+			cell = z * 64 + ly * 8 + lx;
+			sub_28da(dat_4faa->seen, cell, 2, val);
+		}
+		break;
+	case 3:
+		if (door == 1) {
+			set_door(x, y, 3, open, 0);
+			set_door(x - 1, y, 1, open, 0);
+		}
+		if (locate(&lx, &ly, &z, x - 1, y) == 0) {
+			cell = z * 64 + ly * 8 + lx;
+			sub_28da(dat_4faa->f120, cell, 2, val);
+		}
+		break;
+	}
+	if (vis != 0) {
+		if (door == 1) {
+			if (rel == 0 && open == 0) {
+				if (dat_4f9a == face)
+					anim_door(1, a, b, snd);
+				else
+					sub_b500(7, snd);
+			} else if (rel == 1 && open == 0 || rel == -1 && open == 1) {
+				draw_maze();
+				sub_b500(1, snd);
+				sub_36a0(dat_4fbc);
+				sub_b500(6, snd);
+			} else if (rel == 1 && open == 1 || rel == -1 && open == 0) {
+				draw_maze();
+				sub_b500(6, snd);
+				sub_36a0(dat_4fbc);
+				sub_b500(1, snd);
+			} else if (rel == 2)
+				sub_b500(7, snd);
+		} else {
+			show_maze();
+			if (snd > 0)
+				play_sound(snd);
+		}
+	} else {
+		if (door == 1)
+			sub_b500(7, 3);
+		else
+			play_sound(4);
+		sub_533b(2);
+	}
+	if (dat_4fa8->flag[dat_4ee8] > 0)
+		set_flag(2);
+}

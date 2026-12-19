@@ -293,3 +293,6 @@ WMAZE  CS:ae49 trap_ev
 WMAZE  CS:b123 msg_ev
 WMAZE  CS:b1c6 encounter_ev
 WMAZE  CS:b252 npc_ev
+WMAZE  CS:b2c6 set_door
+WMAZE  CS:b3ac anim_door
+WMAZE  CS:b53d door_ev
