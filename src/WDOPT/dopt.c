@@ -1,0 +1,613 @@
+/* WDOPT */
+/* udata: 0x5026 */
+#include "wiz.h"
+#include "maze.h"
+
+extern int cur_member, anim_frame, dat_4fc4, dat_3596, dat_506a;
+struct rect { unsigned char a, b, c, d; };
+extern struct window *active_window;
+
+extern int dat_502a, dat_502c, dat_502e, dat_5030, dat_5032;
+extern struct window *dat_5034;
+extern int dat_5036[];
+extern char dat_503a[][24];
+
+ovmain()
+{
+	dat_502a = 0;
+	dat_502c = 0;
+	dat_502e = -1;
+	if (game_state == 0x13)
+		sub_7f30(cur_member);
+	if (game_state == 0x14)
+		sub_7860(cur_member);
+	game_state = 5;
+	return 0;
+}
+
+load_music(n)
+int n;
+{
+	char name[20];
+	struct sound tmp;
+	int fd;
+
+	cur_music = n;
+	sub_3640();
+	db_io(9, &music, n, 0);
+	if (music.len == 0) {
+		n = music.data;
+		db_io(9, &tmp, n, 0);
+		music.len = tmp.len;
+	}
+	strcpy(name, "SOUND00.SND");
+	name[5] = n / 10 + '0';
+	name[6] = n % 10 + '0';
+	if ((fd = open(make_path(name, 1), 0)) == -1)
+		die(15);
+	if (sub_33e9(fd, 0L, music.len, 14))
+		die(16);
+	close(fd);
+}
+
+sub_4688()
+{
+	if (rnd(40) > 0) {
+		sub_2858();
+		sub_2858();
+	} else
+		play_sound(rnd(3) + 10);
+}
+
+sub_46ae()
+{
+	set_cursor(dat_5034, dat_5032, dat_5030);
+	if (dat_5036[dat_502e] >= 16)
+		sub_251d(dat_5034, dat_503a[dat_502e], dat_5036[dat_502e] - 15);
+	else
+		win_puts(dat_5034, dat_503a[dat_502e], dat_5036[dat_502e]);
+	dat_502e = (dat_502e + 1) % 2;
+}
+
+/* Wait for a key from keys or a click in rects, animating the portrait. */
+get_choice(keys, rects)
+char *keys;
+struct rect *rects;
+{
+	int r, old;
+
+	old = anim_frame;
+	if (dat_502e != -1)
+		sub_46ae();
+	dat_4fc4 = 0;
+	for (;;) {
+		while (sub_2643(1) == 0) {
+			r = sub_0bd8(rects);
+			if (dat_3596 == 1) {
+				dat_4fc4 = 1;
+				return r - 1;
+			}
+			if (dat_506a == 0) {
+				anim_frame = (anim_frame + 1) % 2;
+				sub_9e83();
+				if (dat_502e != -1 && anim_frame == old)
+					sub_46ae();
+			} else
+				sub_4688();
+			dat_506a = (dat_506a + 1) % 10;
+		}
+		if ((r = sub_3350(keys, (unsigned char)sub_2724(1))) >= 0)
+			return r;
+	}
+}
+
+/* Wait n/2 seconds or until Enter or a click. */
+pause(n)
+{
+	sub_280c();
+	n *= 5;
+	while (n > 0) {
+		if (sub_0c42())
+			return;
+		if (sub_2643(1) && sub_2724(1) == 13)
+			return;
+		if (dat_506a == 0) {
+			anim_frame = (anim_frame + 1) % 2;
+			sub_9e83();
+		} else
+			sub_4688();
+		dat_506a = (dat_506a + 1) % 10;
+		n--;
+	}
+}
+
+prompt(str, x)
+char *str;
+int x;
+{
+	sub_09fb(active_window, 0);
+	sub_0a42(active_window, 0);
+	sub_3118(active_window);
+	set_cursor(active_window, x, 0);
+	sub_251d(active_window, str, 3);
+	active_window->cx++;
+	sub_31d1(active_window);
+}
+
+member_name(win, n)
+struct window *win;
+int n;
+{
+	set_cursor(win, n % 2 * 9 + 2, n / 2 + 1);
+	sub_251d(win, party[n].name, 3);
+}
+
+extern char dat_506c[], dat_50bc[];
+extern int dat_0846;
+extern struct rect dat_3598[];
+struct window *open_window();
+
+choose_member(msg)
+int msg;
+{
+	int c;
+	struct window *win;
+	int sel;
+	char lbl1[10];
+	char lbl2[10];
+	int px, py, x, y;
+	register int i;
+
+	if (nparty < 2)
+		return 0;
+	win = open_window(0, 0x13, 0x13, 5, 0x19, -4, 0, 0);
+	sub_32be(win, 0x20, 3, 0);
+	get_message(0x7eb, lbl1);
+	get_message(0x7ec, lbl2);
+	get_message(msg, dat_506c);
+	prompt(dat_506c, 10 - (strlen(dat_506c) + 6) / 2);
+	px = active_window->cx;
+	py = active_window->cy;
+	sub_2b19(active_window);
+	sub_2b19(win);
+	set_cursor(active_window, px, py);
+	if (dat_0846 == 1)
+		sub_251d(active_window, lbl1, 3);
+	else
+		win_puts(active_window, lbl2, -5);
+	for (i = 0; i < nparty; i++) {
+		x = i % 2 * 9 + 2;
+		y = i / 2 + 1;
+		set_cursor(win, x, y);
+		sub_251d(win, party[i].name, 3);
+		sub_0c16(i, win->x + x, win->y + y,
+		    strlen(party[i].name) + win->x + x - 1, win->y + y);
+	}
+	sub_0c16(nparty, active_window->x + px, active_window->y + py,
+	    strlen(lbl2) + active_window->x + px - 1, active_window->y + py);
+	sub_0c16(nparty + 1, 0xff, 0, 0, 0);
+	sel = -1;
+	do {
+		if (dat_0846 == 0) {
+			if (sel == -1) {
+				set_cursor(active_window, px, py);
+				win_puts(active_window, lbl2, -5);
+			} else {
+				set_cursor(win, sel % 2 * 9 + 2, sel / 2 + 1);
+				win_puts(win, party[sel].name, -5);
+			}
+		}
+		c = get_choice(dat_50bc, dat_3598);
+		if (dat_4fc4 == 1) {
+			sel = c < nparty ? c : -1;
+			c = 5;
+		} else
+			switch (c) {
+			case 1:
+				if (sel != -1 && sel % 2 > 0) {
+					member_name(win, sel);
+					sel--;
+				}
+				break;
+			case 2:
+				if (sel != -1) {
+					member_name(win, sel);
+					if (sel - 2 >= 0)
+						sel = sel - 2;
+					else
+						sel = -1;
+				}
+				break;
+			case 3:
+				if (sel != -1 && sel % 2 < 1 && sel + 1 < nparty) {
+					member_name(win, sel);
+					sel++;
+				}
+				break;
+			case 4:
+				if (sel == -1) {
+					set_cursor(active_window, px, py);
+					sub_251d(active_window, lbl1, 3);
+					sel = 0;
+				} else if (sel + 2 < nparty) {
+					member_name(win, sel);
+					sel += 2;
+				}
+				break;
+			}
+	} while (c != 5);
+	close_window(win, 0);
+	return sel;
+}
+
+struct dice { int base; unsigned char n, sides; };	/* base + n d sides */
+
+roll(d)
+struct dice d;
+{
+	int r;
+
+	r = d.base;
+	while (d.n > 0) {
+		r = rnd(d.sides) + r + 1;
+		d.n--;
+	}
+	return r;
+}
+
+str_lower(src, dst)
+unsigned char *src, *dst;
+{
+	while (*dst = *src) {
+		if (*dst >= 'A' && *dst <= 'Z')
+			*dst += 0x20;
+		src++;
+		dst++;
+	}
+}
+
+init_slot(n, s)
+{
+	int a, i;
+
+	party[n].slots[s].fd = 0;
+	party[n].slots[s].fc = 0;
+	for (i = 0; i < 8; i++)
+		party[n].slots[s].f4[i] = 0;
+	party[n].slots[s].fe = 0;
+	party[n].slots[s].f2 = 2;
+	party[n].slots[s].f3 = 2;
+	party[n].slots[s].f0 = 0;
+	party[n].slots[s].ff = 0x20;
+	a = party[n].skill[9] / 5;
+	i = party[n].skill[0x1d] / 5;
+	if (party[n].klass == 13 || party[n].klass == 12) {
+		party[n].slots[s].f3 = a / 3 + 2;
+		party[n].slots[s].ff |= 0x40;
+		party[n].slots[s].f4[6] = i + 5;
+	} else {
+		if (a > 0) {
+			party[n].slots[s].f3 = a / 4 + 1;
+			party[n].slots[s].ff |= 0x40;
+		}
+		if (i > 0)
+			party[n].slots[s].f4[6] = i;
+	}
+}
+
+/* Remove item k from member n, closing the gap. */
+remove_item(n, k)
+{
+	int i, j;
+
+	if (k < 10) {
+		for (j = 0; j < 8; j++) {
+			if (party[n].equip[j] == k) {
+				switch (j) {
+				case 0:
+				case 1:
+					init_slot(n, j);
+					break;
+				case 2:
+					party[n].skill[0x2e] = 0;
+					break;
+				case 3:
+				case 4:
+				case 5:
+				case 6:
+				case 7:
+					party[n].skill[0x2c + j] = party[n].skill[0x2c];
+					break;
+				}
+				party[n].equip[j] = 0xff;
+			}
+		}
+		party[n].items[k].count = 0;
+		party[n].f1ac--;
+		for (i = k; i < party[n].f1ac; i++) {
+			party[n].items[i] = party[n].items[i + 1];
+			for (j = 0; j < 8; j++)
+				if (party[n].equip[j] == i + 1)
+					party[n].equip[j] = i;
+		}
+	} else {
+		party[n].f1ad--;
+		for (i = k; i < party[n].f1ad + 10; i++)
+			party[n].items[i] = party[n].items[i + 1];
+	}
+}
+
+/* Use one charge of item k; it is removed when the last is gone. */
+use_charge(n, k)
+{
+	if (party[n].items[k].f6[0] > 0 && --party[n].items[k].f6[0] == 0)
+		remove_item(n, k);
+}
+
+struct dice
+mkdice(n, sides, base)
+int n, sides, base;
+{
+	struct dice d;
+
+	d.n = n;
+	d.sides = sides;
+	d.base = base;
+	return d;
+}
+
+clear_bits(p, start)
+char *p;
+int start;
+{
+	register int i;
+
+	for (i = start; i < start + 2; i++)
+		p[i / 8] &= ~(1 << i % 8);
+}
+
+extern int dat_4ee0[], dat_4f9a;
+
+close_wall(ev)
+{
+	dat_4ee0[dat_4f9a] = 0;
+	clear_bits(&dat_4fa8->bits[ev], dat_4f9a * 2);
+	play_sound(4);
+}
+
+extern int dat_4fca;
+
+show_msg(msg)
+{
+	sub_09fb(active_window, 0);
+	sub_2a63();
+	get_message(msg, dat_506c);
+	center_text(active_window, dat_506c, 0, 0x12);
+	if (dat_502c)
+		play_sound(0);
+	pause(dat_4fca / 2);
+	sub_09fb(active_window, 0);
+}
+
+extern int dat_4f9c, dat_4f9e, dat_4fa0;
+
+/* The locked or jammed door event facing the party, or -1. */
+find_lock()
+{
+	int ev;
+
+	ev = dat_4fa8->first[dat_4f9c];
+	while ((ev = find_event(dat_4fa0, dat_4f9e, dat_4f9c, ev)) != -1) {
+		if (dat_4fa8->n[ev] == 7
+		    && (sub_2962(dat_4fa8->bits[ev], dat_4f9a * 2, 2) == 1
+		    || sub_2962(dat_4fa8->bits[ev], dat_4f9a * 2, 2) == 2))
+			return ev;
+		ev++;
+	}
+	return -1;
+}
+
+/* Unlock spell of the given power on the door ahead. */
+spell_unlock(power)
+{
+	int bits, lvl, delay, r, locked, result, ev;
+
+	if ((ev = find_lock()) == -1)
+		return -1;
+	delay = dat_4fa8->delay[ev];
+	bits = dat_4fa8->f630[ev];
+	lvl = sub_2962(bits, 0, 5);
+	locked = 0;
+	bits = dat_4fa8->bits[ev];
+	if (sub_2962(bits, dat_4f9a * 2, 2) == 2 && lvl == 0)
+		locked = 1;
+	result = 0;
+	r = (rnd(power * 2) + rnd(power * 2) + rnd(power * 2) + 3) / 2;
+	if (r < lvl)
+		result = 1;
+	if (locked)
+		result = 2;
+	if (result == 0)
+		close_wall(ev);
+	dat_502a = result + 0x841;
+	dat_502c = result;
+	return 0;
+}
+
+load_pic(mon, slot)
+int mon, slot;
+{
+	int i;
+	char name[20];
+
+	sub_3640();
+	if (dat_432c[slot] != mon) {
+		db_io(8, &dat_36de[slot], mon, 0);
+		strcpy(name, "MON00.PIC");
+		name[3] = mon / 10 + '0';
+		name[4] = mon % 10 + '0';
+		if ((pic_fd = open(make_path(name, 1), 0)) == -1)
+			die(0x15);
+		sub_3664(pic_fd, 0L, dat_36de[slot].buf, slot);
+		close(pic_fd);
+		for (i = 0; i <= dat_36de[slot].n; i++) {
+			dat_432c[slot + i] = mon;
+			dat_4322[slot + i] = 1;
+		}
+	}
+}
+
+extern int dat_50c6[5][5];
+
+/* Store val in the 5x5 grid one step from x, y in direction dir. */
+grid_set(dir, val, x, y)
+{
+	switch (dir) {
+	case 0:
+		y--;
+		break;
+	case 1:
+		x++;
+		break;
+	case 2:
+		y++;
+		break;
+	case 3:
+		x--;
+		break;
+	}
+	if (x >= 0 && x < 5 && y >= 0 && y < 5)
+		dat_50c6[x][y] = val;
+}
+
+/* Map bit of the given kind at x, y in region z. */
+map_bit(kind, z, x, y, a, b)
+{
+	switch (kind) {
+	case 0:
+		return sub_2925(dat_4faa->seen, z * 64 + y * 8 + x, 2);
+	case 1:
+		return sub_2925(dat_4faa->f120, z * 64 + y * 8 + x, 2);
+	case 2:
+		return seen_bit(a, b, x, y, z);
+	case 3:
+		return map_bit2(a, b, x, y, z);
+	}
+}
+
+extern int dat_50f8, dat_50fa, dat_50fc, dat_50fe[5][5], dat_5130, dat_5132[5][5];
+extern int dat_5164, dat_5166, dat_5168, dat_516a, dat_516c, dat_516e;
+extern int dat_5170, dat_5172, dat_5174, dat_5176;
+
+/* Fill grid cell gx, gy with the icons for map square px, py. */
+map_cell(px, py, gx, gy)
+{
+	int a, b, unused, x, y, z, icon, icon2, k, dir;
+	register int cell;
+
+	icon = -1;
+	x = dat_4fa0;
+	y = dat_4f9e;
+	z = dat_4f9c;
+	if (locate(&x, &y, &z, px, py)) {
+		if (game_state_arg == 10 || game_state_arg == 12) {
+			dat_50c6[gx][gy] = dat_50f8;
+			return;
+		}
+		dat_50c6[gx][gy] = dat_50fa;
+		dat_50fe[gx][gy] = dat_50fc;
+		dat_5132[gx][gy] = dat_5130;
+		return;
+	}
+	cell = z * 64 + y * 8 + x;
+	if (sub_2925(dat_4faa->f1f8, cell, 4) == 1) {
+		dir = sub_2925(dat_4faa->f378, cell, 2);
+		grid_set(dir, dat_5164, gx, gy);
+	}
+	if (sub_2925(dat_4faa->f1f8, cell, 4) == 2) {
+		dir = sub_2925(dat_4faa->f378, cell, 2);
+		grid_set(dir, dat_5166, gx, gy);
+	}
+	if (sub_2925(dat_4faa->f1f8, cell, 4) == 13)
+		icon = dat_50f8;
+	if (sub_2925(dat_4faa->f1f8, cell, 4) == 14)
+		icon = dat_5168;
+	if ((a = sub_28af(dat_4faa->f43a, cell)) == 1)
+		icon = dat_516a;
+	if ((b = sub_28af(dat_4faa->f49a, cell)) == 1)
+		icon = dat_50fa;
+	if (a == 1)
+		switch (game_state_arg) {
+		case 0:
+		case 4:
+		case 5:
+		case 12:
+			if (game_state_arg == 12 && z < 9)
+				icon = dat_50f8;
+			else
+				icon = dat_516a;
+			break;
+		case 1:
+			icon = dat_5168;
+			break;
+		case 2:
+		case 3:
+		case 6:
+		case 11:
+			icon = dat_5168;
+			break;
+		case 8:
+		case 10:
+			icon = dat_50f8;
+			break;
+		}
+	if (b == 1)
+		switch (game_state_arg) {
+		case 0:
+		case 1:
+		case 3:
+		case 4:
+		case 6:
+		case 8:
+		case 10:
+		case 11:
+		case 12:
+			break;
+		}
+	if (icon != -1)
+		dat_50c6[gx][gy] = icon;
+	icon2 = -1;
+	switch (k = map_bit(0, z, x, y, px, py)) {
+	case 1:
+		icon2 = dat_516c;
+		break;
+	case 2:
+		icon2 = dat_50fc;
+		break;
+	case 3:
+		icon2 = dat_516e;
+		break;
+	}
+	if (sub_2925(dat_4faa->f1f8, cell, 4) == 7
+	    && sub_2925(dat_4faa->f378, cell, 2) == 0)
+		icon2 = dat_5170;
+	if (icon2 != -1)
+		dat_50fe[gx][gy] = icon2;
+	icon2 = -1;
+	switch (k = map_bit(3, z, x, y, px, py)) {
+	case 1:
+		icon2 = dat_5172;
+		break;
+	case 2:
+		icon2 = dat_5130;
+		break;
+	case 3:
+		icon2 = dat_5174;
+		break;
+	}
+	if (sub_2925(dat_4faa->f1f8, cell, 4) == 7
+	    && sub_2925(dat_4faa->f378, cell, 2) == 3)
+		icon2 = dat_5176;
+	if (icon2 != -1)
+		dat_5132[gx][gy] = icon2;
+}

@@ -218,9 +218,9 @@ int n;
 		sub_23e3(win, (unsigned char)(party[n].klass * 2 + k + 0x3a), 1);
 	set_cursor(win, x + 3, y + 1);
 	for (k = 0; k < 2; k++) {
-		if (party[n].hands[k] != 0xff &&
-		    party[n].items[party[n].hands[k]].count > 0)
-			sub_23e3(win, (unsigned char)(party[n].items[party[n].hands[k]].glyph + 1), 4);
+		if (party[n].equip[k] != 0xff &&
+		    party[n].items[party[n].equip[k]].count > 0)
+			sub_23e3(win, (unsigned char)(party[n].items[party[n].equip[k]].glyph + 1), 4);
 		else
 			sub_23e3(win, (unsigned char)(k + 0x25), 4);
 	}

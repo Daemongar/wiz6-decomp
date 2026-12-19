@@ -35,7 +35,14 @@ struct item {			/* 8 bytes */
 	int count;
 	char f2[3];
 	unsigned char glyph;
-	char f6[2];
+	unsigned char f6[2];		/* +6: charges, flags */
+};
+
+struct slot {			/* 16 bytes, two per party member at +f0 */
+	int f0;
+	unsigned char f2, f3;
+	unsigned char f4[8];
+	unsigned char fc, fd, fe, ff;
 };
 
 struct pc {			/* party member, 0x1b0 bytes */
@@ -44,9 +51,10 @@ struct pc {			/* party member, 0x1b0 bytes */
 	int f20, f22, f24;
 	int f26;
 	struct { int cur, max; } f28[6];	/* +28 */
-	struct item items[26];		/* +40 */
-	unsigned char hands[2];		/* +110: item index or 0xff */
-	char f112[10];
+	struct item items[22];		/* +40 */
+	struct slot slots[2];		/* +f0 */
+	unsigned char equip[8];		/* +110: item index or 0xff; 0-1 are the hands */
+	char f118[4];
 	unsigned char f11c[6];		/* +11c */
 	unsigned char cond[10];		/* +122 */
 	char f12c;
@@ -68,7 +76,8 @@ struct pc {			/* party member, 0x1b0 bytes */
 	unsigned char f1a6, f1a7;
 	char f1a8[4];
 	unsigned char f1ac;
-	char f1ad[3];
+	unsigned char f1ad;		/* +1ad: items in the second list (from items[10]) */
+	char f1ae[2];
 };
 extern struct pc party[];		/* DS:43e8 */
 extern int nparty;			/* DS:43ce */

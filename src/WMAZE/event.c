@@ -1133,7 +1133,7 @@ item_ev()
 	for (i = 0; i < nparty; i++)
 		for (j = 0; j < party[i].f1ac; j++)
 			if (party[i].items[j].count == id
-			    && ((unsigned char)party[i].items[j].f6[1] & 1))
+			    && (party[i].items[j].f6[1] & 1))
 				ok = 0;
 	swap_flags(dat_4fa8->delay[dat_4ee8], dat_4fa8->f630[dat_4ee8], ok);
 	if (ok == 0)
