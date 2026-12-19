@@ -93,3 +93,6 @@ WBASE  CS:570a load_game                 # NEWGAME.DBS / SAVEGAME.DBS
 WROOT  DS:33f8 scen_hdr                  # struct scenhdr, 0x19e bytes
 WROOT  DS:43e8 party                     # struct pc[6], 0x1b0 each
 WROOT  DS:43ce nparty
+WBASE  CS:5f71 start_game
+WBASE  CS:5fb0 gauge
+WBASE  CS:6091 draw_member

@@ -43,7 +43,7 @@ int index, mode;
 
 extern int anim_tick, anim_frame;	/* DS:5060, DS:3646 */
 extern int anim_x, anim_y;		/* DS:5064, DS:5062 */
-extern char *dat_4fbc;
+extern char *dat_4fbc, *dat_4fa8, *dat_4faa;
 extern struct window *active_window;
 struct window *open_window();
 extern int dat_3596, dat_4fc4, dat_0846;
@@ -591,10 +591,28 @@ struct savestate {		/* 0x42 bytes after the scenario records */
 	int nparty;
 };
 
+struct item {			/* 8 bytes */
+	int count;
+	char f2[3];
+	unsigned char glyph;
+	char f6[2];
+};
+
 struct pc {			/* party member, 0x1b0 bytes */
-	char f0[0x19c];
-	unsigned char portrait;
-	char f19d[0x13];
+	char name[0x18];
+	int hp, maxhp, sp, maxsp;	/* +18 */
+	char f20[0x20];
+	struct item items[26];		/* +40 */
+	unsigned char hands[2];		/* +110: item index or 0xff */
+	char f112[0x10];
+	unsigned char cond[10];		/* +122 */
+	char f12c[0x70];
+	unsigned char portrait;		/* +19c */
+	char f19d[2];
+	unsigned char f19f;
+	char f1a0;
+	unsigned char f1a1;
+	char f1a2[0xe];
 };
 extern struct pc party[];		/* DS:43e8 */
 extern int nparty;			/* DS:43ce */
@@ -742,7 +760,161 @@ int mode;
 		insert_disk(dir0, disk, reopen, 1);
 	for (i = 0; i < nparty; i++) {
 		load_portrait(party[i].portrait, dat_43d0[i]);
-		sub_6091(i);
+		draw_member(i);
 	}
 	return 0;
+}
+
+extern int dat_4f88, dat_4f86;
+extern struct window *dat_4fb0, *dat_4fb2, *dat_4fb6;
+extern char dat_4ee0[];
+extern char dat_4330[], dat_4326[];
+
+/* Draw the camp menu screen. */
+sub_5d39()
+{
+	int i;
+	char unused[80];
+
+	dat_4f88 = 0;
+	sub_3118(dat_4fb6);
+	for (i = 0; i < 5; i++) {
+		set_cursor(dat_4fb6, 0x13, i);
+		sub_23e3(dat_4fb6, 0x1b, 3);
+	}
+	sub_31d1(dat_4fb6);
+	sub_09fb(active_window, 0);
+	sub_0a42(dat_4fb2, 0);
+	dat_4fb0 = open_window(0x14, 0x13, 0x14, 5, 8, -1, 0, 0);
+	sub_32be(dat_4fb0, 0x20, 3, 0);
+	sub_3118(dat_4fb0);
+	if (dat_4f88 == 0) {
+		put_2x2(dat_4fb0, 0xd, 1, 5, 6, 7, 8);
+		put_2x2(dat_4fb0, 0xa, 3, 1, 0xd, 3, 0xe);
+		put_4x2(dat_4fb0, 0xc, 3, 0x11);
+		put_2x2(dat_4fb0, 0x10, 3, 0xf, 0xa, 0x10, 0xc);
+	} else {
+		put_2x2(dat_4fb0, 0xd, 1, 5, 6, 7, 8);
+		put_2x2(dat_4fb0, 0xa, 3, 1, 2, 3, 4);
+		put_4x2(dat_4fb0, 0xc, 3, 0x19);
+		put_2x2(dat_4fb0, 0x10, 3, 9, 0xa, 0xb, 0xc);
+	}
+	for (i = 0; i < 4; i++) {
+		set_cursor(dat_4fb0, 1, i + 1);
+		print_message(i + 0x514, dat_4fb0, 0x12);
+	}
+	sub_31d1(dat_4fb0);
+	setmem(dat_4ee0, 8, 0);
+	dat_4f86 = 0;
+	dat_4faa = 0;
+	dat_4fa8 = 0;
+	for (i = 0; i < 3; i++) {
+		dat_4330[i] = 0xff;
+		dat_4326[i] = 0;
+	}
+}
+
+/* Pass the protection check, load the game and enter the maze. */
+start_game(mode)
+int mode;
+{
+	if (protection() == -1) {
+		sub_6fe7();
+		game_state = 3;
+		return;
+	}
+	if (load_game(mode) == -1)
+		return;
+	need_disk(0, game_state_arg);
+	sub_5d39();
+	game_state = 6;
+}
+
+/* Vertical 3-glyph gauge for cur/max, glyphs from base. */
+gauge(win, x, y, cur, max, base)
+struct window *win;
+int x, y, cur, max, base;
+{
+	int n;
+	unsigned char g[3];
+
+	n = (int)((long)cur * 100 / max / 10) + 1;
+	if (n > 10)
+		n = 10;
+	if (cur == 0)
+		n = 0;
+	g[0] = base + 9;
+	g[1] = base + 4;
+	g[2] = base;
+	if (n <= 3)
+		g[2] = base + n;
+	else {
+		g[2] = base + 3;
+		n -= 3;
+		if (n <= 4)
+			g[1] = base + n + 4;
+		else {
+			g[1] = base + 8;
+			n -= 4;
+			g[0] = base + n + 9;
+		}
+	}
+	for (n = 0; n < 3; n++) {
+		set_cursor(win, x, y + n);
+		sub_23e3(win, g[n], 1);
+	}
+}
+
+extern struct window *dat_4fb8, *dat_4fba;
+extern int dat_0526[], dat_0532[];
+
+/* Draw party member n's panel. */
+draw_member(n)
+int n;
+{
+	int status, x, y;
+	char unused[80];
+	struct window *win;
+	int pic;
+	register int k, m;
+
+	win = n % 2 == 0 ? dat_4fba : dat_4fb8;
+	x = 0;
+	y = n / 2 * 4;
+	set_cursor(win, x, y);
+	sub_251d(win, party[n].name, 3);
+	for (k = strlen(party[n].name); k < 7; k++)
+		sub_23e3(win, ' ', 3);
+	pic = dat_43d0[n] * 9 + 0x48;
+	for (k = 0; k < 3; k++) {
+		set_cursor(win, x, y + k + 1);
+		for (m = 0; m < 3; m++)
+			sub_23e3(win, (unsigned char)(k * 3 + pic + m), 2);
+	}
+	status = dat_0526[party[n].f1a1];
+	status = status == 0 && party[n].cond[2] > 0 ? 1 : status;
+	status = status < 2 && party[n].cond[3] > 0 ? 2 : status;
+	set_cursor(win, x + 3, y + 3);
+	sub_23e3(win, (unsigned char)(status + 0x25), 1);
+	status = -1;
+	for (k = 0; k < 10; k++)
+		if (party[n].cond[k] > 0 && dat_0532[k] > status)
+			status = dat_0532[k];
+	if (status != -1)
+		sub_23e3(win, (unsigned char)(status + 0x25), 1);
+	else
+		sub_23e3(win, ' ', 3);
+	set_cursor(win, x + 3, y + 2);
+	for (k = 0; k < 2; k++)
+		sub_23e3(win, (unsigned char)(party[n].f19f * 2 + k + 0x3a), 1);
+	set_cursor(win, x + 3, y + 1);
+	for (k = 0; k < 2; k++) {
+		if (party[n].hands[k] != 0xff &&
+		    party[n].items[party[n].hands[k]].count > 0)
+			sub_23e3(win, (unsigned char)(party[n].items[party[n].hands[k]].glyph + 1), 4);
+		else
+			sub_23e3(win, (unsigned char)(k + 0x25), 4);
+	}
+	gauge(win, x + 5, y + 1, party[n].hp, party[n].maxhp, 0x56);
+	gauge(win, x + 6, y + 1, party[n].sp, party[n].maxsp, 0x63);
 }
