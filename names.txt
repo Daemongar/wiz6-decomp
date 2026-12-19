@@ -429,3 +429,11 @@ WPCMK  CS:5691 print_at16
 WPCMK  CS:56bc spend_points
 WPCMK  CS:5b3b list_skills
 WPCMK  DS:5670 skill_ok
+WPCMK  CS:604d skills_screen
+WPCMK  CS:611b putc5_at
+WPCMK  CS:6144 pool_mark
+WPCMK  CS:619b draw_bar
+WPCMK  CS:6216 stat_frame
+WPCMK  CS:66ea known_spells
+WPCMK  CS:673f spell_lines
+WPCMK  CS:6800 pick_spell

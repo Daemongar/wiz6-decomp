@@ -5,6 +5,7 @@ extern int dat_4fc4, dat_3596, dat_0846;
 struct rect { unsigned char a, b, c, d; };
 extern struct rect dat_3598[];
 extern char dat_541e[];
+struct window *open_window();
 extern struct window *sheet;		/* DS:546e */
 extern struct pc newpc;			/* DS:5470 */
 extern int dat_0004[];
@@ -688,4 +689,359 @@ int unused, group, *idx;
 	sub_31d1(win);
 	sub_2b19(win);
 	return n;
+}
+
+/* Spend the bonus points over the skill groups. */
+skills_screen(win)
+struct window *win;
+{
+	int i;
+	struct window *win2;
+	int n, idx[10], group, acad;
+
+	sub_32be(win, 0x20, 3, 0);
+	sub_2b19(win);
+	win2 = open_window(0x14, 4, 0x14, 0x10, 0x19, -1, 0, 0);
+	acad = 0;
+	for (i = 0x11; i < 0x16; i++)
+		if (newpc.skill[i] > 0)
+			acad = 1;
+	group = 0;
+	do {
+		n = list_skills(win2, win, group, idx);
+		spend_points(win, win2, group, idx, n);
+		group = (group + 1) % 4;
+		if (group == 2 && acad == 0)
+			group++;
+	} while (newpc.points > 0);
+	close_window(win2, 0);
+}
+
+putc5_at(win, x, y, c)
+struct window *win;
+int x, y;
+unsigned char c;
+{
+	set_cursor(win, x, y);
+	win_putc(win, c, 5);
+}
+
+/* The pool marker for pool n (-1: none). */
+pool_mark(win, win2, n)
+struct window *win, *win2;
+int n;
+{
+	if (n == -1)
+		glyph2_at(win2, 1, 0xc, 0x22);
+	else
+		glyph2_at(win, n / 3 * 10 + 1, n % 3 * 2 + 0xe, n + 0x23);
+}
+
+/* A vertical bar of glyphs down the window's left edge. */
+draw_bar(win, show)
+struct window *win;
+int show;
+{
+	register int i;
+
+	sub_32be(win, 0x20, 3, 0);
+	sub_3118(win);
+	glyph2_at(win, 0, 0, 0x45);
+	for (i = 1; i < 6; i++)
+		glyph2_at(win, 0, i, 0x47);
+	glyph2_at(win, 0, 6, 0x46);
+	sub_31d1(win);
+	if (show)
+		sub_2b19(win);
+}
+
+/* The frame of the portrait and stat window. */
+stat_frame(win)
+struct window *win;
+{
+	register int i;
+
+	sub_3118(win);
+	sub_32be(win, 0, 1, 0);
+	set_cell(win, 0, 0, 14);
+	set_cell(win, 19, 0, 10);
+	set_cell(win, 0, 2, 21);
+	set_cell(win, 19, 2, 8);
+	for (i = 1; i < 19; i++) {
+		set_cell(win, i, 0, 12);
+		set_cell(win, i, 2, 7);
+	}
+	set_cell(win, 0, 1, 13);
+	set_cell(win, 19, 1, 5);
+	set_cursor(win, 1, 1);
+	print_message(700, win, 18);
+	glyph4_at(win, 2, 1, 34);
+	glyph4_at(win, 17, 1, 34);
+	for (i = 3; i < 9; i++)
+		set_cell(win, 0, i, 5);
+	set_cell(win, 0, 9, 10);
+	set_cell(win, 0, 10, 5);
+	set_cell(win, 0, 11, 22);
+	set_cell(win, 0, 12, 13);
+	set_cell(win, 0, 13, 23);
+	set_cell(win, 0, 14, 5);
+	set_cell(win, 0, 15, 8);
+	set_cell(win, 1, 11, 18);
+	set_cell(win, 1, 13, 7);
+	set_cell(win, 2, 11, 34);
+	set_cell(win, 2, 12, 13);
+	set_cell(win, 2, 13, 11);
+	for (i = 3; i < 6; i++) {
+		set_cell(win, i, 11, 18);
+		set_cell(win, i, 13, 7);
+	}
+	for (i = 6; i < 9; i++) {
+		set_cell(win, i, 11, 18);
+		set_cell(win, i, 13, 12);
+		set_cell(win, i, 15, 7);
+	}
+	for (i = 11; i < 19; i++) {
+		set_cell(win, i, 11, 18);
+		set_cell(win, i, 13, 7);
+	}
+	set_cell(win, 5, 13, 24);
+	set_cell(win, 5, 14, 4);
+	set_cell(win, 5, 15, 6);
+	set_cell(win, 9, 11, 19);
+	set_cell(win, 9, 12, 5);
+	set_cell(win, 9, 13, 10);
+	set_cell(win, 9, 14, 5);
+	set_cell(win, 9, 15, 8);
+	set_cell(win, 10, 11, 17);
+	set_cell(win, 10, 12, 4);
+	set_cell(win, 10, 13, 6);
+	set_cell(win, 19, 11, 19);
+	set_cell(win, 19, 12, 5);
+	set_cell(win, 19, 13, 8);
+	glyph2_at(win, 1, 12, 34);
+	for (i = 0; i < 6; i++)
+		putc5_at(win, i + 3, 12, i + 0x18);
+	set_cursor(win, 1, 14);
+	print_message(3957, win, 18);
+	set_cursor(win, 10, 14);
+	for (i = 0; i < 10; i++)
+		sub_23e3(win, ' ', 3);
+	set_cursor(win, 1, 15);
+	for (i = 0; i < 4; i++)
+		sub_23e3(win, ' ', 3);
+	set_cursor(win, 10, 15);
+	for (i = 0; i < 10; i++)
+		sub_23e3(win, ' ', 3);
+	sub_31d1(win);
+	sub_2b19(win);
+}
+
+struct spell {
+	unsigned char school, lvl, cost, f3, target, f5;
+};
+extern struct spell dat_00de[];
+
+/* List the spells of a school that the new character knows. */
+known_spells(school, out)
+int school, *out;
+{
+	int cnt;
+	register int i;
+
+	cnt = 0;
+	for (i = 0; i < 0x52; i++)
+		if (dat_00de[i].school == school && sub_28af(newpc.spells, i) == 1) {
+			out[cnt] = i;
+			cnt++;
+		}
+	return cnt;
+}
+
+/* Seven lines of a spell list around entry pos. */
+spell_lines(win, school, pos, active, cnt, list)
+struct window *win;
+int school, pos, active, cnt, *list;
+{
+	register int i;
+
+	draw_bar(win, 0);
+	sub_3118(win);
+	for (i = -3; i <= 3; i++) {
+		if (pos + i >= 0 && pos + i < cnt) {
+			set_cursor(win, 1, i + 3);
+			print_message(list[pos + i] + 0xfa0, win,
+			    active == 1 && i == 0 ? dat_0004[school] : 0x12);
+			if (active == 1 && i == 0)
+				while (win->cx < 0x12)
+					win_putc(win, ' ', dat_0004[school]);
+		}
+	}
+	sub_31d1(win);
+	sub_2b19(win);
+}
+
+/* Choose a school, then one of its known spells; -1 if cancelled. */
+pick_spell(win, win2)
+struct window *win, *win2;
+{
+	struct window *w1, *w2;
+	int key, u1, cnt, list[20], result, u2, u3, pos, back, u4, school, cost;
+	int u5, u6, redraw, x, y;
+
+	w1 = open_window(0x14, 4, 0x14, 0x10, 0x16, -1, 0, 0);
+	w2 = open_window(0x15, 7, 0x13, 8, 0x17, -1, 0, 0);
+	sub_32be(w2, 0x20, 3, 0);
+	stat_frame(w1);
+	draw_bar(w2, 1);
+	sub_2b19(win2);
+	school = 0;
+	for (key = 0; key < 6; key++) {
+		x = key / 3 * 10 + 1;
+		y = key % 3 * 2 + 0xe;
+		sub_0c16(key, win->x + x, win->y + y, win->x + x, win->y + y);
+	}
+	sub_0c16(6, w1->x + 1, w1->y + 0xc, w1->x + 1, w1->y + 0xc);
+	do {
+		sub_0c16(7, 0xff, 0, 0, 0);
+		redraw = 1;
+		do {
+			if (redraw == 1) {
+				if (school == -1) {
+					putc5_at(w1, 1, 0xc, 'c');
+					clear_lines(w1, 0xb, 0xc, 0x12, 0xc);
+					set_cursor(w1, 0xb, 0xc);
+					print_message(0xf74, w1, 9);
+					clear_lines(w1, 6, 0xe, 8, 0xe);
+					cnt = -1;
+					draw_bar(w2, 1);
+				} else {
+					putc5_at(win, school / 3 * 10 + 1, school % 3 * 2 + 0xe, 'c');
+					clear_lines(w1, 0xb, 0xc, 0x12, 0xc);
+					set_cursor(w1, 0xb, 0xc);
+					print_message(school + 0xf6e, w1, dat_0004[school]);
+					clear_lines(w1, 6, 0xe, 8, 0xe);
+					cnt = known_spells(school, list);
+					spell_lines(w2, school, 0, 0, cnt, list);
+				}
+				redraw = 0;
+			}
+			key = choose_key(dat_541e, dat_3598);
+			if (dat_4fc4 == 1) {
+				if (key == school)
+					key = 5;
+				else {
+					pool_mark(win, w1, school);
+					if (key < 6) {
+						school = key;
+						key = 0;
+					} else {
+						school = -1;
+						key = 5;
+						cnt = -1;
+					}
+				}
+				redraw = 1;
+			} else switch (key) {
+			case 1:
+				if (school == -1) {
+					pool_mark(win, w1, school);
+					school = 4;
+					redraw = 1;
+				} else if (school - 3 >= 0) {
+					pool_mark(win, w1, school);
+					school -= 3;
+					redraw = 1;
+				}
+				break;
+			case 2:
+				if (school != -1 && school % 3 > 0) {
+					pool_mark(win, w1, school);
+					school--;
+					redraw = 1;
+				}
+				break;
+			case 3:
+				if (school != -1) {
+					pool_mark(win, w1, school);
+					redraw = 1;
+					if (school + 3 < 6)
+						school = school + 3;
+					else
+						school = -1;
+				}
+				break;
+			case 4:
+				if (school != -1 && school % 3 + 1 < 3) {
+					pool_mark(win, w1, school);
+					school++;
+					redraw = 1;
+				}
+				break;
+			}
+		} while (key != 5 || cnt == 0);
+		if (school == -1) {
+			close_window(w1, 0);
+			close_window(w2, 0);
+			return -1;
+		}
+		pool_mark(win, w1, school);
+		pos = 0;
+		back = 0;
+		sub_0c16(7, w2->x, w2->y, w2->x, w2->y);
+		sub_0c16(8, w2->x, w2->y + 6, w2->x, w2->y + 6);
+		sub_0c16(9, w2->x + 1, w2->y + 3, w2->x + 0x12, w2->y + 3);
+		sub_0c16(10, 0xff, 0, 0, 0);
+		do {
+			spell_lines(w2, school, pos, 1, cnt, list);
+			cost = dat_00de[list[pos]].cost;
+			set_cursor(w1, 6, 0xe);
+			if (newpc.f28[school].cur < cost)
+				win_puts(w1, "***", dat_0004[school]);
+			else
+				print_int(w1, cost, 3, dat_0004[school]);
+			key = choose_key(dat_541e, dat_3598);
+			if (dat_4fc4 == 1)
+				switch (key) {
+				case 0:
+				case 1:
+				case 2:
+				case 3:
+				case 4:
+				case 5:
+					school = key;
+					key = 1;
+					break;
+				case 6:
+					close_window(w1, 0);
+					close_window(w2, 0);
+					return -1;
+				case 7:
+					key = 2;
+					break;
+				case 8:
+					key = 4;
+					break;
+				case 9:
+					key = 5;
+					break;
+				}
+			switch (key) {
+			case 1:
+				back = 1;
+				break;
+			case 2:
+				if (pos > 0)
+					pos--;
+				break;
+			case 4:
+				if (pos + 1 < cnt)
+					pos++;
+				break;
+			}
+		} while (key != 5 && back != 1);
+	} while (back == 1);
+	result = list[pos];
+	close_window(w1, 0);
+	close_window(w2, 0);
+	return result;
 }
