@@ -978,3 +978,148 @@ door_ev()
 	if (dat_4fa8->flag[dat_4ee8] > 0)
 		set_flag(2);
 }
+
+/* Clear one of two flags at random. */
+random_ev()
+{
+	int bits, range, v, thr, flag;
+
+	sub_533b(5);
+	bits = dat_4fa8->bits[dat_4ee8];
+	range = sub_2962(bits, 0, 8);
+	v = dat_4fa8->f630[dat_4ee8];
+	if (v > 0)
+		thr = v;
+	else
+		thr = rnd(range);
+	flag = rnd(range) < thr ? dat_4fa8->msg[dat_4ee8] : dat_4fa8->delay[dat_4ee8];
+	sub_2881(dat_4eec[game_state_arg], flag, 0);
+	if (sub_2962(bits, 8, 1) == 1)
+		sub_2881(scen_hdr[game_state_arg], flag, 0);
+	if (game_state_arg == 7 && flag == 0x18) {
+		sub_2881(dat_4eec[game_state_arg], 0x12, 1);
+		sub_2881(scen_hdr[game_state_arg], 0x12, 1);
+	}
+	set_flag(sub_2962(dat_4fa8->bits[dat_4ee8], 9, 2));
+}
+
+/* Put a feature (kind msg, facing f630) on a square. */
+feature_ev()
+{
+	int cell, bits, lx, ly, z;
+
+	bits = dat_4fa8->bits[dat_4ee8];
+	lx = sub_2962(bits, 0, 3);
+	ly = sub_2962(bits, 3, 3);
+	z = sub_2962(bits, 6, 4);
+	cell = z * 64 + ly * 8 + lx;
+	sub_28da(dat_4faa->f1f8, cell, 4, dat_4fa8->msg[dat_4ee8]);
+	sub_28da(dat_4faa->f378, cell, 2, dat_4fa8->f630[dat_4ee8]);
+	if (sub_2962(bits, 10, 1) == 1)
+		show_maze();
+	if (dat_4fa8->delay[dat_4ee8] > 0)
+		play_sound(dat_4fa8->delay[dat_4ee8]);
+	set_flag(sub_2962(bits, 11, 2));
+}
+
+/* Clear one of flags a, b and set the other, by which. */
+swap_flags(a, b, which)
+int a, b, which;
+{
+	int off, on;
+
+	off = which == 0 ? a : b;
+	on = which == 0 ? b : a;
+	if (off) {
+		sub_2881(dat_4eec[game_state_arg], off, 0);
+		sub_2881(scen_hdr[game_state_arg], off, 0);
+	}
+	if (on) {
+		sub_2881(dat_4eec[game_state_arg], on, 1);
+		sub_2881(scen_hdr[game_state_arg], on, 1);
+	}
+}
+
+/* A choice or combination puzzle built from menus. */
+puzzle_ev()
+{
+	int i, pos, sel, bits, msg, n, len, snd, anyorder, single, once, wrong;
+	int done, abort;
+	unsigned char buf[80];
+	char text[80];
+	int avail[16];
+	int flag;
+
+	if (dat_4fa8->f630[dat_4ee8] > 0)
+		show_text(dat_4fa8->msg[dat_4ee8] + dat_4fa8->f630[dat_4ee8], 0);
+	bits = dat_4fa8->bits[dat_4ee8];
+	n = sub_2962(bits, 0, 4);
+	len = sub_2962(bits, 4, 4);
+	snd = sub_2962(bits, 8, 4);
+	anyorder = sub_2962(bits, 12, 1);
+	single = sub_2962(bits, 13, 1);
+	once = sub_2962(bits, 14, 1);
+	abort = sub_2962(bits, 15, 1);
+	dat_5230 = 1;
+	msg = dat_4fa8->msg[dat_4ee8];
+	sub_09fb(active_window, 0);
+	sub_3118(active_window);
+	if (single == 1)
+		get_message(0x7f6, buf);
+	else {
+		get_message(msg, buf);
+		msg++;
+	}
+	set_cursor(active_window, 20 - (strlen(buf) + 1) / 2, 0);
+	sub_251d(active_window, buf, 3);
+	sub_31d1(active_window);
+	dat_522a = open_window(0, 0x13, 0x28, 5, 0x14, -1, 0, 0);
+	sub_32be(dat_522a, 0x20, 3, 0);
+	sub_09fb(dat_4fb2, 0);
+	sub_2a63();
+	get_message(msg, buf);
+	msg++;
+	for (i = 0; i < n; i++)
+		avail[i] = 1;
+	avail[n] = -1;
+	if (single == 1) {
+		get_message(msg, text);
+		sel = menu(dat_522a, msg, avail, 20 - (strlen(text) + 1) / 2, 1, 0x14, 4, 5, 0);
+		flag = buf[sel * 2] * 10 + buf[sel * 2 + 1] - 528;
+		if (flag > 0 && flag < 80)
+			sub_2881(dat_4eec[game_state_arg], flag, 0);
+	} else {
+		wrong = 0;
+		done = 0;
+		for (i = 0; i < len; i++) {
+			sub_32be(dat_522a, 0x20, 3, 0);
+			sub_2b19(dat_522a);
+			get_message(msg, text);
+			sel = menu(dat_522a, msg, avail, 20 - (strlen(text) * 2 + 4) / 2, 1,
+			    strlen(text) + 3, (n - 1) / 2 + 1, 5, 0);
+			if (once == 1)
+				avail[sel] = 0;
+			if (n - 1 == sel) {
+				i = len;
+				if (wrong == 0)
+					done = 1;
+			} else {
+				if (snd > 0)
+					play_sound(snd);
+				pos = sub_3350(buf, (unsigned char)(sel + '0'));
+				if (pos == -1 || anyorder == 0 && buf[i] - '0' != sel) {
+					wrong = 1;
+					if (abort == 1)
+						i = len;
+				}
+			}
+		}
+		if (done == 0) {
+			bits = dat_4fa8->delay[dat_4ee8];
+			swap_flags(sub_2962(bits, 0, 8), sub_2962(bits, 8, 8), wrong);
+		}
+	}
+	sub_09fb(active_window, 0);
+	close_window(dat_522a, 0);
+	sub_0a42(dat_4fb2, 0);
+}

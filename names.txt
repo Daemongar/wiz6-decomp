@@ -296,3 +296,7 @@ WMAZE  CS:b252 npc_ev
 WMAZE  CS:b2c6 set_door
 WMAZE  CS:b3ac anim_door
 WMAZE  CS:b53d door_ev
+WMAZE  CS:b9a2 random_ev
+WMAZE  CS:baed feature_ev
+WMAZE  CS:bbe7 swap_flags
+WMAZE  CS:bc93 puzzle_ev
