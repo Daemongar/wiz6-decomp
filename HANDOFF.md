@@ -4,7 +4,7 @@ Where the work stands and how to pick it up. Last updated 2026-12-19.
 
 ## State
 
-- `tools/check_all.sh`: **589 functions match (199,535 bytes), 0 differ** (takes a few seconds). 53 of those bytes are hand-patched in the game (see below).
+- `tools/check_all.sh`: **674 functions match (229,516 bytes), 0 differ** (takes a few seconds). 53 of those bytes are hand-patched in the game (see below).
 - Done (byte-for-byte):
   - WROOT C code (CS:0000-1462)
   - WINIT (`src/WINIT/`)
@@ -15,13 +15,14 @@ Where the work stands and how to pick it up. Last updated 2026-12-19.
   - WPCMK (CS:4572-a168, 75 functions): `pcmk.c` (character creation: roster, race/sex/class, bonus and skill points, starting spells and items)
   - WPOPS (CS:4572-aa65, 62 functions): `pops.c` (a combat round's commands: party action menu, target picking, then the monsters' and allies' choices), `view.c` (includes `include/mazeview.c`)
   - WMEXE (CS:4572-f2c2, 93 functions): carries out the combat round. `exec1.c` (the physical attack `strike`, side effects of hits, sprites, message printing, use_charge; CS:4572-7230), `exec2.c` (spells `cast_spell`, items, breath, hide/run/move, the round loop `run_round`; CS:7230-d4c9), `view.c`
-- Not started: WTREA, WMNPC, WPCVW, and WROOT's hand-written asm (CS:1462-36DC).
+  - WTREA (CS:4572-ba8f, 85 functions): treasure after a fight (game_state 15) or in the maze (21). `trea.c` (chest menu, trap inspection, disarming and effects, sharing the loot; CS:4572-9c96), `view.c`
+- Not started: WMNPC, WPCVW, and WROOT's hand-written asm (CS:1462-36DC).
 - `src/WPCVW/sub_fa10.c` is an early experiment, not real progress.
 - The repo is private on GitHub (Daemongar/wiz6-decomp). Commit and push after each batch. Game files are never committed.
 
 ## Suggested next step
 
-Pick the next overlay by size: WTREA (30 KB), then WMNPC, WPCVW. Compare its functions with the finished modules first: WPOPS shared 23 with the maze view, 11 with WDOPT and 6 with WMELE, so over half needed no new work. Overlays that include `mazeview.c` only need `view.c` plus names.txt entries: CS names at the WMAZE address plus the code delta, and the view's BSS names (vdepth ... vk_sider) at the WMAZE address plus the BSS delta (WDOPT: +0x5b8 code, +0x3d2 BSS; WPOPS: +0x118e code, WDOPT's BSS - 0x398). Get the deltas by comparing the `draw_maze` disassembly. `struct maze` and `struct mevents` are now in `include/maze.h`; the party position is DS:4f9a (facing), 4f9c (map z), 4f9e (y), 4fa0 (x). Event records: `mevents.n[]` is the event type (dispatcher `run_events`, CS:c8eb).
+WMNPC (46 KB, 145 functions) next, then WPCVW (48 KB, 104 functions). `tools/shared.py MODULE` compares a module with the others: WMNPC has 48 functions identical to ones elsewhere and 23 close to one, WPCVW 34 and 12. In WTREA the shared ones were copied by script (address map from `shared.py`), the rest written from the sketch, and 50 of 59 matched on the first compile. WMNPC's `ovmain` is at CS:6a6d, not at the start: the code before it (combat sprites, message window, menus) is probably one or more separate source files. Overlays that include `mazeview.c` only need `view.c` plus names.txt entries: CS names at the WMAZE address plus the code delta, and the view's BSS names (vdepth ... vk_sider) at the WMAZE address plus the BSS delta (WDOPT: +0x5b8 code, +0x3d2 BSS; WPOPS: +0x118e code, WDOPT's BSS - 0x398; WTREA: +0x1c00 from WDOPT's code, its BSS - 0x190). Get the deltas by comparing the `draw_maze` disassembly. `struct maze` and `struct mevents` are now in `include/maze.h`; the party position is DS:4f9a (facing), 4f9c (map z), 4f9e (y), 4fa0 (x). Event records: `mevents.n[]` is the event type (dispatcher `run_events`, CS:c8eb).
 
 ## Workflow per overlay
 
@@ -45,6 +46,10 @@ Pick the next overlay by size: WTREA (30 KB), then WMNPC, WPCVW. Compare its fun
    - External names are significant to only 8 characters, so don't add clashes.
    - Then run `tools/sync_names.sh` with the Ghidra GUI closed.
 7. **Finish each module:** run `tools/check_all.sh`, update the README status, commit and push.
+
+## Treasure data (WTREA)
+
+`dat_43c4` is the treasure number (-1 = none; from the maze event or the monster record) and `dat_43c6` the experience won. `db_io` type 7 reads a 0x28-byte record, `struct chest` in `trea.c`: six loot entries (`a`, `b`, kind, percent chance; kind 1 = gold from b to a, 2 = item number a + rnd(b), 4 = experience a * b), a bit set of possible traps at +24, and the chest picture at +27 (0 = no chest). Trap names are messages 0x14b4 + trap number; 0 is no trap.
 
 ## Codegen rules (Aztec C86 4.10d, default flags)
 

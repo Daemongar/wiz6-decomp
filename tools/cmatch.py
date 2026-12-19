@@ -323,6 +323,7 @@ def main():
     own_lo = OWN_DATA
     m = re.search(r"udata:\s*(\d+)", open(os.path.join(work, "CNM.TXT"), encoding="latin1").read())
     usize = int(m.group(1)) if m else 0
+    own_bss = (own_lo + dsize + 1) & ~1     # the statics start on an even address
     for n, game_addr in placed.items():
         if csym.get(n) != game_addr:
             sys.exit(f"layout error: {Names.cname(n)} linked at {csym.get(n, -1):04x}, wanted {game_addr:04x}")
@@ -346,8 +347,8 @@ def main():
                 if 0 <= w and w + 1 < min(len(mine), len(theirs)) and w not in seen:
                     mv = mine[w] | mine[w + 1] << 8
                     gv = theirs[w] | theirs[w + 1] << 8
-                    if udata_base is not None and own_lo + dsize <= mv < own_lo + dsize + usize:
-                        same = gv == mv - (own_lo + dsize) + udata_base
+                    if udata_base is not None and own_bss <= mv < own_bss + usize:
+                        same = gv == mv - own_bss + udata_base
                         lits.append((start + w, mv, gv, same))
                         seen.add(w)
                         if same:
@@ -369,7 +370,7 @@ def main():
         status = "MATCH" + f", {npatch} bytes hand-patched" * (npatch > 0) if ok else f"DIFF ({len(diffs)} bytes)"
         print(f"{Names.cname(n)} @ {module} CS:{start:04x}-{end:04x} ({end - start} bytes): {status}")
         for addr, mv, gv, same in lits:
-            if udata_base is not None and mv >= own_lo + dsize:
+            if udata_base is not None and mv >= own_bss:
                 print(f"    static at CS:{addr:04x} -> DS:{gv:04x} {'ok' if same else 'WRONG OFFSET'}")
                 continue
             s = cstring(gdata, gv)

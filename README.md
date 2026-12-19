@@ -95,6 +95,13 @@ Ghidra is taken from `~/.local/ghidra_12.1.4_PUBLIC` (override with `GHIDRA=`).
 overlay, folded from Aztec's code patterns with the known struct fields filled in. It is the
 quickest starting point for writing the C.
 
+### Shared functions
+
+Overlays carry copies of the same functions. `python3 -I tools/shared.py MODULE` lists the
+closest function elsewhere for each of a module's functions (1.000 = same instructions).
+`tools/shared.py WTREA WDOPT:46ae:4bb5` prints how the addresses in one pair differ, so the
+finished C can be copied with a search and replace.
+
 ### Matching decompilation
 
 Source lives in `src/<MODULE>/*.c`, written in K&R C for Aztec C86 4.10d. Check it with
@@ -148,7 +155,8 @@ Rules:
 - [x] WPCMK overlay C code (CS:4572-a168, 75 functions: character creation and roster) matches
 - [x] WPOPS overlay: combat round commands (62 functions, CS:4572-aa65)
 - [x] WMEXE overlay: carries out the combat round: attacks, spells, items, breath (93 functions, CS:4572-f2c2)
-- [ ] Other overlays (WTREA, WMNPC, WPCVW)
+- [x] WTREA overlay: treasure: chests and their traps, sharing gold, experience and items (85 functions, CS:4572-ba8f)
+- [ ] Other overlays (WMNPC, WPCVW)
 - [x] Name sync between `names.txt` and all Ghidra programs (`tools/sync_names.sh`)
 - [ ] Name game functions and globals
 - [ ] Data file formats (SCENARIO.DBS, MSG.DBS, *.PIC, *.SND, saves)
