@@ -4,7 +4,7 @@ Where the work stands and how to pick it up. Last updated 2026-12-19.
 
 ## State
 
-- `tools/check_all.sh`: **589 functions match (199,535 bytes), 0 differ** (takes a few seconds). 66 of those bytes are hand-patched in the game (see below).
+- `tools/check_all.sh`: **589 functions match (199,535 bytes), 0 differ** (takes a few seconds). 53 of those bytes are hand-patched in the game (see below).
 - Done (byte-for-byte):
   - WROOT C code (CS:0000-1462)
   - WINIT (`src/WINIT/`)
@@ -90,17 +90,14 @@ The longer list is in the README and the memory notes. These are the ones that m
 - **Empty then-branch:** a `jne X ... X: jmp end` chain comes from `if (a || b) ; else if (...)`.
 - **The compiler remembers `ax`/`bx`** across a statement boundary: `x = f(); if (x <= 0)` can compile to a bare `cmp ax,0`.
 - **Struct return** (`struct dice mkdice()`) uses a hidden static in the file's BSS. Add `/* udata: 0xADDR */` to the source so cmatch maps that static to the game's address.
-- **Direct memory operands:** `sub ax,[bx+si]` right after `pop ax`, or a store that should be there but isn't, can mean the machine code was patched by hand. Check whether a plausible C form has exactly the same length.
+- **After `p->x += ...`** the compiler still knows bx = p, and the next statement uses direct memory operands (`cmp ax,[bx+8]`); after `p->x = ...` it reloads bx and goes through cx.
 - **Names are significant to 8 characters:** `teleport` and `teleport_ev` collide, and so do any two names with the same first 8 characters.
 
-## Hand patches in the game
+## A hand patch in the game
 
-Two places in WMEXE were edited in the binary after compiling, each keeping the size:
+`cast_spell` in WMEXE (CS:941b-9452) appears to have been edited in the binary after compiling: the caster-target level difference is skipped when the target group is 0xff. Evidence: a byte is stored as a word without widening (safe only because ah happens to be 0), and an int is compared as a byte. Neither occurs anywhere else in the modules done so far, and none of 675 source variants produced them. The C there is the likely original, chosen because it has exactly the same length. It is marked `/* patched: 0xFROM-0xTO ... */` (see the notes at the top of `tools/cmatch.py`).
 
-- `cast_spell` CS:941b-9452: the caster-target level difference is skipped when the target group is 0xff (it read outside the group table before).
-- `act` CS:cf50-cf5e: resting now limits stamina to its maximum. The original test there was probably `< 0`, copied from `spend_sp`; that is a guess from the size.
-
-Their C is marked `/* patched: 0xFROM-0xTO ... */` (see the notes at the top of `tools/cmatch.py`).
+Try hard before using that mark: `act` first looked patched too, but `m->sp += rnd(msg) + 1` instead of `m->sp = rnd(msg) + m->sp + 1` gave the exact code.
 
 ## Key shared structures
 

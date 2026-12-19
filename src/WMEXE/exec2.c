@@ -891,8 +891,8 @@ int spell, power;
 	g = m->f1f;
 	i = m->f20;
 	dat_5116 = 0;
-	/* patched: 0x941b-0x9452 by hand: the level difference is now left out
-	   if g is 0xff, no target */
+	/* patched: 0x941b-0x9452 by hand, it seems: the game leaves the level
+	   difference out if g is 0xff (no target). This is the likely original. */
 	bonus = spell_base(spell, power) + (m->f0 - dat_43a8[g]->m[i].f0);
 	switch (spell) {
 	case 0:
@@ -2009,11 +2009,9 @@ act()
 	case 1:
 		if (m->arg[0] == 3) {
 			msg = (long)m->maxsp * 5 / 100;
-			m->sp = rnd(msg) + m->sp + 1;
-			/* patched: 0xcf50-0xcf5e by hand, now: if (m->sp > m->maxsp)
-			   m->sp = m->maxsp; (the original test is a guess from the size) */
-			if (m->sp < 0)
-				m->sp = 0;
+			m->sp += rnd(msg) + 1;
+			if (m->sp > m->maxsp)
+				m->sp = m->maxsp;
 		}
 		break;
 	case 2:

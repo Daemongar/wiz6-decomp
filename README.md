@@ -125,7 +125,8 @@ Rules:
 - Declare game globals `extern`. Locals are allocated downwards in declaration order.
 - Where the game's machine code was edited by hand after compiling, no C can match. Mark it
   `/* patched: 0xFROM-0xTO why */`; differences there are reported as hand-patched, and the
-  size must still be equal. Known cases: two in WMEXE (`cast_spell`, `act`).
+  size must still be equal. Use it only as a last resort. The one known case
+  is in WMEXE `cast_spell`.
 - Compiler flags go in a `/* cflags: ... */` comment. So far everything matches with no flags.
 
 `tools/dosrun.sh WORKDIR 'cmd' …` runs DOS commands with the Aztec environment set
