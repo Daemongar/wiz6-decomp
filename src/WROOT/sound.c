@@ -1,14 +1,7 @@
 /* WROOT: sound effects and centred text, CS:0aaa-0c82 */
 
-struct sound {			/* 12 bytes at DS:3344 */
-	int data;		/* 0 */
-	int f2;			/* 2 */
-	long len;		/* 4 */
-	int f8;			/* 8 */
-	unsigned char vol;	/* 10 */
-	unsigned char fb;	/* 11 */
-};
-extern struct sound sounds[];	/* DS:3344 */
+#include "wiz.h"
+
 extern unsigned char sound_mode; /* DS:3590 */
 extern int dat_0846, dat_3596;
 

@@ -216,6 +216,13 @@ def main():
     os.makedirs(work)
     with open(os.path.join(work, "SRC.C"), "w", newline="\r\n", encoding="latin1") as f:
         f.write(text)
+    # Shared headers (include/*.h) are copied next to SRC.C for #include "x.h".
+    incdir = os.path.join(ROOT, "include")
+    for h in sorted(os.listdir(incdir)) if os.path.isdir(incdir) else []:
+        if h.lower().endswith(".h"):
+            with open(os.path.join(incdir, h), encoding="latin1") as fi, \
+                 open(os.path.join(work, h.upper()), "w", newline="\r\n", encoding="latin1") as fo:
+                fo.write(fi.read())
     dosrun(work, f"cc {cflags} SRC.C > CC.TXT", "cnm SRC.O > CNM.TXT", "obd SRC.O > OBD.TXT")
     cc_out = open(os.path.join(work, "CC.TXT"), encoding="latin1").read()
     if not os.path.exists(os.path.join(work, "SRC.O")):
