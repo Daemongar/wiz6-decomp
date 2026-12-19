@@ -21,6 +21,10 @@ WROOT  CS:06aa load_msg_page             # 1 KB page of MSG.DBS, via a 4-page ca
 WROOT  CS:075b get_message               # (n, out)
 WROOT  CS:083f print_message             # (n, win, color)
 WROOT  CS:0882 db_io                     # (type, buf, index, mode) record I/O
+WROOT  CS:09a3 delay                     # n*10 ticks, Enter skips
+WROOT  CS:09e2 rnd                       # 0..n-1
+WROOT  CS:0aaa play_sound                # sounds[n], scaled by sound_mode
+WROOT  CS:0b7e center_text               # centre str on a 40-column row
 WROOT  CS:0c82 copy_thru                 # copy src to dst through the first ch, then NUL
 WROOT  CS:0cd6 make_path                 # prefix (by drive/disk) + file name, into a static buffer
 WROOT  CS:22b7 win_putc                  # (win, ch, color)
@@ -38,6 +42,11 @@ WROOT  DS:3042 msg_missing
 WROOT  DS:3048 db_base
 WROOT  DS:3300 db_recsize
 WROOT  DS:3338 db_packed
+WROOT  DS:3342 active_window
+WROOT  DS:3344 sounds                    # 12-byte records
+WROOT  DS:3540 data_dirs                 # char [][20]
+WROOT  DS:3590 sound_mode
+WROOT  DS:35ea path_buf
 WROOT  DS:363a game_state                # selects the overlay main() runs next
 WROOT  DS:363c game_state_arg
 WROOT  DS:4fe8 pic_fd
