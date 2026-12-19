@@ -611,3 +611,182 @@ map_cell(px, py, gx, gy)
 	if (icon2 != -1)
 		dat_5132[gx][gy] = icon2;
 }
+
+extern int dat_5178, dat_517a[5][5];
+
+/* Pick the wall joint icon for grid cell gx, gy. */
+grid_joint(gx, gy)
+{
+	int icon, a, b, lx, ly;
+
+	icon = -1;
+	a = 1;
+	b = 2;
+	if (dat_50fe[gx][gy] != -1)
+		icon = dat_5178;
+	if (dat_5132[gx][gy] != -1) {
+		icon = dat_5178;
+		b = 0;
+	}
+	if ((lx = gx - 1) >= 0 && dat_50fe[lx][gy] != -1) {
+		icon = dat_5178;
+		a = 0;
+	}
+	if ((ly = gy - 1) >= 0 && dat_5132[gx][ly] != -1)
+		icon = dat_5178;
+	if (icon != -1)
+		dat_517a[gx][gy] = icon + a + b;
+}
+
+extern int dat_51ac, dat_51ae;
+
+/* Draw the party's markers in map cell x, y. */
+draw_party(x, y, c)
+int x, y;
+unsigned char c;
+{
+	int i;
+	char buf[10];
+	int px, py;
+
+	for (i = 0; i < nparty; i++) {
+		px = dat_51ac * 8 + x * 16;
+		py = dat_51ac * 8 + x * 16 + 16 - (i + 1) % 2 * 6;
+		buf[0] = i / 2 + c;
+		buf[1] = 0;
+		sub_3670(4, dat_51ac * 8 + x * 16, dat_51ae * 8 + y * 16, px, py, 0, 0, buf);
+	}
+}
+
+draw_glyph(x, y, c)
+int x, y;
+char c;
+{
+	char buf[10];
+	int a, b;
+
+	a = dat_51ac * 8 + 1;
+	b = 0xef;
+	buf[0] = c;
+	buf[1] = 0;
+	sub_3670(4, dat_51ac * 8 + x * 16, dat_51ae * 8 + y * 16, a, b, 0, 0, buf);
+}
+
+/* Draw the cell glyph, its east wall and its south wall. */
+draw_cell(x, y, cell, east, south)
+int x, y, cell, east, south;
+{
+	char buf[10];
+	int a, b;
+
+	a = dat_51ac * 8 + 1;
+	b = 0xef;
+	if (cell != -1) {
+		buf[0] = cell;
+		buf[1] = 0;
+		sub_3670(4, dat_51ac * 8 + x * 16 + 3, dat_51ae * 8 + y * 16, a, b, 0, 0, buf);
+	}
+	if (east != -1) {
+		buf[0] = east;
+		buf[1] = 0;
+		sub_3670(4, dat_51ac * 8 + x * 16, dat_51ae * 8 + y * 16 + 2, a, b, 0, 0, buf);
+	}
+	if (south != -1) {
+		buf[0] = south;
+		buf[1] = 0;
+		sub_3670(4, dat_51ac * 8 + x * 16, dat_51ae * 8 + y * 16, a, b, 0, 0, buf);
+	}
+}
+
+extern int dat_51b0;
+
+/* Top and bottom borders of a w x h map. */
+draw_hborder(w, h)
+{
+	int i;
+	char buf[10];
+
+	buf[0] = dat_51b0;
+	buf[1] = 0;
+	for (i = 0; i < w * 2; i++) {
+		sub_3670(4, (dat_51ac + i) * 8, dat_51ae * 8 - 1, 0x48, 0xf8, 0, 0, buf);
+		sub_3670(4, (dat_51ac + i) * 8, (h * 2 + dat_51ae) * 8, 0x48, 0xf8, 0, 0, buf);
+	}
+}
+
+extern int dat_51b2, dat_51b4, dat_4fbc, dat_4fa2, dat_4fa4;
+extern unsigned char dat_4330;
+extern char dat_4326;
+
+/* Show the map of the party's surroundings (mode 1-6). */
+show_map(mode)
+{
+	int i, j;
+	struct window *win;
+	int w, h, c, go;
+
+	w = mode > 3 ? 5 : 3;
+	h = mode > 3 ? 5 : 3;
+	c = mode > 3 ? 2 : 1;
+	dat_51ac = 30 - w * 2;
+	dat_51ae = 5;
+	dat_5178 = mode != 1 && mode != 4 ? 1 : -1;
+	dat_50fc = mode != 1 && mode != 4 ? 5 : -1;
+	dat_516c = mode == 1 || mode == 4 ? -1 : mode == 2 || mode == 5 ? 5 : 6;
+	dat_516e = mode == 1 || mode == 4 ? -1 : mode == 2 || mode == 5 ? 5 : 7;
+	dat_5170 = mode == 1 || mode == 4 ? -1 : mode == 2 || mode == 5 ? 5 : 8;
+	dat_5130 = mode != 1 && mode != 4 ? 9 : -1;
+	dat_5172 = mode == 1 || mode == 4 ? -1 : mode == 2 || mode == 5 ? 9 : 10;
+	dat_5174 = mode == 1 || mode == 4 ? -1 : mode == 2 || mode == 5 ? 9 : 11;
+	dat_5176 = mode == 1 || mode == 4 ? -1 : mode == 2 || mode == 5 ? 9 : 12;
+	dat_51b2 = 13;
+	dat_50fa = 14;
+	dat_50f8 = 15;
+	dat_5168 = 16;
+	dat_5164 = mode == 3 || mode == 6 ? 0x11 : 0xd;
+	dat_5166 = mode == 3 || mode == 6 ? 0x12 : 0xd;
+	dat_51b0 = 0x13;
+	dat_516a = dat_5168;
+	dat_51b4 = 0x14;
+	for (i = 0; i < 5; i++)
+		for (j = 0; j < 5; j++) {
+			dat_50c6[i][j] = dat_51b2;
+			dat_50fe[i][j] = -1;
+			dat_5132[i][j] = -1;
+			dat_517a[i][j] = -1;
+		}
+	load_pic(0, 4);
+	win = open_window(dat_51ac, dat_51ae, w * 2, h * 2, 0x14, -1, 2, 0);
+	sub_0bd1();
+	sub_280c();
+	go = 1;
+	do {
+		anim_frame = (anim_frame + 1) % 2;
+		sub_95f3();
+		sub_3694(win, 0);
+		draw_hborder(w, h);
+		for (j = 0; j < h; j++)
+			for (i = 0; i < w; i++)
+				map_cell(dat_4fa4 + i - c, dat_4fa2 - j + c, i, j);
+		for (j = 0; j < h; j++)
+			for (i = 0; i < w; i++)
+				grid_joint(i, j);
+		for (j = 0; j < h; j++)
+			for (i = 0; i < w; i++)
+				draw_glyph(i, j, dat_50c6[i][j]);
+		for (j = 0; j < h; j++)
+			for (i = 0; i < w; i++)
+				draw_cell(i, j, dat_50fe[i][j], dat_5132[i][j], dat_517a[i][j]);
+		draw_party(c, c, dat_51b4);
+		sub_36a0(dat_4fbc);
+		if (sub_0c42())
+			go = 0;
+		if (sub_2643(1) && sub_2724(1) == '\r')
+			go = 0;
+	} while (go);
+	close_window(win, 0);
+	sub_9e83();
+	dat_506a = 0;
+	dat_4330 = 0xff;
+	dat_4326 = 0;
+}

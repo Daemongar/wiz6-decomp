@@ -344,3 +344,9 @@ WDOPT  CS:81f9 seen_bit
 WDOPT  CS:825e map_bit2
 WDOPT  CS:546a map_cell
 WDOPT  CS:80d3 locate
+WDOPT  CS:581d grid_joint
+WDOPT  CS:58f8 draw_party
+WDOPT  CS:59c4 draw_glyph
+WDOPT  CS:5a2f draw_cell
+WDOPT  CS:5b4f draw_hborder
+WDOPT  CS:5be2 show_map
