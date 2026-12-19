@@ -29,6 +29,7 @@ into it (`strcmp`, `atol`, `$lml`, …).
 ## Requirements
 
 - Python 3, `objdump` (binutils, i8086 support)
+- Ghidra 12.1 (for the decompiler project)
 - `dosbox-x` (the DOS toolchain runs in it without a window)
 - Aztec C86 4.10d installed at
   `~/Games/gog/wizardry-6-bane-of-the-cosmic-forge/compilers/AztecC86`
@@ -53,6 +54,25 @@ which runs:
    masked, rejects matches whose calls disagree with known labels, and names the data
    and callees they touch. Writes `build/labels/<MODULE>.sym` and `build/labels/report.txt`.
 
+### Ghidra
+
+```sh
+tools/ghidra_import.sh            # after run_all.sh; about 2 minutes for all modules
+```
+
+This builds `ghidra/Wiz6.gpr` (open it in the Ghidra GUI) with one program per module.
+Each overlay program also contains the root code, so calls into the root resolve, and
+mirrors runtime memory: `CODE` at `1000:0000`, `DGROUP` at `1FD8:0000`, with `DS`/`SS`
+set to DGROUP for the decompiler. Library functions are labelled by their C names
+(Aztec's trailing `_` is dropped) with the prototypes from `tools/ghidra/aztec_lib.h`.
+Every `push bp; mov bp,sp` prologue is seeded as a function, and all functions use
+`__cdecl16near`.
+
+A reference decompilation of every function is written to `build/ghidra/decomp/<MODULE>.c`.
+Modules already in the project are skipped so your GUI annotations survive. Use
+`FORCE=1 tools/ghidra_import.sh MODULE` to re-import one (this discards its edits).
+Ghidra is taken from `~/.local/ghidra_12.1.4_PUBLIC` (override with `GHIDRA=`).
+
 `tools/dosrun.sh WORKDIR 'cmd' …` runs DOS commands with the Aztec environment set
 (the work dir is `D:`, the compiler is `C:\AZTECC86`).
 
@@ -60,6 +80,7 @@ which runs:
 
 - [x] Module splitter
 - [x] Library identification (all library code in every module is labelled)
-- [ ] Decompiler project (Ghidra / rizin) with overlays as separate address spaces
+- [x] Ghidra project: 1,075 functions, all decompile; all 158 switch jump tables recovered
 - [ ] Per-function matching harness (compile C with `cc` 4.10d, compare against original)
+- [ ] Name game functions and globals; share names between root and overlay programs
 - [ ] Data file formats (SCENARIO.DBS, MSG.DBS, *.PIC, *.SND, saves)
