@@ -402,3 +402,13 @@ WMELE  DS:52fa vk_left
 WMELE  DS:52fc vk_right
 WMELE  DS:52fe vk_sidel
 WMELE  DS:5300 vk_sider
+WPCMK  CS:4572 ovmain
+WPCMK  CS:457f pcfile_io
+WPCMK  CS:45fc choose_key
+WPCMK  CS:4654 read_line
+WPCMK  CS:47c1 count_on
+WPCMK  CS:4800 menu
+WPCMK  CS:4b6d clear_status
+WPCMK  CS:4b9c show_title
+WPCMK  CS:4bed set_cell
+WPCMK  CS:4c13 sheet_frame
