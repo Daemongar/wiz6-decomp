@@ -166,10 +166,9 @@ def candidates(refs, code, corg):
         for f in ref.funcs:
             body, mask = f["body"], f["mask"]
             fixed = sum(1 for x in mask if not x)
+            # (no partial matches: the compiler inlines sequences such as $lml's
+            # body minus its ret, so dropping a final byte gives false positives)
             hits = [h.start() for h in pattern(body, mask).finditer(code)]
-            if not hits and len(body) > 1:     # tolerate an alignment pad byte
-                body, mask = body[:-1], mask[:-1]
-                hits = [h.start() for h in pattern(body, mask).finditer(code)]
             if not hits or fixed < MIN_FIXED or (len(hits) > 1 and fixed < MIN_FIXED_MULTI):
                 continue
             for h in hits:

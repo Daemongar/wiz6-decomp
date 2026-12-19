@@ -73,6 +73,29 @@ Modules already in the project are skipped so your GUI annotations survive. Use
 `FORCE=1 tools/ghidra_import.sh MODULE` to re-import one (this discards its edits).
 Ghidra is taken from `~/.local/ghidra_12.1.4_PUBLIC` (override with `GHIDRA=`).
 
+### Matching decompilation
+
+Source lives in `src/<MODULE>/*.c`, written in K&R C for Aztec C86 4.10d. Check it with
+
+```sh
+tools/cmatch.py WINIT src/WINIT/load.c     # one file: MATCH, or a side-by-side diff
+tools/check_all.sh                         # every file, with a summary
+```
+
+`cmatch.py` compiles the file in dosbox-x, then links it at its real address between
+generated layout objects that define every external symbol at its real game address.
+Calls, jumps and global data addresses are compared as resolved bytes, not masked.
+References to the file's own data (string literals) are linked at DS:F000, and the
+harness checks that the text they point to matches the game's.
+
+Rules:
+- Name a function `sub_XXXX` (its CS offset) or give it a name in `names.txt`.
+  Refer to other code as `sub_XXXX` and to data as `dat_XXXX` (its DS offset), or by a
+  `names.txt` name. Library functions use their normal names (`open`, `strcpy`, …).
+- A file's functions must be consecutive in the game, in file order.
+- Declare game globals `extern`. Locals are allocated downwards in declaration order.
+- Compiler flags go in a `/* cflags: ... */` comment. So far everything matches with no flags.
+
 `tools/dosrun.sh WORKDIR 'cmd' …` runs DOS commands with the Aztec environment set
 (the work dir is `D:`, the compiler is `C:\AZTECC86`).
 
@@ -80,7 +103,7 @@ Ghidra is taken from `~/.local/ghidra_12.1.4_PUBLIC` (override with `GHIDRA=`).
 
 - [x] Module splitter
 - [x] Library identification (all library code in every module is labelled)
-- [x] Ghidra project: 1,075 functions, all decompile; all 158 switch jump tables recovered
-- [ ] Per-function matching harness (compile C with `cc` 4.10d, compare against original)
+- [x] Ghidra project: 1,070 functions, all decompile; all 158 switch jump tables recovered
+- [x] Matching harness (`tools/cmatch.py`); first 6 functions match with default flags
 - [ ] Name game functions and globals; share names between root and overlay programs
 - [ ] Data file formats (SCENARIO.DBS, MSG.DBS, *.PIC, *.SND, saves)

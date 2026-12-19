@@ -1,0 +1,2 @@
+# Names for game symbols, used by tools/cmatch.py.
+# MODULE SEG:OFF name     (WROOT names apply to every module)
