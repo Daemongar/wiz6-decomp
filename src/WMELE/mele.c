@@ -333,11 +333,11 @@ int g, row;
 		}
 		dat_3648[row][j].a = a;
 		dat_3648[row][j].b = b;
-		dat_3648[row][j].c = rnd(dat_36de[s].f7c[b][2]) + dat_36de[s].f7c[b][1];
+		dat_3648[row][j].c = rnd(dat_36de[s].cels[b].range) + dat_36de[s].cels[b].base;
 	}
 }
 
-extern char dat_4348[][5], dat_433e[][5];
+extern unsigned char dat_4348[][5], dat_433e[][5];
 extern char dat_00ba[][5];		/* where each position advances to */
 
 /* Close up the ranks of group g. */
@@ -811,15 +811,151 @@ char *buf;
 					b = dat_36de[s].f68[a];
 				}
 				dat_3648[row][j].b = b;
-				c = rnd(dat_36de[s].f7c[b][2]) + dat_36de[s].f7c[b][1];
+				c = rnd(dat_36de[s].cels[b].range) + dat_36de[s].cels[b].base;
 			}
 			dat_3648[row][j].c = c;
 		}
-		buf[n] = dat_36de[s].f7c[b][0];
+		buf[n] = dat_36de[s].cels[b].glyph;
 		if (dat_432c[s] == 0x28 && j == 4)
 			buf[n] = 0;
 		if (buf[n] != 0)
 			n++;
 	}
 	buf[n] = 0;
+}
+
+struct sprite {			/* draw list entry, 0x18 bytes */
+	int x, y, f4, f6;
+	char str[12];
+	unsigned char key, f15, f16, f17;
+};
+extern int nsprites;			/* DS:438e */
+extern struct sprite *sprites[];	/* DS:4390 */
+
+/* Insert a sprite into the draw list, kept sorted by key. */
+sub_65bf(key, slot, x, y, c, d, e, str)
+int key, slot, x, y, c, d, e;
+char *str;
+{
+	int i, k;
+
+	i = 0;
+	while (i < nsprites && sprites[i]->key <= key)
+		i++;
+	for (k = nsprites; k > i; k--)
+		*sprites[k] = *sprites[k - 1];
+	if (i >= 12)
+		for (;;)
+			play_sound(0);
+	sprites[i]->key = key;
+	sprites[i]->f15 = slot;
+	sprites[i]->x = x;
+	sprites[i]->y = y;
+	sprites[i]->f4 = c;
+	sprites[i]->f6 = d;
+	sprites[i]->f16 = e;
+	strcpy(sprites[i]->str, str);
+	nsprites++;
+}
+
+extern int dat_433c;
+extern unsigned char dat_00b0[][5];
+
+/* Queue the monster at row, col, shifted dx pixels. */
+sub_66bf(row, col, dx)
+int row, col, dx;
+{
+	int g, s, h, x0, lim;
+	unsigned char buf[12];
+	int k, key, f, xx;
+
+	buf[0] = 0;
+	g = grid[row][col];
+	if (g < 1 || g > 3 || row > dat_433c)
+		return;
+	s = dat_43a8[g]->slot;
+	x0 = 0x48;
+	lim = 0xf8;
+	if (row == 0)
+		sub_6326(g, col, buf);
+	else {
+		buf[0] = dat_36de[s].f132;
+		buf[1] = 0;
+	}
+	if (buf[0] == 0)
+		return;
+	h = col % 2;
+	if (rnd(10) == 9) {
+		dat_4348[row][col] = rnd(dat_36de[s].f136);
+		dat_433e[row][col] = rnd(dat_36de[s].f137);
+	}
+	k = buf[0];
+	f = dat_36de[s].hdr[6 + h % 2 + k * 2];
+	if (dat_36de[s].f135 != 0)
+		dx = 0;
+	key = dat_36de[s].cels[k].key;
+	if (key == 0)
+		key = dat_00b0[row][col] - g;
+	xx = dat_36de[s].off[row][col][0] + dat_4348[row][col] + dx + f;
+	if (xx < 0)
+		xx = 0;
+	else if (xx >= lim)
+		return;
+	sub_65bf(key, s, xx, dat_36de[s].off[row][col][1] + dat_433e[row][col]
+	    + dat_36de[s].f39[k], x0, lim, h, buf);
+}
+
+/* Draw sprite n. Some monsters are drawn glyph by glyph. */
+sub_6913(n)
+int n;
+{
+	int x, y, u;
+	unsigned char str[2];
+	unsigned char first;
+	register int i, s;
+
+	if (sprites[n]->key == 0xff) {
+		sub_2858();
+		sub_2858();
+	} else if (dat_432c[sprites[n]->f15] == 0x14 || dat_432c[sprites[n]->f15] == 0x23
+	    || dat_432c[sprites[n]->f15] == 0x36 || dat_432c[sprites[n]->f15] == 0x39) {
+		s = sprites[n]->f15;
+		str[1] = 0;
+		first = sprites[n]->str[0];
+		for (i = 0; sprites[n]->str[i] != 0; i++) {
+			str[0] = sprites[n]->str[i];
+			if (dat_432c[sprites[n]->f15] == 0x36 && str[0] == 8) {
+				sprites[n]->str[i] = 9;
+				i--;
+			}
+			x = sprites[n]->x - dat_36de[s].hdr[6 + sprites[n]->f16 % 2 + first * 2]
+			    + dat_36de[s].hdr[6 + sprites[n]->f16 % 2 + str[0] * 2];
+			y = sprites[n]->y - dat_36de[s].f39[first] + dat_36de[s].f39[str[0]];
+			sub_3670(s, x, y, sprites[n]->f4, sprites[n]->f6, sprites[n]->f16, 0, str);
+		}
+	} else
+		sub_3670(sprites[n]->f15, sprites[n]->x, sprites[n]->y, sprites[n]->f4,
+		    sprites[n]->f6, sprites[n]->f16, 0, sprites[n]->str);
+}
+
+/* Put a free member of group g at row, col. */
+sub_6af9(g, row, col)
+int g, row, col;
+{
+	register int i;
+
+	if (g > dat_4360)
+		return -1;
+	if (row == 1 && dat_36de[dat_43a8[g]->slot].f132 == 0)
+		return -1;
+	for (i = 0; i < dat_43a8[g]->count; i++)
+		if (dat_43a8[g]->m[i].pos == -1) {
+			dat_50b4[row][col] = 1;
+			grid[row][col] = g;
+			dat_43a8[g]->m[i].pos = row * 10 + col;
+			if (row == 0)
+				sub_4f02(g, col);
+			return 0;
+		}
+	return -1;
 }

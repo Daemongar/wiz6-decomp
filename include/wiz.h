@@ -66,11 +66,18 @@ extern struct pc party[];		/* DS:43e8 */
 extern int nparty;			/* DS:43ce */
 
 struct picslot {
-	char hdr[4];		/* +000 */
+	unsigned char hdr[4];	/* +000 */
 	long buf;		/* +004 */
-	char f8[0x4c];
-	unsigned char f54[10], f5e[10], f68[10], f72[10];
-	unsigned char f7c[46][4];
+	unsigned char f8[0x31];
+	unsigned char f39[0x1b];	/* +039: y offset per glyph */
+	unsigned char f54[10], f5e[10], f68[10];
+	unsigned char f72[9];
+	struct cel {		/* +07b */
+		unsigned char key, glyph, base, range;
+	} cels[40];
+	unsigned char f11b;
+	char off[2][5][2];	/* +11c: x,y offset per position */
+	unsigned char f130, f131, f132, f133;
 	unsigned char n;	/* +134 */
 	unsigned char f135, f136, f137, f138, f139;
 };				/* 0x13a bytes */

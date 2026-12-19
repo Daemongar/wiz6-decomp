@@ -37,6 +37,8 @@ WROOT  DS:0848 msg_nblocks
 WROOT  DS:084a msg_blocks
 WROOT  DS:1c36 msg_cache_tag
 WROOT  DS:4362 grid                      # int[2][5] combat positions: group number
+WROOT  DS:438e nsprites
+WROOT  DS:4390 sprites                   # struct sprite *[], combat draw list
 WROOT  DS:1c3e msg_page
 WROOT  DS:203e msg_cache
 WROOT  DS:303e msg_cur_page
