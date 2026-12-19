@@ -70,7 +70,7 @@ int mon, slot;
 	int i;
 	char name[20];
 
-	stop_sound();
+	wait_sound();
 	db_io(8, &picslots[slot], mon, 0);
 	strcpy(name, "MON00.PIC");
 	name[3] = mon / 10 + '0';
@@ -95,7 +95,7 @@ int n;
 	char name[20];
 	int fd, i;
 
-	stop_sound();
+	wait_sound();
 	for (i = 0; i < n; i++) {
 		db_io(9, &sounds[i], i, 0);
 		if (sounds[i].len > 0) {
@@ -122,7 +122,7 @@ int n;
 	int fd;
 
 	cur_music = n;
-	stop_sound();
+	wait_sound();
 	db_io(9, &music, n, 0);
 	if (music.len == 0) {
 		n = music.data;

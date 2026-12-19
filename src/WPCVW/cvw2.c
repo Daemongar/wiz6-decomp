@@ -916,7 +916,7 @@ int n, slot;
 		return;
 	name[5] = n / 14 + '1';
 	n = n % 14;
-	stop_sound();
+	wait_sound();
 	if ((fd = open(make_path(name, 0), 0)) == -1)
 		die(0xe);
 	lseek(fd, (long)(n * size * 9), 0);

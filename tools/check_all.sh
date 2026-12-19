@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# Match every src/<MODULE>/*.c against the game and summarize.
+# Match every src/<MODULE>/*.c, and WROOT's assembly, against the game and summarize.
 #   tools/check_all.sh [MODULE ...]      JOBS=n files at a time (default 6)
 cd "$(dirname "$0")/.."
 mods=("$@"); [ ${#mods[@]} -eq 0 ] && mods=($(ls src))
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+asm=0; asmrc=0; [[ " ${mods[*]} " == *" WROOT "* ]] && asm=1
+[ $asm = 1 ] && { python3 -I tools/asmmatch.py > "$tmp/asm" 2>&1 & asmpid=$!; }
 files=(); for m in "${mods[@]}"; do for f in src/$m/*.c; do [ -e "$f" ] && files+=("$f"); done; done
 one() {		# $1 = result dir, $2 = source file
   local o="$1/$(echo "$2" | tr / _)" m
@@ -12,6 +14,7 @@ one() {		# $1 = result dir, $2 = source file
 }
 export -f one
 printf '%s\0' "${files[@]}" | xargs -0 -P "${JOBS:-6}" -I{} bash -c 'one "$0" "$1"' "$tmp" {}
+[ $asm = 1 ] && { wait $asmpid; asmrc=$?; }
 fail=0; npatch=0; nmatch=0; ndiff=0; bytes=0
 for f in "${files[@]}"; do
   o="$tmp/$(echo "$f" | tr / _)"; rc=$(cat "$o.rc" 2>/dev/null || echo 99)
@@ -23,5 +26,10 @@ for f in "${files[@]}"; do
   bytes=$((bytes + $(grep ': MATCH' "$o" | sed -E 's/.*\(([0-9]+) bytes\): MATCH.*/\1/' | awk '{s+=$1} END {print s+0}')))
   [ "$rc" -ne 0 ] && fail=1
 done
+if [ $asm = 1 ]; then
+  sed 's|^\([^ ]\)|src/WROOT/asm: \1|' "$tmp/asm"
+  [ $asmrc -ne 0 ] && fail=1
+  echo "== assembly: $(grep -c ': MATCH' "$tmp/asm") files match ($(sed -nE 's/.*\(([0-9]+) bytes\): MATCH.*/\1/p' "$tmp/asm" | awk '{s+=$1} END {print s+0}') bytes), $(grep -c ': DIFF' "$tmp/asm") differ$([ $asmrc -ne 0 ] && echo ' -- FAILED')"
+fi
 echo "== $nmatch functions match ($bytes bytes, $npatch of them hand-patched in the game), $ndiff differ"
 exit $fail

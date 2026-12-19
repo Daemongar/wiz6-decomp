@@ -27,7 +27,7 @@ int index, mode;
 {
 	int fd;
 
-	stop_sound();
+	wait_sound();
 	fd = open(make_path("PCFILE.DBS", 0), 2);
 	lseek(fd, index * pcfile.recsize + pcfile.base, 0);
 	if (mode == 0)
@@ -237,7 +237,7 @@ int mon, slot;
 	int i;
 	char name[20];
 
-	stop_sound();
+	wait_sound();
 	if (slot_pic[slot] != mon) {
 		db_io(8, &picslots[slot], mon, 0);
 		strcpy(name, "MON00.PIC");
@@ -380,7 +380,7 @@ int n, slot;
 		return;
 	name[5] = n / 14 + '1';
 	n = n % 14;
-	stop_sound();
+	wait_sound();
 	if ((fd = open(make_path(name, 0), 0)) == -1)
 		die(0xe);
 	lseek(fd, (long)(n * size * 9), 0);
@@ -617,7 +617,7 @@ int mode;
 	swapped = 0;
 	disk = disk_id;
 	disk = scen_hdr.layout == 5 && disk > 0 ? disk + 2 : disk;
-	stop_sound();
+	wait_sound();
 	get_message(0x4bc, msg1);
 	get_message(0x4bd, msg2);
 	get_message(0x8d2, errmsg);
@@ -1239,7 +1239,7 @@ close_base_windows()
 	close_window(right_win, 0);
 	close_window(active_window, 0);
 	close_window(bottom_win, 0);
-	stop_sound();
+	wait_sound();
 }
 
 /* Menu position of item idx in avail[] (counting only available items). */
@@ -1639,7 +1639,7 @@ options()
 				    prev == 5 ? 7 : 4);
 		}
 	} while (key != 5 || sel != -1);
-	stop_sound();
+	wait_sound();
 	if (changed == 1) {
 		get_message(0x8d2, errmsg);
 		if ((hdr_fd = open(make_path("SCENARIO.HDR", 0), 2)) == -1)

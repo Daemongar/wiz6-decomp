@@ -66,6 +66,6 @@ main()
 			exit(0);
 			break;
 		}
-		stop_sound();
+		wait_sound();
 	}
 }

@@ -51,7 +51,7 @@ int code;
 	case 2:
 		;
 	}
-	stop_sound();
+	wait_sound();
 	if (flag == 1)
 		video_done();
 }

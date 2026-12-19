@@ -119,6 +119,7 @@ Source lives in `src/<MODULE>/*.c`, written in K&R C for Aztec C86 4.10d. Check 
 
 ```sh
 tools/cmatch.py WINIT src/WINIT/load.c     # one file: MATCH, or a side-by-side diff
+tools/asmmatch.py                          # WROOT's assembler source
 tools/check_all.sh                         # every file, with a summary
 
 # one function from the middle of a file (keeps the declarations, drops the other bodies)
@@ -147,6 +148,10 @@ Rules:
   is in WMEXE `cast_spell`.
 - Compiler flags go in a `/* cflags: ... */` comment. So far everything matches with no flags.
 
+The part of WROOT that was written in assembler is in `src/WROOT/asm/`, for Aztec's `as`.
+`asmmatch.py` assembles and links it at CS:1462, compares every byte with the game and checks
+its public names against `names.txt`.
+
 `tools/dosrun.sh WORKDIR 'cmd' …` runs DOS commands with the Aztec environment set
 (the work dir is `D:`, the compiler is `C:\AZTECC86`).
 
@@ -157,7 +162,7 @@ Rules:
 - [x] Ghidra project: 1,070 functions, all decompile; all 158 switch jump tables recovered
 - [x] Matching harness (`tools/cmatch.py`)
 - [x] WROOT C code (CS:0000-1462, 38 functions) matches byte-for-byte
-- [ ] WROOT hand-written asm (CS:1462-36DC)
+- [x] WROOT hand-written assembler code (CS:1462-36DC, 8,826 bytes: sound, windows, text, keyboard, random numbers) matches
 - [x] WINIT overlay C code (CS:4572-575d, 16 functions) matches
 - [x] WBASE overlay C code (CS:4572-7e9f, 46 functions) matches
 - [x] WMELE overlay C code (CS:4572-92e8, 61 functions: combat setup, monster groups, animation, maze view) matches

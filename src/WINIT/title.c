@@ -81,12 +81,12 @@ startup()
 		mode = 1;
 		break;
 	}
-	stop_sound();
+	wait_sound();
 	a = snd_type;
 	b = a == 0 ? 0 : (port_hi << 8) + port_lo;
 	start_sound(-1, b, 0, (a << 8) + 0xff);
 	hardware = video_init(mode);
-	snd_status = stop_sound();
+	snd_status = wait_sound();
 	if ((hardware & 0x1000) && cfg_mouse == 1) {
 		mouse_show();
 		mouse_on = 1;
@@ -154,7 +154,7 @@ int show;
 	int fd;
 
 	full_win = open_window(0, 0, 0x28, 0x19, 1, -1, 2, 0);
-	stop_sound();
+	wait_sound();
 	if ((fd = open(make_path(name, 1), 0)) == -1)
 		die(0xc);
 	fill_rect(full_win, 0);
@@ -316,7 +316,7 @@ graveyard()
 	else
 		die(0xc);
 	play_sound(0xe);
-	stop_sound();
+	wait_sound();
 	close_window(full_win, 0);
 	game_state = 2;
 	flush_keys();
@@ -330,7 +330,7 @@ setup_screen()
 {
 	int u2, i, j;
 
-	stop_sound();
+	wait_sound();
 	for (j = 0; j < 10; j++) {
 		slot_pic[j] = 0xff;
 		slot_busy[j] = 0;

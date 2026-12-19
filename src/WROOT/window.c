@@ -6,8 +6,8 @@
 char *malloc();
 
 struct window *
-open_window(x, y, w, h, color, style, flags, refresh)
-int x, y, w, h, color, style, flags, refresh;
+open_window(x, y, w, h, layer, style, flags, refresh)
+int x, y, w, h, layer, style, flags, refresh;
 {
 	struct window *win;
 	int size;
@@ -21,7 +21,7 @@ int x, y, w, h, color, style, flags, refresh;
 	win->h = h;
 	win->x = x;
 	win->y = y;
-	win->color = color;
+	win->layer = layer;
 	win->flags = flags;
 	win->cx = 0;
 	win->cy = 0;

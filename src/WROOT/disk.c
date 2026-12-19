@@ -24,7 +24,7 @@ int disk, closefiles, reopen;
 	char tmp[40];
 	int fd, nread, col, found, next, want, first;
 
-	stop_sound();
+	wait_sound();
 	first = disk;
 	strcpy(drv, drive);
 	if (closefiles) {

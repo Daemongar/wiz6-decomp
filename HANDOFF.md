@@ -4,9 +4,10 @@ Where the work stands and how to pick it up. Last updated 2026-12-19.
 
 ## State
 
-- `tools/check_all.sh`: **914 functions match (321,154 bytes), 0 differ** (takes a few seconds). 53 of those bytes are hand-patched in the game (see below).
+- `tools/check_all.sh`: **914 C functions match (321,154 bytes), and so does the assembler source (8,826 bytes); 0 differ** (takes about 11 seconds). 53 of those bytes are hand-patched in the game (see below).
 - Done (byte-for-byte):
   - WROOT C code (CS:0000-1462)
+  - WROOT assembler code (CS:1462-36DC), `src/WROOT/asm/` (see below)
   - WINIT (`src/WINIT/`)
   - WBASE (`src/WBASE/base.c`)
   - WMELE (`src/WMELE/mele.c`, CS:4572-92e8, 61 functions)
@@ -19,12 +20,17 @@ Where the work stands and how to pick it up. Last updated 2026-12-19.
   - WMNPC (CS:4572-f6ca, 140 functions): meeting people in the maze. `npc1.c` (pictures, windows, menus, member items; CS:4572-6a6d), `npc2.c` (`ovmain`, scripts, spells, trade, theft, the main loop; CS:6a6d-bb01), `talk.c` (the typed conversation parser; CS:bb01-d8d1), `view.c`
   - WPCVW (CS:4572-fadb, 101 functions): looking at a party member (game_state 0x11) and gaining levels after a fight (0x16). `cvw1.c` (sheet, menus, item lists, spell casting and learning; CS:4572-8891), `cvw2.c` (choosing members, using, trading and merging items, class changes, portrait, the main menu; CS:8891-b139), `cvw3.c` (what an item does, equipping; CS:b139-dd93), `cvw4.c` (skills, levels; CS:dd93-fadb)
 - The data files are described in `FORMATS.md`. `tools/data.py` (records, maps, characters, saves) and `tools/media.py` (PNG, WAV) read them; `check` in both proves the layouts against the files. `data.py` takes its layouts from the structs in `include/`, so keep those headers parseable: plain fields, arrays and nested structs.
-- **All eleven overlays are done.** Not started: WROOT's hand-written asm (CS:1462-36DC).
+- **All of the game's own code in WROOT.EXE and the eleven overlays is done.** Not started: the graphics drivers (EGA.DRV and the others), which are separate files loaded at run time.
 - The repo is private on GitHub (Daemongar/wiz6-decomp). Commit and push after each batch. Game files are never committed.
 
 ## Suggested next step
 
-WROOT's hand-written asm (CS:1462-36DC: graphics, keyboard, mouse, sound, far memory; it needs an assembler harness instead of `cmatch.py`). `FORMATS.md` already explains the sound player, the sound and message unpackers and the `.PIC` and `MAZEDATA` routines in EGA.DRV. All functions and variables the C uses have names, apart from two that are written but never read (`dat_43c8`, `dat_5280`). The struct fields still called `fNN` are ones the C code never reads. `tools/data.py` shows what is in a field across all records.
+Either of these:
+
+- **Rebuild the game from source:** compile and link everything into a WROOT.EXE and overlays, and compare the whole files with the game's. Each file matches at its own address now, but nothing proves yet that they link together in that order. The resident data (DS:0000-06BE) has to come from the sources too.
+- **The graphics drivers** (EGA.DRV and the others): assembler again, called through the table at the start of the file (see `driver.inc` and `video.inc`). `tools/asmmatch.py` would need to learn a second module.
+
+`FORMATS.md` already explains the `.PIC` and `MAZEDATA` routines in EGA.DRV. All functions and variables the C uses have names, apart from two that are written but never read (`dat_43c8`, `dat_5280`). The struct fields still called `fNN` are ones the C code never reads. `tools/data.py` shows what is in a field across all records.
 
 What worked for WTREA, WMNPC and WPCVW: sketch the whole overlay, put all names in `names.txt` with a script, copy the shared functions by script (address map from `shared.py`), write the rest from the sketch in one go, then run `alldiff.sh`. In WMNPC 95 of the 115 functions outside the view matched on the first compile, in WPCVW 92 of 101. `tools/msg.py` shows the texts behind message numbers, which explains most of the code. Overlays that include `mazeview.c` only need `view.c` plus names.txt entries: CS names at the WMAZE address plus the code delta, and the view's BSS names (vdepth ... vk_sider) at the WMAZE address plus the BSS delta (WDOPT: +0x5b8 code, +0x3d2 BSS; WPOPS: +0x118e code, WDOPT's BSS - 0x398; WTREA: +0x1c00 from WDOPT's code, its BSS - 0x190; WMNPC: +0x583b from WDOPT's code, its BSS + 0x1692). Get the deltas by comparing the `draw_maze` disassembly. `struct maze` and `struct mevents` are now in `include/maze.h`; the party position is DS:4f9a (facing), 4f9c (map z), 4f9e (y), 4fa0 (x). Event records: `mevents.kind[]` is the event type (dispatcher `run_events`, CS:c8eb).
 
@@ -50,6 +56,18 @@ What worked for WTREA, WMNPC and WPCVW: sketch the whole overlay, put all names 
    - External names are significant to only 8 characters, so don't add clashes.
    - Then run `tools/sync_names.sh` with the Ghidra GUI closed.
 7. **Finish each module:** run `tools/check_all.sh`, update the README status, commit and push.
+
+## The assembler code (WROOT)
+
+`src/WROOT/asm/wroot.asm` includes the `.inc` files in the order of the game. `tools/asmmatch.py` assembles it with Aztec's `as`, links it at CS:1462, compares every byte and checks the public names against `names.txt` (`-v` or a file name shows differences). It takes under a second, and `check_all.sh` runs it too. `as` chooses exactly the game's encodings, so the original was written for it.
+
+- **`as` quirks:** a forward `jmp` is 3 bytes unless written `jmp short`. `jmp $+3` and `word ptr cs:label+1` on a code label don't work, so an instruction that the program changes has `name label byte` in front of it. objdump prints the operands of `xchg` the other way round.
+- **Windows:** `win_list` is sorted by `layer`, and `blk_cells` has the number of the window that owns each screen cell, with bit 7 set when it has to be drawn again.
+- **Random numbers:** Wichmann and Hill's generator, 0 to 29997. `rnd` in `util.c` takes the remainder.
+- **Sound devices:** 0 PC speaker, 1 and 4 AdLib (a volume register as converter), 2 and 3 a chip that looks like an AY-3-8910 with a converter on a port, at 220h unless set otherwise. What 2 and 3 are is a guess from the registers.
+- **Bug in the game, harmless:** the loop that measures the machine waits for a timer tick in `patch_spk+1`, but `tick_isr` counts in `levels`. It ends only because `tick_isr` doesn't save AX. Checked in dosbox-x by looking at memory.
+- **Bug in the game:** a jump is missing after a `cmp`, so `cpu_class` is only ever 0 (fast) or 2 (slow), never 1. Slow machines play sounds while the program waits, fast ones from the timer interrupt.
+- **Never called:** `wait_n` and `win_top`.
 
 ## Characters and items (WPCVW)
 

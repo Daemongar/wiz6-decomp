@@ -23,7 +23,7 @@ char read_key();
 struct window {
 	unsigned char w, h;	/* +00 size in character cells */
 	unsigned char x, y;	/* +02 position */
-	unsigned char color;	/* +04 */
+	unsigned char layer;	/* +04 higher ones cover lower ones */
 	unsigned char flags;	/* +05 2: no save-under buffer */
 	unsigned char cx, cy;	/* +06 cursor */
 	char frame[8];		/* +08 frame characters; all 0 = no frame */

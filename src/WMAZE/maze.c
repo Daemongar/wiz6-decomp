@@ -1020,7 +1020,7 @@ save_game()
 	get_message(0x8d1, msg);
 	get_message(0x8d2, errmsg);
 	win_pattern(active_window, 0);
-	stop_sound();
+	wait_sound();
 	copy_thru(dir0, data_dirs[0], ':');
 	copy_thru(dir3, data_dirs[3], ':');
 	reopen = 1;

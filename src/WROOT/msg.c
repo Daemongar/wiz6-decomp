@@ -55,7 +55,7 @@ int page;
 			return;
 		}
 	}
-	stop_sound();
+	wait_sound();
 	lseek(msg_fd, (long)page * 1024, 0);
 	read(msg_fd, msg_page, 1024);
 	msg_cur_page = page;
@@ -148,7 +148,7 @@ int index, mode;
 		index = pic_index[index];
 		break;
 	}
-	stop_sound();
+	wait_sound();
 	lseek(db_fd, (long)index * db_recsize[type] + db_base[type], 0);
 	if (db_packed[type] == 0) {
 		if (mode == 0)

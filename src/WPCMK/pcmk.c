@@ -38,7 +38,7 @@ int index, mode;
 {
 	int fd;
 
-	stop_sound();
+	wait_sound();
 	fd = open(make_path("PCFILE.DBS", 0), 2);
 	lseek(fd, index * pcfile.recsize + pcfile.base, 0);
 	if (mode == 0)
@@ -2126,7 +2126,7 @@ int n;
 		return;
 	name[5] = n / 14 + '1';
 	n = n % 14;
-	stop_sound();
+	wait_sound();
 	if ((fd = open(make_path(name, 0), 0)) == -1)
 		die(14);
 	lseek(fd, (long)(n * size * 9), 0);
@@ -2261,7 +2261,7 @@ int slot;
 	if (ans == 0) {
 		pcfile_io(&newpc, slot, 1);
 		pc_status[slot] = 1;
-		stop_sound();
+		wait_sound();
 		fd = open(make_path("PCFILE.DBS", 0), 2);
 		write(fd, &pcfile, 0x18);
 		close(fd);
@@ -2384,7 +2384,7 @@ int slot;
 	ans = menu(prompt_win, 0x466, flags, prompt_win->cx + 1, 1, 4, 1, 5, 1);
 	if (ans == 0) {
 		pc_status[slot] = 0;
-		stop_sound();
+		wait_sound();
 		fd = open(make_path("PCFILE.DBS", 0), 2);
 		write(fd, &pcfile, 0x18);
 		close(fd);

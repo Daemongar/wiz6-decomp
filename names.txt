@@ -70,7 +70,7 @@ WROOT  CS:3350 find_char                 # index of a character in a string, or 
 WROOT  CS:3384 find_str                  # index of a string in another, or -1
 WROOT  CS:33e9 read_sound                # fd, offset, length, number
 WROOT  CS:35fd start_sound
-WROOT  CS:3640 stop_sound
+WROOT  CS:3640 wait_sound                # for the end of the sound; returns cpu_class
 WROOT  CS:3664 unpack_pic                # fd, offset, length, slot
 WROOT  CS:3670 put_frames                # slot, x, y, left, right, flip, direct, frames
 WROOT  CS:367c load_screen               # full-screen picture; -1 shows the last one again
