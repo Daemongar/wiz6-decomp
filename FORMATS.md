@@ -117,13 +117,13 @@ entries that starts at file offset 3, four bytes each. The WROOT functions in fr
 
 | WROOT | EGA.DRV | Does |
 |---|---|---|
-| `sub_3664(fd, offset, length, slot)` | 1c25 | unpack a `.PIC` into a slot |
-| `sub_3670(slot, x, y, left, right, flip, direct, frames)` | 1c94 | draw a list of frames on top of each other, cut off at left and right; flip 1 mirrors, 2 turns upside down; direct 1 draws on the screen instead of the hidden page |
-| `sub_367c(fd)` | 05f0 | load a full-screen picture (-1: show the last one again) |
-| `sub_3688(fd)` | 0631 | load `MAZEDATA` |
-| `sub_3694(rect, byte)` | 0735 | fill a rectangle of the hidden page |
-| `sub_36a0(rect)` | 07b3 | copy a rectangle from the hidden page to the screen |
-| `sub_36ac(piece, or, mirror)` | 0a93 | draw a piece of the maze view; `mirror` is the piece whose place and width to use when drawing it mirrored, or -1 |
+| `unpack_pic(fd, offset, length, slot)` | 1c25 | unpack a `.PIC` into a slot |
+| `put_frames(slot, x, y, left, right, flip, direct, frames)` | 1c94 | draw a list of frames on top of each other, cut off at left and right; flip 1 mirrors, 2 turns upside down; direct 1 draws on the screen instead of the hidden page |
+| `load_screen(fd)` | 05f0 | load a full-screen picture (-1: show the last one again) |
+| `load_pieces(fd)` | 0631 | load `MAZEDATA` |
+| `fill_rect(rect, byte)` | 0735 | fill a rectangle of the hidden page |
+| `show_rect(rect)` | 07b3 | copy a rectangle from the hidden page to the screen |
+| `draw_piece(piece, or, mirror)` | 0a93 | draw a piece of the maze view; `mirror` is the piece whose place and width to use when drawing it mirrored, or -1 |
 
 **Colours.** At the start WROOT sets the 16 palette registers (CS:1e43, Tandy CS:1e54), so the
 numbers in the files are not the usual ones. In order they are black, white, light blue, light

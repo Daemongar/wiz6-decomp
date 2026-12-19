@@ -10,11 +10,11 @@ char *buf;
 
 	if ((fd = open(make_path(name, 0), 0)) == -1)
 		die(3);
-	sub_21bb(fd, buf);
+	load_font(fd, buf);
 	close(fd);
 }
 
-sub_45e5(name)
+load_mazedata(name)
 char *name;
 {
 	int fd;
@@ -22,17 +22,17 @@ char *name;
 	int flag;
 
 	flag = 0;
-	if (dat_3592 == 3) {
+	if (cfg_layout == 3) {
 		copy_thru(buf, data_dirs[0], 0x3a);
 		insert_disk(buf, 1, 0, 0);
 		flag = 1;
-	} else if (dat_3592 == 5) {
+	} else if (cfg_layout == 5) {
 		copy_thru(buf, data_dirs[1], 0x3a);
 		insert_disk(buf, 1, 0, 0);
 	}
 	if ((fd = open(make_path(name, 1), 0)) == -1)
 		die(4);
-	sub_3688(fd);
+	load_pieces(fd);
 	close(fd);
 	if (flag == 1)
 		insert_disk(buf, 0, 0, 0);
@@ -51,14 +51,14 @@ unsigned len;
 	close(fd);
 }
 
-sub_46e4(name)
+load_misc(name)
 char *name;
 {
 	int fd;
 
 	if ((fd = open(make_path(name, 0), 0)) == -1)
 		die(6);
-	sub_2985(fd);
+	read_tree(fd);
 	close(fd);
 }
 
@@ -70,23 +70,23 @@ int mon, slot;
 	int i;
 	char name[20];
 
-	sub_3640();
-	sub_0882(8, &dat_36de[slot], mon, 0);
+	stop_sound();
+	db_io(8, &picslots[slot], mon, 0);
 	strcpy(name, "MON00.PIC");
 	name[3] = mon / 10 + '0';
 	name[4] = mon % 10 + '0';
 	if ((pic_fd = open(make_path(name, 1), 0)) == -1)
 		die(9);
-	sub_3664(pic_fd, 0L, dat_36de[slot].buf, slot);
+	unpack_pic(pic_fd, 0L, picslots[slot].buf, slot);
 	close(pic_fd);
-	for (i = 0; i <= dat_36de[slot].n; i++) {
-		dat_432c[slot + i] = mon;
-		dat_4322[slot + i] = 1;
+	for (i = 0; i <= picslots[slot].n; i++) {
+		slot_pic[slot + i] = mon;
+		slot_busy[slot + i] = 1;
 	}
 }
 
-extern char *dat_4f84;
-extern char dat_4fcc[];
+extern char *fight_ptr;
+extern char cracked[];
 
 /* Read sound records 0..n-1 and load each SOUNDnn.SND that has data. */
 load_sounds(n)
@@ -95,17 +95,17 @@ int n;
 	char name[20];
 	int fd, i;
 
-	sub_3640();
+	stop_sound();
 	for (i = 0; i < n; i++) {
 		db_io(9, &sounds[i], i, 0);
 		if (sounds[i].len > 0) {
 			strcpy(name, "SOUND00.SND");
 			name[5] = i / 10 + '0';
 			name[6] = i % 10 + '0';
-			dat_4f84 = dat_4fcc;
+			fight_ptr = cracked;
 			if ((fd = open(make_path(name, 1), 0)) == -1)
 				die(10);
-			if (sub_33e9(fd, 0L, sounds[i].len, i))
+			if (read_sound(fd, 0L, sounds[i].len, i))
 				die(11);
 			close(fd);
 		}
@@ -122,7 +122,7 @@ int n;
 	int fd;
 
 	cur_music = n;
-	sub_3640();
+	stop_sound();
 	db_io(9, &music, n, 0);
 	if (music.len == 0) {
 		n = music.data;
@@ -134,7 +134,7 @@ int n;
 	name[6] = n % 10 + '0';
 	if ((fd = open(make_path(name, 1), 0)) == -1)
 		die(15);
-	if (sub_33e9(fd, 0L, music.len, 14))
+	if (read_sound(fd, 0L, music.len, 14))
 		die(16);
 	close(fd);
 }

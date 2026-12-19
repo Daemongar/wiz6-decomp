@@ -3,27 +3,27 @@
 #include "wiz.h"
 #include "combat.h"
 
-extern int dat_500a;			/* 2: effects take the message window, 4: its last line */
-extern char dat_500c[], dat_505c[], dat_50ac[];
-extern int dat_50fc;			/* 1: the spell backfires, or comes from a weapon */
-extern int dat_50fe[][5], dat_5112;
-extern int dat_5114;			/* spell sound */
-extern int dat_5116;			/* 1: paused since cleared */
-extern int dat_5118;			/* 1: the spell fizzles */
-extern int dat_3644, dat_435a;
-extern int dat_435c, dat_435e;		/* acting member and group */
-extern struct window *dat_4fb6;		/* message window */
-extern struct window *dat_4fb8, *dat_4fba, *dat_4fbc;
-extern int dat_4fc8, dat_4fce;
-extern int dat_0526[], dat_0532[], dat_43d0[], dat_43dc[];
-extern char dat_3498[];
-extern unsigned char dat_3593;		/* difficulty */
-extern long dat_43c6;			/* experience won */
-extern int dat_4352, dat_4354;
-extern int dat_4ec8, dat_4ecc, dat_4ece, dat_4ed0, dat_4ed2, dat_4ed4, dat_4ed6;
-extern int dat_4ed8, dat_4eda, dat_4edc;
-extern int dat_0004[];
-extern unsigned char dat_0092[][5];	/* columns in reach order, by party position */
+extern int say_lines;			/* 2: effects take the message window, 4: its last line */
+extern char who_buf[], what_buf[], verb_buf[];
+extern int backfired;			/* 1: the spell backfires, or comes from a weapon */
+extern int puff_step[][5], puff_sound;
+extern int bolt_sound;			/* spell sound */
+extern int has_paused;			/* 1: paused since cleared */
+extern int fizzled;			/* 1: the spell fizzles */
+extern int puff_tick, init_count;
+extern int act_member, act_group;		/* acting member and group */
+extern struct window *msg_win;		/* message window */
+extern struct window *right_win, *left_win, *view_win;
+extern int msg_delay, next_state;
+extern int status_icon[], cond_icon[], face_slot[], roster_id[];
+extern char killed[];
+extern unsigned char difficulty;		/* difficulty */
+extern long fight_exp;			/* experience won */
+extern int hit_ghosts, no_escape;
+
+
+extern int school_colors[];
+extern unsigned char reach_cols[][5];	/* columns in reach order, by party position */
 extern int cur_member;
 
 struct dice mkdice();
@@ -82,7 +82,7 @@ int x, y, cur, max, base;
 	}
 	for (n = 0; n < 3; n++) {
 		set_cursor(win, x, y + n);
-		sub_23e3(win, g[n], 1);
+		putc_font(win, g[n], 1);
 	}
 }
 
@@ -97,45 +97,45 @@ int n, hl;
 	register int k, m;
 
 	sync_member(n);
-	win = n % 2 == 0 ? dat_4fba : dat_4fb8;
+	win = n % 2 == 0 ? left_win : right_win;
 	x = 0;
 	y = n / 2 * 4;
 	set_cursor(win, x, y);
 	if (hl == 0)
-		sub_251d(win, party[n].name, 3);
+		puts_font(win, party[n].name, 3);
 	else
 		win_puts(win, party[n].name, -4);
 	for (k = strlen(party[n].name); k < 7; k++)
-		sub_23e3(win, ' ', 3);
-	pic = dat_43d0[n] * 9 + 0x48;
+		putc_font(win, ' ', 3);
+	pic = face_slot[n] * 9 + 0x48;
 	for (k = 0; k < 3; k++) {
 		set_cursor(win, x, y + k + 1);
 		for (m = 0; m < 3; m++)
-			sub_23e3(win, (unsigned char)(k * 3 + pic + m), 2);
+			putc_font(win, (unsigned char)(k * 3 + pic + m), 2);
 	}
-	status = dat_0526[party[n].status];
+	status = status_icon[party[n].status];
 	status = status == 0 && party[n].cond[2] > 0 ? 1 : status;
 	status = status < 2 && party[n].cond[3] > 0 ? 2 : status;
 	set_cursor(win, x + 3, y + 3);
-	sub_23e3(win, (unsigned char)(status + 0x25), 1);
+	putc_font(win, (unsigned char)(status + 0x25), 1);
 	status = -1;
 	for (k = 0; k < 10; k++)
-		if (party[n].cond[k] > 0 && dat_0532[k] > status)
-			status = dat_0532[k];
+		if (party[n].cond[k] > 0 && cond_icon[k] > status)
+			status = cond_icon[k];
 	if (status != -1)
-		sub_23e3(win, (unsigned char)(status + 0x25), 1);
+		putc_font(win, (unsigned char)(status + 0x25), 1);
 	else
-		sub_23e3(win, ' ', 3);
+		putc_font(win, ' ', 3);
 	set_cursor(win, x + 3, y + 2);
 	for (k = 0; k < 2; k++)
-		sub_23e3(win, (unsigned char)(party[n].klass * 2 + k + 0x3a), 1);
+		putc_font(win, (unsigned char)(party[n].klass * 2 + k + 0x3a), 1);
 	set_cursor(win, x + 3, y + 1);
 	for (k = 0; k < 2; k++) {
 		if (party[n].equip[k] != 0xff &&
 		    party[n].items[party[n].equip[k]].id > 0)
-			sub_23e3(win, (unsigned char)(party[n].items[party[n].equip[k]].glyph + 1), 4);
+			putc_font(win, (unsigned char)(party[n].items[party[n].equip[k]].glyph + 1), 4);
 		else
-			sub_23e3(win, (unsigned char)(k + 0x25), 4);
+			putc_font(win, (unsigned char)(k + 0x25), 4);
 	}
 	gauge(win, x + 5, y + 1, party[n].hp, party[n].maxhp, 0x56);
 	gauge(win, x + 6, y + 1, party[n].sp, party[n].maxsp, 0x63);
@@ -147,14 +147,14 @@ anim_step()
 {
 	int r, c;
 
-	switch (dat_4358) {
+	switch (draw_step) {
 	case -3:
-		sub_36a0(dat_4fbc);
-		if (dat_5112 == 1)
+		show_rect(view_win);
+		if (puff_sound == 1)
 			play_sound(5);
-		dat_5112 = 0;
+		puff_sound = 0;
 		anim_frame = (anim_frame + 1) % 2;
-		dat_3644 = (dat_3644 + 1) % 3;
+		puff_tick = (puff_tick + 1) % 3;
 		break;
 	case -2:
 		draw_maze();
@@ -170,33 +170,33 @@ anim_step()
 			}
 		break;
 	default:
-		draw_sprite(dat_4358);
+		draw_sprite(draw_step);
 		break;
 	}
-	if (++dat_4358 == 12)
-		dat_4358 = -3;
+	if (++draw_step == 12)
+		draw_step = -3;
 }
 
 /* Run the animation through a whole frame. */
 anim_cycle()
 {
-	dat_4358 = -2;
+	draw_step = -2;
 	do
 		anim_step();
-	while (dat_4358 != -2);
+	while (draw_step != -2);
 }
 
 /* Wait n*10 ticks; Enter or a click cuts it short. */
 pause(n)
 int n;
 {
-	dat_5116 = 1;
-	sub_280c();
+	has_paused = 1;
+	flush_keys();
 	n *= 10;
 	while (n > 0) {
-		if (sub_0c42())
+		if (any_click())
 			return;
-		if (sub_2643(1) && sub_2724(1) == '\r')
+		if (key_ready(1) && read_key(1) == '\r')
 			return;
 		anim_step();
 		n--;
@@ -206,8 +206,8 @@ int n;
 clear_msg(row)
 int row;
 {
-	clear_lines(dat_4fb6, 0, row, 0x27, row);
-	set_cursor(dat_4fb6, 1, row);
+	clear_lines(msg_win, 0, row, 0x27, row);
+	set_cursor(msg_win, 1, row);
 	pause(1);
 }
 
@@ -224,7 +224,7 @@ int n, k, mult;
 spell_base(spell, power)
 int spell, power;
 {
-	return dat_00de[spell].lvl * 3 + power * 3 - 6;
+	return spells[spell].lvl * 3 + power * 3 - 6;
 }
 
 kill_member(g, i)
@@ -233,55 +233,55 @@ int g, i;
 	int a, b;
 
 	if (g != 0) {
-		if (dat_435e == 0 && dat_435c >= 0 && dat_435c < nparty)
-			party[dat_435c].kills += 1;
-		if (dat_43b6[g]->flags & 1)
-			sub_2881(dat_3498, dat_43b6[g]->kill_bit, 1);
-		if (dat_43a8[g]->m[i].pos != -1) {
-			a = dat_43a8[g]->m[i].pos / 10;
-			b = dat_43a8[g]->m[i].pos % 10;
-			dat_3644 = 0;
-			dat_50fe[a][b] = 0;
+		if (act_group == 0 && act_member >= 0 && act_member < nparty)
+			party[act_member].kills += 1;
+		if (mon_recs[g]->flags & 1)
+			set_bit(killed, mon_recs[g]->kill_bit, 1);
+		if (groups[g]->m[i].pos != -1) {
+			a = groups[g]->m[i].pos / 10;
+			b = groups[g]->m[i].pos % 10;
+			puff_tick = 0;
+			puff_step[a][b] = 0;
 			anim_cycle();
 			grid[a][b] = 0;
-			dat_4348[a][b] = 0;
-			dat_433e[a][b] = 0;
+			mon_dx[a][b] = 0;
+			mon_dy[a][b] = 0;
 		}
 	}
-	dat_43a8[g]->m[i].pos = -1;
-	dat_43a8[g]->m[i].status = 3;
-	dat_43a8[g]->m[i].hp = 0;
-	dat_43a8[g]->m[i].sp = 0;
-	dat_43a8[g]->m[i].blink = 0;
-	dat_43a8[g]->m[i].blink_at = 0;
+	groups[g]->m[i].pos = -1;
+	groups[g]->m[i].status = 3;
+	groups[g]->m[i].hp = 0;
+	groups[g]->m[i].sp = 0;
+	groups[g]->m[i].blink = 0;
+	groups[g]->m[i].blink_at = 0;
 	for (a = 0; a < 4; a++)
-		dat_43a8[g]->m[i].init[a] = 0;
+		groups[g]->m[i].init[a] = 0;
 	if (g >= 1 && g <= 5)
-		dat_43c6 += dat_43b6[g]->exp;
+		fight_exp += mon_recs[g]->exp;
 }
 
 /* Say that member i of group g ... msg. */
 announce(g, i, msg, redraw, snd)
 int g, i, msg, redraw, snd;
 {
-	get_name(dat_500c, g, i);
-	get_message(msg, dat_50ac);
-	dat_505c[0] = 0;
-	if (dat_500a == 2) {
-		clear_lines(dat_4fb6, 0, 2, 0x27, 4);
+	get_name(who_buf, g, i);
+	get_message(msg, verb_buf);
+	what_buf[0] = 0;
+	if (say_lines == 2) {
+		clear_lines(msg_win, 0, 2, 0x27, 4);
 		clear_msg(2);
-		center(dat_500c, g == 0 ? 1 : 6, 2);
-		center(dat_50ac, 6, 3);
+		center(who_buf, g == 0 ? 1 : 6, 2);
+		center(verb_buf, 6, 3);
 	} else {
 		clear_msg(4);
-		sentence(dat_500c, dat_50ac, dat_505c, g == 0 ? 1 : 6, 6, 0);
+		sentence(who_buf, verb_buf, what_buf, g == 0 ? 1 : 6, 6, 0);
 	}
 	if (redraw == 1 && g == 0) {
 		if (snd > 0)
 			play_sound(snd);
 		draw_member(i, 1);
 	}
-	pause(dat_4fc8 / 2);
+	pause(msg_delay / 2);
 }
 
 /* What is left of amount v after group g's resistance res. */
@@ -290,7 +290,7 @@ int g, v, res, bonus;
 {
 	int n;
 
-	n = (long)v * (dat_43b6[g]->resist[res] - bonus) / 100;
+	n = (long)v * (mon_recs[g]->resist[res] - bonus) / 100;
 	if (n < 0)
 		n = 0;
 	if (n > v)
@@ -305,13 +305,13 @@ int g, i, msg, res, st, bonus, unused1, unused2, unused3, show;
 {
 	int snd;
 
-	if (dat_43a8[g]->m[i].status >= st || dat_43a8[g]->m[i].away != 0)
+	if (groups[g]->m[i].status >= st || groups[g]->m[i].away != 0)
 		return;
 	if (g == 0)
-		movmem(party[i].resist, dat_43b6[0]->resist, 14);
+		movmem(party[i].resist, mon_recs[0]->resist, 14);
 	snd = 0;
-	if (res == 0 || rnd(100) > dat_43b6[g]->resist[res] - bonus) {
-		dat_43a8[g]->m[i].status = st;
+	if (res == 0 || rnd(100) > mon_recs[g]->resist[res] - bonus) {
+		groups[g]->m[i].status = st;
 		if (st >= 3) {
 			kill_member(g, i);
 			if (g == 0)
@@ -329,21 +329,21 @@ int g, i, msg, res, c, bonus, n, sides, base, unused1, show;
 {
 	int unused2, unused3, v;
 
-	if (dat_43a8[g]->m[i].status >= 2 || dat_43a8[g]->m[i].away != 0)
+	if (groups[g]->m[i].status >= 2 || groups[g]->m[i].away != 0)
 		return;
 	if (g == 0)
-		movmem(party[i].resist, dat_43b6[0]->resist, 14);
+		movmem(party[i].resist, mon_recs[0]->resist, 14);
 	v = roll(mkdice(n, sides, base));
 	v = resist_cut(g, v, res, bonus);
-	if (v > 0 && rnd(100) > dat_43b6[g]->resist[res] - bonus) {
+	if (v > 0 && rnd(100) > mon_recs[g]->resist[res] - bonus) {
 		if (base == 255)
-			dat_43a8[g]->m[i].cond[c] = 255;
-		else if (dat_43a8[g]->m[i].cond[c] + v > 250)
-			dat_43a8[g]->m[i].cond[c] = 250;
+			groups[g]->m[i].cond[c] = 255;
+		else if (groups[g]->m[i].cond[c] + v > 250)
+			groups[g]->m[i].cond[c] = 250;
 		else
-			dat_43a8[g]->m[i].cond[c] += (unsigned char)v;
+			groups[g]->m[i].cond[c] += (unsigned char)v;
 		if (c == 5)
-			dat_43a8[g]->m[i].poison = base;
+			groups[g]->m[i].poison = base;
 		announce(g, i, msg, 1, 0);
 	} else if (show == 1)
 		announce(g, i, 0xd8f, 0, 0);
@@ -356,8 +356,8 @@ int g, i, n, sides, times, res, bonus;
 	int v, unused, k, j;
 	char unused2[24];
 
-	dat_500a = 4;
-	if (dat_43a8[g]->m[i].status >= 3 || dat_43a8[g]->m[i].away != 0)
+	say_lines = 4;
+	if (groups[g]->m[i].status >= 3 || groups[g]->m[i].away != 0)
 		return 0;
 	v = 0;
 	k = times;
@@ -370,38 +370,38 @@ int g, i, n, sides, times, res, bonus;
 		k--;
 	}
 	if (g == 0)
-		movmem(party[i].resist, dat_43b6[0]->resist, 14);
-	if (rnd(100) > dat_43b6[g]->resist[res] - bonus)
+		movmem(party[i].resist, mon_recs[0]->resist, 14);
+	if (rnd(100) > mon_recs[g]->resist[res] - bonus)
 		v = resist_cut(g, v, res, bonus);
 	else
 		v = 0;
-	clear_lines(dat_4fb6, 0, 2, 0x27, 4);
-	set_cursor(dat_4fb6, 1, 2);
+	clear_lines(msg_win, 0, 2, 0x27, 4);
+	set_cursor(msg_win, 1, 2);
 	pause(1);
-	get_name(dat_500c, g, i);
-	center(dat_500c, g == 0 ? 1 : 6, 2);
+	get_name(who_buf, g, i);
+	center(who_buf, g == 0 ? 1 : 6, 2);
 	if (v > 0) {
 		say_msg(0xce6, 4, 3);
 		pause(2);
-		itoa(v, dat_500c);
-		get_message(0xced, dat_50ac);
-		set_cursor(dat_4fb6, 0, 4);
-		dat_505c[0] = 0;
-		sentence(dat_500c, dat_50ac, dat_505c, 5, 5, 0);
-		dat_43a8[g]->m[i].hp -= v;
-		if (dat_43a8[g]->m[i].hp <= 0) {
-			pause(dat_4fc8 / 4);
+		itoa(v, who_buf);
+		get_message(0xced, verb_buf);
+		set_cursor(msg_win, 0, 4);
+		what_buf[0] = 0;
+		sentence(who_buf, verb_buf, what_buf, 5, 5, 0);
+		groups[g]->m[i].hp -= v;
+		if (groups[g]->m[i].hp <= 0) {
+			pause(msg_delay / 4);
 			inflict(g, i, 0xd9e, 0, 3, 0, 6, 6, 0xd50, 0);
 		} else {
 			if (g == 0) {
 				play_sound(2);
 				draw_member(i, 1);
 			}
-			pause(dat_4fc8 / 4);
+			pause(msg_delay / 4);
 		}
 	} else
 		say_msg(0xcee, 14, 3);
-	pause(dat_4fc8 / 4);
+	pause(msg_delay / 4);
 	return v;
 }
 
@@ -410,7 +410,7 @@ int msg;
 {
 	clear_msg(2);
 	say_msg(msg, 5, 2);
-	pause(dat_4fc8 / 2);
+	pause(msg_delay / 2);
 }
 
 /* v reduced (to no less than 1) by group g's shield k. */
@@ -419,7 +419,7 @@ int g, k, v, range;
 {
 	int s, n;
 
-	s = dat_43a8[g]->wards[k];
+	s = groups[g]->wards[k];
 	if (rnd(range) < s) {
 		n = (long)s * v / 100;
 		while (n > 0) {
@@ -474,7 +474,7 @@ int g, i, n, sides, times, res, bonus;
 		if (g == 0)
 			draw_member(i, 0);
 	} else {
-		cnt = dat_43a8[g]->count;
+		cnt = groups[g]->count;
 		num = abs(i);
 		if (num > cnt)
 			num = cnt;
@@ -493,7 +493,7 @@ int g, i, msg, res, c, bonus, mode, n, sides, base, u1, u2;
 {
 	int k, cnt, num, start, n1, sides1;
 
-	dat_500a = 2;
+	say_lines = 2;
 	if (n > 0)
 		n1 = ward_cut(g, res, n);
 	else
@@ -512,7 +512,7 @@ int g, i, msg, res, c, bonus, mode, n, sides, base, u1, u2;
 		if (g == 0)
 			draw_member(i, 0);
 	} else {
-		cnt = dat_43a8[g]->count;
+		cnt = groups[g]->count;
 		num = abs(i);
 		if (num > cnt)
 			num = cnt;
@@ -534,7 +534,7 @@ int g, i, msg, res, times, bonus, n, sides, c, mode, n2, sides2, base, u1, u2;
 {
 	int k, cnt, num, start, n1, sides1, n3, sides3;
 
-	dat_500a = 4;
+	say_lines = 4;
 	if (n > 0)
 		n1 = ward_cut(g, res, n);
 	else
@@ -563,7 +563,7 @@ int g, i, msg, res, times, bonus, n, sides, c, mode, n2, sides2, base, u1, u2;
 		if (g == 0)
 			draw_member(i, 0);
 	} else {
-		cnt = dat_43a8[g]->count;
+		cnt = groups[g]->count;
 		num = abs(i);
 		if (num > cnt)
 			num = cnt;
@@ -588,11 +588,11 @@ int g, n, sides, times, res, bonus;
 	int k;
 
 	if (g > 0 && g < 6)
-		for (k = 1; k <= dat_4360; k++)
+		for (k = 1; k <= ngroups; k++)
 			hurt(k, -10, n, sides, times, res, bonus);
 	else {
 		hurt(0, -10, n, sides, times, res, bonus);
-		if (dat_43a8[6]->count > 0)
+		if (groups[6]->count > 0)
 			hurt(6, -10, n, sides, times, res, bonus);
 	}
 }
@@ -604,13 +604,13 @@ int g, msg, res, c, bonus, mode, n, sides, base, u1, u2;
 {
 	int k, lim, b;
 
-	dat_500a = 2;
+	say_lines = 2;
 	lim = 0;
 	if (c == 3 && mode == 1) {
-		if (res == 5 && dat_43a8[g]->wards[3] / 5 > n) {
+		if (res == 5 && groups[g]->wards[3] / 5 > n) {
 			clear_msg(2);
 			say_msg(0xc8c, 5, 2);
-			pause(dat_4fc8 / 2);
+			pause(msg_delay / 2);
 			return;
 		}
 		if (res == 5)
@@ -618,9 +618,9 @@ int g, msg, res, c, bonus, mode, n, sides, base, u1, u2;
 		if (res == 11)
 			lim = 3;
 	}
-	for (k = 0; k < dat_43a8[g]->count; k++) {
+	for (k = 0; k < groups[g]->count; k++) {
 		b = bonus;
-		if (lim > 0 && dat_43a8[g]->m[k].level > n * lim)
+		if (lim > 0 && groups[g]->m[k].level > n * lim)
 			b = -100;
 		hex(g, k, msg, res, c, b, mode, n, sides, base, u1, u2);
 	}
@@ -631,13 +631,13 @@ int g, msg, res, c, bonus, mode, n, sides, base, u1, u2;
 {
 	int k;
 
-	dat_500a = 2;
+	say_lines = 2;
 	if (g > 0 && g < 6)
-		for (k = 1; k <= dat_4360; k++)
+		for (k = 1; k <= ngroups; k++)
 			hex_group(k, msg, res, c, bonus, mode, n, sides, base, u1, u2);
 	else {
 		hex_group(0, msg, res, c, bonus, mode, n, sides, base, u1, u2);
-		if (dat_43a8[6]->count > 0)
+		if (groups[6]->count > 0)
 			hex_group(6, msg, res, c, bonus, mode, n, sides, base, u1, u2);
 	}
 }
@@ -665,38 +665,38 @@ int g, i, bonus, amt, kind;
 {
 	int k, v, n, unused, j, num, start, msg;
 
-	j = dat_43a8[g]->count;
+	j = groups[g]->count;
 	num = abs(i);
 	if (num > j)
 		num = j;
 	start = rnd(j - num);
 	for (k = start; k < start + num; k++) {
-		if (dat_43a8[g]->m[k].status < 3 && dat_43a8[g]->m[k].away == 0) {
-			clear_lines(dat_4fb6, 0, 2, 0x27, 4);
-			set_cursor(dat_4fb6, 1, 2);
+		if (groups[g]->m[k].status < 3 && groups[g]->m[k].away == 0) {
+			clear_lines(msg_win, 0, 2, 0x27, 4);
+			set_cursor(msg_win, 1, 2);
 			pause(1);
-			get_name(dat_500c, g, k);
-			center(dat_500c, g == 0 ? 1 : 6, 2);
+			get_name(who_buf, g, k);
+			center(who_buf, g == 0 ? 1 : 6, 2);
 			n = resist_cut(g, amt, 3, bonus);
-			if (n > 0 && rnd(100) > dat_43b6[g]->resist[3] - bonus) {
+			if (n > 0 && rnd(100) > mon_recs[g]->resist[3] - bonus) {
 				if (kind == 1) {
-					dat_43a8[g]->m[k].dmg_mod = adjust((n - 1) / 2 + 1, dat_43a8[g]->m[k].dmg_mod, 1);
-					dat_43a8[g]->m[k].hit_mod = adjust((n - 1) / 2 + 1, dat_43a8[g]->m[k].hit_mod, 0);
-					v = dat_43a8[g]->m[k].level - n;
+					groups[g]->m[k].dmg_mod = adjust((n - 1) / 2 + 1, groups[g]->m[k].dmg_mod, 1);
+					groups[g]->m[k].hit_mod = adjust((n - 1) / 2 + 1, groups[g]->m[k].hit_mod, 0);
+					v = groups[g]->m[k].level - n;
 					if (v < 1)
 						v = 1;
-					dat_43a8[g]->m[k].level = v;
+					groups[g]->m[k].level = v;
 					msg = 0xda3;
 				} else {
-					dat_43a8[g]->m[k].speed_mod = adjust(n * 3, dat_43a8[g]->m[k].speed_mod, 1);
+					groups[g]->m[k].speed_mod = adjust(n * 3, groups[g]->m[k].speed_mod, 1);
 					for (j = 0; j < 4; j++)
-						dat_43a8[g]->m[k].init[j] = dat_43a8[g]->m[k].init[j] / 2;
-					if (dat_43a8[g]->m[k].speed_mod < 0) {
-						j = abs(dat_43a8[g]->m[k].speed_mod) / 10;
+						groups[g]->m[k].init[j] = groups[g]->m[k].init[j] / 2;
+					if (groups[g]->m[k].speed_mod < 0) {
+						j = abs(groups[g]->m[k].speed_mod) / 10;
 						if (j > 3)
 							j = 3;
 						while (j > 0) {
-							dat_43a8[g]->m[k].init[4 - j] = 0;
+							groups[g]->m[k].init[4 - j] = 0;
 							j--;
 						}
 					}
@@ -705,10 +705,10 @@ int g, i, bonus, amt, kind;
 				say_msg(msg, 5, 3);
 				if (g == 0)
 					draw_member(k, 0);
-				pause(dat_4fc8 / 2);
+				pause(msg_delay / 2);
 			} else {
 				say_msg(0xd8f, 14, 3);
-				pause(dat_4fc8 / 2);
+				pause(msg_delay / 2);
 			}
 		}
 	}
@@ -720,13 +720,13 @@ int g, i, power, bonus;
 {
 	int k, cnt, num, start;
 
-	cnt = dat_43a8[g]->count;
+	cnt = groups[g]->count;
 	num = abs(i);
 	if (num > cnt)
 		num = cnt;
 	start = rnd(cnt - num);
 	for (k = start; k < start + num; k++) {
-		if (rnd(100) > dat_43b6[g]->resist[2] - bonus) {
+		if (rnd(100) > mon_recs[g]->resist[2] - bonus) {
 			switch (rnd(10)) {
 			case 0:
 				spell_damage(g, k, 4, 7, power, 12, bonus);
@@ -759,14 +759,14 @@ int g, i, power, bonus;
 				spell_damage(g, k, 4, 7, power, 1, bonus);
 				break;
 			}
-		} else if (dat_43a8[g]->m[k].status < 3 && dat_43a8[g]->m[k].away == 0) {
-			clear_lines(dat_4fb6, 0, 2, 0x27, 4);
-			set_cursor(dat_4fb6, 1, 2);
+		} else if (groups[g]->m[k].status < 3 && groups[g]->m[k].away == 0) {
+			clear_lines(msg_win, 0, 2, 0x27, 4);
+			set_cursor(msg_win, 1, 2);
 			pause(1);
-			get_name(dat_500c, g, k);
-			center(dat_500c, g == 0 ? 1 : 6, 2);
+			get_name(who_buf, g, k);
+			center(who_buf, g == 0 ? 1 : 6, 2);
 			say_msg(0xd8f, 14, 3);
-			pause(dat_4fc8 / 2);
+			pause(msg_delay / 2);
 		}
 	}
 }
@@ -778,22 +778,22 @@ int g, i, kind, puff;
 	int row;
 	register int c;
 
-	if (dat_50fc == 1)
+	if (backfired == 1)
 		return;
 	if (g == 0 || g == 6) {
-		if (dat_43a8[dat_435e]->m[dat_435c].pos == -1)
-			row = dat_435e == 1 ? 0 : 1;
+		if (groups[act_group]->m[act_member].pos == -1)
+			row = act_group == 1 ? 0 : 1;
 		else
-			row = dat_43a8[dat_435e]->m[dat_435c].pos / 10;
+			row = groups[act_group]->m[act_member].pos / 10;
 	} else {
 		row = 1;
 		for (c = 0; c < 5; c++)
 			if (grid[0][c] == g)
 				row = 0;
 	}
-	if (dat_433c == 0)
+	if (back_row == 0)
 		row = 0;
-	show_bolt(dat_435e, dat_435c, kind, row, g, i, puff);
+	show_bolt(act_group, act_member, kind, row, g, i, puff);
 }
 
 /* Summon a group for the acting side: the monster is one of a-f by power,
@@ -805,22 +805,22 @@ int a, b, c, d, e, f, n;
 	struct group unused;
 	int mon, cnt;
 
-	pause(dat_4fc8 / 4);
-	dat_5116 = 0;
-	if (dat_435e == 0 || dat_435e == 6) {
+	pause(msg_delay / 4);
+	has_paused = 0;
+	if (act_group == 0 || act_group == 6) {
 		g = 6;
-		if (dat_43a8[g]->count > 0) {
+		if (groups[g]->count > 0) {
 			say_msg(0xc91, 6, 2);
 			return;
 		}
-	} else if (n > 0 && dat_4360 < 5) {
-		dat_4360++;
-		g = dat_4360;
+	} else if (n > 0 && ngroups < 5) {
+		ngroups++;
+		g = ngroups;
 	} else {
 		say_msg(0xc91, 6, 2);
 		return;
 	}
-	setmem(dat_43a8[g], sizeof(struct group), 0);
+	setmem(groups[g], sizeof(struct group), 0);
 	cnt = 0;
 	do {
 		cnt++;
@@ -849,36 +849,36 @@ int a, b, c, d, e, f, n;
 		mon = a;
 		break;
 	}
-	db_io(4, dat_43b6[g], mon, 0);
-	dat_43a8[g]->mon = mon;
-	dat_43b6[g]->num.n = cnt;
-	dat_43b6[g]->num.base = cnt - 1;
-	dat_43a8[g]->count = roll(dat_43b6[g]->num);
-	if (dat_43a8[g]->count < 1)
-		dat_43a8[g]->count = 1;
-	if (dat_43a8[g]->count > 9)
-		dat_43a8[g]->count = 9;
+	db_io(4, mon_recs[g], mon, 0);
+	groups[g]->mon = mon;
+	mon_recs[g]->num.n = cnt;
+	mon_recs[g]->num.base = cnt - 1;
+	groups[g]->count = roll(mon_recs[g]->num);
+	if (groups[g]->count < 1)
+		groups[g]->count = 1;
+	if (groups[g]->count > 9)
+		groups[g]->count = 9;
 	for (i = 0; i < 6; i++)
-		dat_43a8[g]->wards[i] = 0;
+		groups[g]->wards[i] = 0;
 	for (i = 0; i < 4; i++)
-		dat_43a8[g]->clouds[i] = 0;
-	dat_43a8[g]->vague = 0;
-	for (i = 0; i < dat_43a8[g]->count; i++) {
-		dat_43a8[g]->m[i].level = dat_43b6[g]->hp.n;
-		dat_43a8[g]->m[i].maxhp = roll(dat_43b6[g]->hp);
-		dat_43a8[g]->m[i].hp = dat_43a8[g]->m[i].maxhp;
-		dat_43a8[g]->m[i].maxsp = roll(dat_43b6[g]->sp);
-		dat_43a8[g]->m[i].sp = dat_43a8[g]->m[i].maxsp;
-		dat_43a8[g]->m[i].pos = -1;
-		dat_43a8[g]->m[i].action = 10;
-		dat_43a8[g]->m[i].nact = 0;
-		dat_43a8[g]->m[i].init[0] = 0;
+		groups[g]->clouds[i] = 0;
+	groups[g]->vague = 0;
+	for (i = 0; i < groups[g]->count; i++) {
+		groups[g]->m[i].level = mon_recs[g]->hp.n;
+		groups[g]->m[i].maxhp = roll(mon_recs[g]->hp);
+		groups[g]->m[i].hp = groups[g]->m[i].maxhp;
+		groups[g]->m[i].maxsp = roll(mon_recs[g]->sp);
+		groups[g]->m[i].sp = groups[g]->m[i].maxsp;
+		groups[g]->m[i].pos = -1;
+		groups[g]->m[i].action = 10;
+		groups[g]->m[i].nact = 0;
+		groups[g]->m[i].init[0] = 0;
 	}
-	itoa(dat_43a8[g]->count, dat_500c);
-	strcpy(dat_50ac, dat_43b6[g]->name[0][dat_43a8[g]->count == 1 ? 0 : 1]);
-	get_message(dat_43a8[g]->count == 1 ? 0xc8f : 0xc90, dat_505c);
-	set_cursor(dat_4fb6, 20 - (strlen(dat_500c) + strlen(dat_50ac) + strlen(dat_505c) + 3) / 2, 2);
-	sentence(dat_500c, dat_50ac, dat_505c, 1, 6, 6);
+	itoa(groups[g]->count, who_buf);
+	strcpy(verb_buf, mon_recs[g]->name[0][groups[g]->count == 1 ? 0 : 1]);
+	get_message(groups[g]->count == 1 ? 0xc8f : 0xc90, what_buf);
+	set_cursor(msg_win, 20 - (strlen(who_buf) + strlen(verb_buf) + strlen(what_buf) + 3) / 2, 2);
+	sentence(who_buf, verb_buf, what_buf, 1, 6, 6);
 }
 
 /* Effect of a spell that m casts at its target. */
@@ -890,10 +890,10 @@ int spell, power;
 
 	g = m->tgroup;
 	i = m->tmember;
-	dat_5116 = 0;
+	has_paused = 0;
 	/* patched: 0x941b-0x9452 by hand, it seems: the game leaves the level
 	   difference out if g is 0xff (no target). This is the likely original. */
-	bonus = spell_base(spell, power) + (m->level - dat_43a8[g]->m[i].level);
+	bonus = spell_base(spell, power) + (m->level - groups[g]->m[i].level);
 	switch (spell) {
 	case 0:
 		start_fx(g, i, 2, 1);
@@ -908,7 +908,7 @@ int spell, power;
 		hurt(g, 0 - (power + 3), 2, 5, power, 1, bonus);
 		break;
 	case 3:
-		dat_43a8[dat_435e]->wards[0] = adjust(power * 15, dat_43a8[dat_435e]->wards[0], 0);
+		groups[act_group]->wards[0] = adjust(power * 15, groups[act_group]->wards[0], 0);
 		break;
 	case 4:
 		start_fx(g, 0, 0, 1);
@@ -925,15 +925,15 @@ int spell, power;
 	case 7:
 		start_fx(g, 0, 0, 1);
 		hurt(g, -10, 2, 4, power, 1, bonus);
-		a = dat_43a8[g]->clouds[0];
+		a = groups[g]->clouds[0];
 		if (a < power)
 			a = power;
-		dat_43a8[g]->clouds[0] = a + 1;
-		dat_43a8[g]->cloud_init[0] = dat_435a + 1;
+		groups[g]->clouds[0] = a + 1;
+		groups[g]->cloud_init[0] = init_count + 1;
 		break;
 	case 8:
-		start_fx(dat_435e == 0 ? 1 : 0, 0, 0, 1);
-		hurt_all(dat_435e == 0 || dat_435e == 6 ? 1 : 0, 5, 5, power, 1, bonus);
+		start_fx(act_group == 0 ? 1 : 0, 0, 0, 1);
+		hurt_all(act_group == 0 || act_group == 6 ? 1 : 0, 5, 5, power, 1, bonus);
 		break;
 	case 9:
 		start_fx(g, i, 1, 1);
@@ -952,12 +952,12 @@ int spell, power;
 		weaken(g, 0 - (power + 3), bonus, power, 0);
 		break;
 	case 14:
-		for (a = 0; a < dat_43a8[dat_435e]->count; a++)
-			if (dat_43a8[dat_435e]->m[a].status < 3)
-				dat_43a8[dat_435e]->m[a].speed_mod = adjust(power * 2, dat_43a8[dat_435e]->m[a].speed_mod, 0);
+		for (a = 0; a < groups[act_group]->count; a++)
+			if (groups[act_group]->m[a].status < 3)
+				groups[act_group]->m[a].speed_mod = adjust(power * 2, groups[act_group]->m[a].speed_mod, 0);
 		break;
 	case 16:
-		dat_43a8[dat_435e]->wards[1] = adjust(power * 15, dat_43a8[dat_435e]->wards[1], 0);
+		groups[act_group]->wards[1] = adjust(power * 15, groups[act_group]->wards[1], 0);
 		break;
 	case 17:
 		start_fx(g, 0, 1, 1);
@@ -976,14 +976,14 @@ int spell, power;
 		hurt_hex(g, i, 0xd95, 6, power, bonus, 1, 5, 5, 0, power * 10, 2, power, 0, 0);
 		break;
 	case 21:
-		dat_43a8[dat_435e]->wards[2] = adjust(power * 15, dat_43a8[dat_435e]->wards[2], 0);
+		groups[act_group]->wards[2] = adjust(power * 15, groups[act_group]->wards[2], 0);
 		break;
 	case 22:
 		start_fx(g, 0, 3, 1);
 		hurt_hex(g, -3, 0xd98, 5, power, bonus, 1, 6, 8, 0, power, 4, power, 0, 0);
 		break;
 	case 23:
-		dat_43a8[dat_435e]->wards[3] = adjust(power * 15, dat_43a8[dat_435e]->wards[3], 0);
+		groups[act_group]->wards[3] = adjust(power * 15, groups[act_group]->wards[3], 0);
 		break;
 	case 24:
 		start_fx(g, 0, 16, 0);
@@ -992,11 +992,11 @@ int spell, power;
 	case 25:
 		start_fx(g, 0, 3, 0);
 		hurt_hex(g, -10, 0xd95, 6, power, bonus, 1, 4, 5, 0, power * 10, 2, power, 0, 0);
-		a = dat_43a8[g]->clouds[1];
+		a = groups[g]->clouds[1];
 		if (a < power)
 			a = power;
-		dat_43a8[g]->clouds[1] = a + 1;
-		dat_43a8[g]->cloud_init[1] = dat_435a + 1;
+		groups[g]->clouds[1] = a + 1;
+		groups[g]->cloud_init[1] = init_count + 1;
 		break;
 	case 27:
 		start_fx(g, 0, 4, 0);
@@ -1005,18 +1005,18 @@ int spell, power;
 	case 28:
 		clear_msg(3);
 		say_msg(0xc98, 3, 3);
-		pause(dat_4fc8 / 2);
+		pause(msg_delay / 2);
 		for (a = 0; a < 4; a++) {
-			b = dat_43a8[dat_435e]->clouds[a] - power;
+			b = groups[act_group]->clouds[a] - power;
 			if (b < 0)
 				b = 0;
-			dat_43a8[dat_435e]->clouds[a] = b;
+			groups[act_group]->clouds[a] = b;
 		}
-		if (dat_43a8[dat_435e]->wards[3] > 0) {
-			b = dat_43a8[dat_435e]->wards[3] - power * 10;
+		if (groups[act_group]->wards[3] > 0) {
+			b = groups[act_group]->wards[3] - power * 10;
 			if (b < 0)
 				b = 0;
-			dat_43a8[dat_435e]->wards[3] = b;
+			groups[act_group]->wards[3] = b;
 			clear_msg(3);
 			say_msg(b == 0 ? 0xc99 : 0xc9a, 3, 3);
 		}
@@ -1031,11 +1031,11 @@ int spell, power;
 	case 31:
 		start_fx(g, 0, 3, 0);
 		hurt_hex(g, -10, 0xd98, 5, power, bonus, 2, 3, 8, 0, power, 4, power, 0, 0);
-		a = dat_43a8[g]->clouds[2];
+		a = groups[g]->clouds[2];
 		if (a < power)
 			a = power;
-		dat_43a8[g]->clouds[2] = a + 1;
-		dat_43a8[g]->cloud_init[2] = dat_435a + 1;
+		groups[g]->clouds[2] = a + 1;
+		groups[g]->cloud_init[2] = init_count + 1;
 		break;
 	case 32:
 		start_fx(g, 0, 3, 1);
@@ -1043,11 +1043,11 @@ int spell, power;
 		break;
 	case 33:
 		start_fx(g, 0, 4, 0);
-		hex_all(dat_435e == 0 || dat_435e == 6 ? 1 : 0, 0xda2, 5, 3, bonus, 1, power, power, power, 14, 6);
+		hex_all(act_group == 0 || act_group == 6 ? 1 : 0, 0xda2, 5, 3, bonus, 1, power, power, power, 14, 6);
 		break;
 	case 34:
-		start_fx(dat_435e == 0 ? 1 : 0, 0, 4, 0);
-		hurt_all(dat_435e == 0 || dat_435e == 6 ? 1 : 0, 4, 4, power, 5, bonus);
+		start_fx(act_group == 0 ? 1 : 0, 0, 4, 0);
+		hurt_all(act_group == 0 || act_group == 6 ? 1 : 0, 4, 4, power, 5, bonus);
 		break;
 	case 35:
 		start_fx(g, i, 3, 1);
@@ -1058,7 +1058,7 @@ int spell, power;
 		hex(g, -3, 0xd9f, 8, 9, bonus, 0, power, 2, power, 0, 0);
 		break;
 	case 37:
-		dat_43a8[g]->m[i].ac_mod = adjust(power, dat_43a8[g]->m[i].ac_mod, 1);
+		groups[g]->m[i].ac_mod = adjust(power, groups[g]->m[i].ac_mod, 1);
 		break;
 	case 40:
 		start_fx(g, 0, 15, 0);
@@ -1071,20 +1071,20 @@ int spell, power;
 	case 43:
 		start_fx(g, 0, 3, 1);
 		hurt(g, -10, 1, 6, power, 8, bonus);
-		a = dat_43a8[g]->clouds[3];
+		a = groups[g]->clouds[3];
 		if (a < power)
 			a = power;
-		dat_43a8[g]->clouds[3] = a + 1;
-		dat_43a8[g]->cloud_init[3] = dat_435a + 1;
+		groups[g]->clouds[3] = a + 1;
+		groups[g]->cloud_init[3] = init_count + 1;
 		break;
 	case 44:
 		start_fx(g, i, 4, 1);
 		b = resist_cut(g, power, 0, bonus);
-		for (a = 0; a < dat_43a8[g]->count; a++)
-			dat_43a8[g]->m[a].ac_mod = adjust(b, dat_43a8[g]->m[a].ac_mod, 0);
+		for (a = 0; a < groups[g]->count; a++)
+			groups[g]->m[a].ac_mod = adjust(b, groups[g]->m[a].ac_mod, 0);
 		break;
 	case 45:
-		if (dat_435e == 0 || dat_435e == 6)
+		if (act_group == 0 || act_group == 6)
 			summon(0xd4, 0xd5, 0xd6, 0xd7, 0xd8, 0xd9, power);
 		else
 			switch (game_state_arg) {
@@ -1112,9 +1112,9 @@ int spell, power;
 		break;
 	case 49:
 		b = (power - 1) / 2 + 1;
-		for (a = 0; a < dat_43a8[dat_435e]->count; a++) {
-			dat_43a8[dat_435e]->m[a].ac_mod = adjust(b, dat_43a8[dat_435e]->m[a].ac_mod, 1);
-			dat_43a8[dat_435e]->m[a].hit_mod = adjust(b, dat_43a8[dat_435e]->m[a].hit_mod, 1);
+		for (a = 0; a < groups[act_group]->count; a++) {
+			groups[act_group]->m[a].ac_mod = adjust(b, groups[act_group]->m[a].ac_mod, 1);
+			groups[act_group]->m[a].hit_mod = adjust(b, groups[act_group]->m[a].hit_mod, 1);
 		}
 		break;
 	case 50:
@@ -1122,9 +1122,9 @@ int spell, power;
 		hex(g, i, 0xda8, 9, 3, bonus, 0, power * 2, 1, power, 0, 0);
 		break;
 	case 54:
-		for (a = 1; a <= dat_4360; a++)
+		for (a = 1; a <= ngroups; a++)
 			if (rnd(100) < power * 10 + 80 - game_state_arg * 5)
-				dat_43a8[a]->vague = 0;
+				groups[a]->vague = 0;
 		break;
 	case 55:
 		start_fx(g, i, 16, 0);
@@ -1135,7 +1135,7 @@ int spell, power;
 		hurt_hex(g, 0 - (power + 3), 0xd97, 10, power, bonus, 1, 7, 7, 0, power * 2, 2, power, 0, 0);
 		break;
 	case 59:
-		if (dat_435e == 0 || dat_435e == 6)
+		if (act_group == 0 || act_group == 6)
 			summon(0xda, 0xdb, 0xdc, 0xdd, 0xde, 0xdf, power);
 		else
 			switch (game_state_arg) {
@@ -1162,7 +1162,7 @@ int spell, power;
 		break;
 	case 63:
 		start_fx(g, 0, 16, 1);
-		hurt_all(dat_435e == 0 || dat_435e == 6 ? 1 : 0, 4, 4, power, 10, bonus);
+		hurt_all(act_group == 0 || act_group == 6 ? 1 : 0, 4, 4, power, 10, bonus);
 		break;
 	case 65:
 		start_fx(g, i, 15, 0);
@@ -1174,24 +1174,24 @@ int spell, power;
 		break;
 	case 67:
 		start_fx(g, 0, 2, 1);
-		if (dat_43b6[g]->type != 0x14)
+		if (mon_recs[g]->type != 0x14)
 			bonus = -100;
 		else
-			bonus += (m->level - dat_43a8[g]->m[i].level) * 3;
+			bonus += (m->level - groups[g]->m[i].level) * 3;
 		hex(g, 0 - power, 0xda5, 11, 3, bonus, 1, 0, 0, 0, 14, 6);
 		break;
 	case 69:
-		if (dat_43a8[dat_435e]->m[dat_435c].blink == 0)
-			dat_43a8[dat_435e]->m[dat_435c].blink_at = rnd(dat_435a / 2) + dat_435a / 2;
-		dat_43a8[dat_435e]->m[dat_435c].blink = dat_43a8[dat_435e]->m[dat_435c].blink + power * 3;
+		if (groups[act_group]->m[act_member].blink == 0)
+			groups[act_group]->m[act_member].blink_at = rnd(init_count / 2) + init_count / 2;
+		groups[act_group]->m[act_member].blink = groups[act_group]->m[act_member].blink + power * 3;
 		break;
 	case 71:
-		if (dat_435e == 0 || dat_435e == 6) {
+		if (act_group == 0 || act_group == 6) {
 			if (rnd(2) == 0)
 				summon(0xc8, 0xc9, 0xca, 0xcb, 0xcc, 0xcd, power);
 			else
 				summon(0xce, 0xcf, 0xd0, 0xd1, 0xd2, 0xd3, power);
-		} else if (dat_43a8[dat_435e]->mon == 0x96 || dat_43a8[dat_435e]->mon == 0x99)
+		} else if (groups[act_group]->mon == 0x96 || groups[act_group]->mon == 0x99)
 			summon(0xd3, 0xd3, 0xd3, 0xd3, 0xd3, 0xd3, 1);
 		else
 			switch (game_state_arg) {
@@ -1213,81 +1213,81 @@ int spell, power;
 			}
 		break;
 	case 72:
-		dat_43a8[g]->wards[5] = adjust(power * 2, dat_43a8[g]->wards[5], 0);
+		groups[g]->wards[5] = adjust(power * 2, groups[g]->wards[5], 0);
 		break;
 	case 75:
 		start_fx(g, 0, 2, 1);
-		if (dat_43b6[g]->type != 0x15)
+		if (mon_recs[g]->type != 0x15)
 			bonus = -100;
 		else
-			bonus += (m->level - dat_43a8[g]->m[i].level) * 3;
+			bonus += (m->level - groups[g]->m[i].level) * 3;
 		hex(g, 0 - power, 0xda9, 11, 3, bonus, 1, 0, 0, 0, 14, 6);
 		break;
 	case 76:
 		start_fx(g, 0, 4, 0);
-		hurt_all(dat_435e == 0 || dat_435e == 6 ? 1 : 0, 4, 4, power, 11, bonus);
+		hurt_all(act_group == 0 || act_group == 6 ? 1 : 0, 4, 4, power, 11, bonus);
 		break;
 	case 78:
 		start_fx(g, 0, 16, 0);
-		hex_all(dat_435e == 0 || dat_435e == 6 ? 1 : 0, 0xd9e, 11, 3, bonus, 1, power, power, power, 14, 6);
+		hex_all(act_group == 0 || act_group == 6 ? 1 : 0, 0xd9e, 11, 3, bonus, 1, power, power, power, 14, 6);
 		break;
 	case 79:
 		start_fx(g, i, 4, 0);
-		if ((dat_43b6[g]->type != 0x16 || dat_4352 == 0) && dat_43b6[g]->type != 0x14
-		    && dat_43b6[g]->type != 0x15)
+		if ((mon_recs[g]->type != 0x16 || hit_ghosts == 0) && mon_recs[g]->type != 0x14
+		    && mon_recs[g]->type != 0x15)
 			bonus = -100;
-		b = (long)dat_43a8[g]->m[i].hp * 8 / dat_43a8[g]->m[i].maxhp;
+		b = (long)groups[g]->m[i].hp * 8 / groups[g]->m[i].maxhp;
 		if (b < 2)
 			b = 2;
 		hurt(g, i, 1, b, power, 0, bonus);
 		break;
 	case 10:
 		a = roll(mkdice(power * 2, 8, power));
-		dat_43a8[g]->m[i].sp += a;
-		if (dat_43a8[g]->m[i].sp > dat_43a8[g]->m[i].maxsp)
-			dat_43a8[g]->m[i].sp = dat_43a8[g]->m[i].maxsp;
+		groups[g]->m[i].sp += a;
+		if (groups[g]->m[i].sp > groups[g]->m[i].maxsp)
+			groups[g]->m[i].sp = groups[g]->m[i].maxsp;
 		if (g == 0)
 			draw_member(i, 0);
 		break;
 	case 15:
-		a = dat_43a8[g]->m[i].cond[3] - power * 25;
+		a = groups[g]->m[i].cond[3] - power * 25;
 		if (a < 0)
 			a = 0;
-		dat_43a8[g]->m[i].cond[3] = a;
+		groups[g]->m[i].cond[3] = a;
 		if (g == 0)
 			draw_member(i, 0);
 		break;
 	case 26:
-		a = dat_43a8[g]->m[i].poison - power;
+		a = groups[g]->m[i].poison - power;
 		if (a <= 0) {
 			a = 0;
-			dat_43a8[g]->m[i].cond[5] = 0;
+			groups[g]->m[i].cond[5] = 0;
 		}
-		dat_43a8[g]->m[i].poison = a;
-		a = dat_43a8[g]->m[i].cond[5] - power * 5;
+		groups[g]->m[i].poison = a;
+		a = groups[g]->m[i].cond[5] - power * 5;
 		if (a <= 0) {
 			a = 0;
-			dat_43a8[g]->m[i].poison = 0;
+			groups[g]->m[i].poison = 0;
 		}
-		dat_43a8[g]->m[i].cond[5] = a;
+		groups[g]->m[i].cond[5] = a;
 		if (g == 0)
 			draw_member(i, 0);
 		break;
 	case 57:
-		a = dat_43a8[g]->m[i].cond[7] - power * 25;
+		a = groups[g]->m[i].cond[7] - power * 25;
 		if (a < 0)
 			a = 0;
-		dat_43a8[g]->m[i].cond[7] = a;
+		groups[g]->m[i].cond[7] = a;
 		if (g == 0)
 			draw_member(i, 0);
 		break;
 	case 51:
 		for (b = 1; b <= 9; b++)
 			if (b == 1 || b == 2 || b == 4 || b == 8 || b == 9) {
-				a = dat_43a8[g]->m[i].cond[b] - power * 2;
+				a = groups[g]->m[i].cond[b] - power * 2;
 				if (a < 0)
 					a = 0;
-				dat_43a8[g]->m[i].cond[b] = a;
+				groups[g]->m[i].cond[b] = a;
 			}
 		if (g == 0)
 			draw_member(i, 0);
@@ -1297,67 +1297,67 @@ int spell, power;
 		a = spell_damage(g, i, power * 4, 4, power * 4, 11, bonus);
 		if (g == 0)
 			draw_member(i, 0);
-		g = dat_435e;
-		i = dat_435c;
+		g = act_group;
+		i = act_member;
 		power = a / 7;
 		/* and heal the caster */
 	case 64:
 		a = roll(mkdice(power, 7, power));
-		dat_43a8[g]->m[i].hp += a;
-		if (dat_43a8[g]->m[i].hp > dat_43a8[g]->m[i].maxhp)
-			dat_43a8[g]->m[i].hp = dat_43a8[g]->m[i].maxhp;
+		groups[g]->m[i].hp += a;
+		if (groups[g]->m[i].hp > groups[g]->m[i].maxhp)
+			groups[g]->m[i].hp = groups[g]->m[i].maxhp;
 		if (g == 0)
 			draw_member(i, 0);
 		break;
 	case 80:
 		a = roll(mkdice(power, 8, power));
-		dat_43a8[dat_435e]->m[dat_435c].sp += a;
-		if (dat_43a8[dat_435e]->m[dat_435c].sp > dat_43a8[dat_435e]->m[dat_435c].maxsp)
-			dat_43a8[dat_435e]->m[dat_435c].sp = dat_43a8[dat_435e]->m[dat_435c].maxsp;
+		groups[act_group]->m[act_member].sp += a;
+		if (groups[act_group]->m[act_member].sp > groups[act_group]->m[act_member].maxsp)
+			groups[act_group]->m[act_member].sp = groups[act_group]->m[act_member].maxsp;
 		a = roll(mkdice(power, 2, 0));
-		dat_43a8[dat_435e]->m[dat_435c].hp += a;
-		if (dat_43a8[dat_435e]->m[dat_435c].hp > dat_43a8[dat_435e]->m[dat_435c].maxhp)
-			dat_43a8[dat_435e]->m[dat_435c].hp = dat_43a8[dat_435e]->m[dat_435c].maxhp;
-		if (dat_435e == 0)
-			draw_member(dat_435c, 0);
+		groups[act_group]->m[act_member].hp += a;
+		if (groups[act_group]->m[act_member].hp > groups[act_group]->m[act_member].maxhp)
+			groups[act_group]->m[act_member].hp = groups[act_group]->m[act_member].maxhp;
+		if (act_group == 0)
+			draw_member(act_member, 0);
 		break;
 	case 81:
-		if (dat_435e == 0)
+		if (act_group == 0)
 			for (a = 0; a < 6; a++) {
 				b = roll(mkdice(power, 10, 0));
-				party[dat_435c].mana[a].cur += b;
-				if (party[dat_435c].mana[a].cur > party[dat_435c].mana[a].max)
-					party[dat_435c].mana[a].cur = party[dat_435c].mana[a].max;
+				party[act_member].mana[a].cur += b;
+				if (party[act_member].mana[a].cur > party[act_member].mana[a].max)
+					party[act_member].mana[a].cur = party[act_member].mana[a].max;
 			}
 		break;
 	case 53:
-		dat_4ed0 += power * 50;
-		dat_4ed2 = adjust(power * 5 + 70, dat_4ed2, 0);
+		effects[DETECT].time += power * 50;
+		effects[DETECT].power = adjust(power * 5 + 70, effects[DETECT].power, 0);
 		break;
 	case 68:
-		dat_4ed4 += power * 35;
-		dat_4ed6 = adjust((power - 1) / 2 + 1, dat_4ed6, 0);
+		effects[ARMORPLATE].time += power * 35;
+		effects[ARMORPLATE].power = adjust((power - 1) / 2 + 1, effects[ARMORPLATE].power, 0);
 		break;
 	case 41:
-		dat_4ecc += power * 50;
-		dat_4ece = adjust((power - 1) / 2 + 1, dat_4ece, 0);
+		effects[BLADE].time += power * 50;
+		effects[BLADE].power = adjust((power - 1) / 2 + 1, effects[BLADE].power, 0);
 		break;
 	case 30:
-		dat_4edc += power * 5;
+		effects[LEVITATE].time += power * 5;
 		break;
 	case 38:
-		dat_4ec8 += power * 100;
+		effects[DIRECTION].time += power * 100;
 		break;
 	case 70:
-		dat_43a8[dat_435e]->wards[4] = adjust(power * 10, dat_43a8[dat_435e]->wards[4], 0);
-		if (dat_435e == 0) {
-			dat_4ed8 += power * 50;
-			dat_4eda = adjust(power * 10, dat_4eda, 0);
+		groups[act_group]->wards[4] = adjust(power * 10, groups[act_group]->wards[4], 0);
+		if (act_group == 0) {
+			effects[SCREEN].time += power * 50;
+			effects[SCREEN].power = adjust(power * 10, effects[SCREEN].power, 0);
 		}
 		break;
 	}
-	if (dat_5116 == 0)
-		pause(dat_4fc8 / 2);
+	if (has_paused == 0)
+		pause(msg_delay / 2);
 }
 
 /* The acting member m casts a spell. Returns the stamina used. */
@@ -1366,80 +1366,80 @@ struct member *m;
 {
 	int unused, power, spell, g, i, voice, chance;
 
-	dat_43a8[0]->count = nparty;
+	groups[0]->count = nparty;
 	g = m->tgroup;
 	i = m->tmember;
 	power = m->arg[0] / 256;
 	spell = m->arg[0] % 256;
-	get_name(dat_500c, dat_435e, dat_435c);
-	get_message(0xcec, dat_50ac);
-	get_message(spell + 0xfa0, dat_505c);
-	sentence(dat_500c, dat_50ac, dat_505c, dat_435e == 0 ? 1 : 6, 14,
-	    dat_0004[dat_00de[spell].school]);
-	dat_50fc = 0;
-	dat_5118 = 0;
-	if (rnd(dat_43a8[dat_435e]->wards[5] + m->level + 1) < dat_43a8[dat_435e]->wards[5])
-		dat_5118 = 1;
-	if (dat_435e == 0) {
-		if (party[dat_435c].klass == 5 || party[dat_435c].klass == 4
-		    || party[dat_435c].klass == 13)
-			chance = party[dat_435c].skill[0x19] / 3 + 90 - dat_00de[spell].lvl * power;
+	get_name(who_buf, act_group, act_member);
+	get_message(0xcec, verb_buf);
+	get_message(spell + 0xfa0, what_buf);
+	sentence(who_buf, verb_buf, what_buf, act_group == 0 ? 1 : 6, 14,
+	    school_colors[spells[spell].school]);
+	backfired = 0;
+	fizzled = 0;
+	if (rnd(groups[act_group]->wards[5] + m->level + 1) < groups[act_group]->wards[5])
+		fizzled = 1;
+	if (act_group == 0) {
+		if (party[act_member].klass == 5 || party[act_member].klass == 4
+		    || party[act_member].klass == 13)
+			chance = party[act_member].skill[0x19] / 3 + 90 - spells[spell].lvl * power;
 		else {
-			chance = party[dat_435c].skill[13] / 3 + 90 - dat_00de[spell].lvl * power;
-			skill_up(dat_435c, 13, 2);
+			chance = party[act_member].skill[13] / 3 + 90 - spells[spell].lvl * power;
+			skill_up(act_member, 13, 2);
 		}
 		if (rnd(100) > chance) {
-			if (dat_3593 != 1 && rnd(36) > party[dat_435c].stats[7] + 18) {
-				dat_5118 = 0;
-				dat_50fc = 1;
+			if (difficulty != 1 && rnd(36) > party[act_member].stats[7] + 18) {
+				fizzled = 0;
+				backfired = 1;
 			} else
-				dat_5118 = 1;
+				fizzled = 1;
 		}
 	} else {
-		chance = dat_43a8[dat_435e]->m[dat_435c].level * 3 + 88 - dat_00de[spell].lvl * power;
+		chance = groups[act_group]->m[act_member].level * 3 + 88 - spells[spell].lvl * power;
 		if (rnd(100) > chance) {
-			if (dat_3593 != 2 && rnd(7) == 0) {
-				dat_5118 = 0;
-				dat_50fc = 1;
+			if (difficulty != 2 && rnd(7) == 0) {
+				fizzled = 0;
+				backfired = 1;
 			} else
-				dat_5118 = 1;
+				fizzled = 1;
 		}
 	}
 	voice = 1;
-	if (dat_435e == 0) {
-		if (party[dat_435c].klass == 5 || party[dat_435c].klass == 4
-		    || party[dat_435c].klass == 13)
+	if (act_group == 0) {
+		if (party[act_member].klass == 5 || party[act_member].klass == 4
+		    || party[act_member].klass == 13)
 			voice = 0;
-	} else if (dat_43b6[dat_435e]->type == 5 || dat_43b6[dat_435e]->type == 4
-	    || dat_43b6[dat_435e]->type == 13)
+	} else if (mon_recs[act_group]->type == 5 || mon_recs[act_group]->type == 4
+	    || mon_recs[act_group]->type == 13)
 		voice = 0;
-	if (dat_50fc == 1 && (dat_00de[spell].flags & 2) == 0) {
-		dat_50fc = 0;
-		dat_5118 = 1;
+	if (backfired == 1 && (spells[spell].flags & 2) == 0) {
+		backfired = 0;
+		fizzled = 1;
 	}
-	if (dat_5118 == 1 && (dat_00de[spell].flags & 1) == 0)
-		dat_5118 = 0;
+	if (fizzled == 1 && (spells[spell].flags & 1) == 0)
+		fizzled = 0;
 	if (voice == 1 && m->cond[0] > 0) {
 		pause(2);
 		say_msg(0xc80, 3, 2);
-		pause(dat_4fc8 / 2);
-	} else if (dat_5118 == 1) {
+		pause(msg_delay / 2);
+	} else if (fizzled == 1) {
 		pause(2);
 		say_msg(0xc81, 5, 2);
-		pause(dat_4fc8 / 2);
+		pause(msg_delay / 2);
 	} else {
-		if (dat_50fc == 1) {
+		if (backfired == 1) {
 			pause(2);
 			say_msg(0xc82, 4, 2);
-			pause(dat_4fc8 / 2);
-			m->tgroup = dat_435e;
-			m->tmember = dat_435c;
+			pause(msg_delay / 2);
+			m->tgroup = act_group;
+			m->tmember = act_member;
 		}
 		cast_spell(m, spell, power);
 	}
-	if (dat_435e == 0)
-		party[dat_435c].mana[dat_00de[spell].school].cur -= dat_00de[spell].cost * power;
-	return rnd(power) + dat_00de[spell].lvl + power;
+	if (act_group == 0)
+		party[act_member].mana[spells[spell].school].cur -= spells[spell].cost * power;
+	return rnd(power) + spells[spell].lvl + power;
 }
 
 /* The acting member m uses an item. */
@@ -1451,105 +1451,105 @@ struct member *m;
 
 	g = m->tgroup;
 	i = m->tmember;
-	get_name(dat_500c, dat_435e, dat_435c);
+	get_name(who_buf, act_group, act_member);
 	power = 0;
 	spell = 0;
 	skill = -1;
-	if (dat_435e == 0) {
+	if (act_group == 0) {
 		k = m->arg[0];
-		db_io(1, &rec, party[dat_435c].items[k].id, 0);
-		strcpy(dat_505c, rec.name);
+		db_io(1, &rec, party[act_member].items[k].id, 0);
+		strcpy(what_buf, rec.name);
 		if (rec.spell != 0) {
 			power = rec.spell / 256;
 			spell = rec.spell % 256;
 			switch (rec.kind) {
 			case 12:
-				get_message(0xcf1, dat_50ac);
+				get_message(0xcf1, verb_buf);
 				break;
 			case 13:
-				get_message(0xcf2, dat_50ac);
+				get_message(0xcf2, verb_buf);
 				skill = 0x18;
 				break;
 			case 16:
-				get_message(0xcf3, dat_50ac);
+				get_message(0xcf3, verb_buf);
 				break;
 			default:
 				if (spell >= 0x50)
-					get_message(0xcf6, dat_50ac);
+					get_message(0xcf6, verb_buf);
 				else if (power == 0) {
-					if (party[dat_435c].klass == 6) {
-						power = party[dat_435c].skill[12] / 15 + 2 - dat_00de[spell].lvl;
-						skill_up(dat_435c, 12, 1);
+					if (party[act_member].klass == 6) {
+						power = party[act_member].skill[12] / 15 + 2 - spells[spell].lvl;
+						skill_up(act_member, 12, 1);
 						if (power < 0)
 							power = 0;
 						if (power > 6)
 							power = 6;
 					}
 					if (power == 0)
-						get_message(0xce9, dat_50ac);
+						get_message(0xce9, verb_buf);
 					else
-						get_message(0xce8, dat_50ac);
+						get_message(0xce8, verb_buf);
 				} else {
-					get_message(0xcf0, dat_50ac);
+					get_message(0xcf0, verb_buf);
 					skill = 0x16;
 				}
 				break;
 			}
 			use_charge(k);
 		} else if (rec.kind == 2 || rec.kind == 4)
-			get_message(0xcf5, dat_50ac);
+			get_message(0xcf5, verb_buf);
 		else
-			get_message(0xcf4, dat_50ac);
+			get_message(0xcf4, verb_buf);
 		if (rec.use == 7) {
-			dat_4352 = 1;
+			hit_ghosts = 1;
 			skill = -1;
-			get_message(0xcf0, dat_50ac);
+			get_message(0xcf0, verb_buf);
 		}
-		sentence(dat_500c, dat_50ac, dat_505c, 1, 14, 11);
+		sentence(who_buf, verb_buf, what_buf, 1, 14, 11);
 	} else
 		;
 	if (power != 0) {
-		dat_50fc = 0;
-		dat_5118 = 0;
-		chance = rnd(dat_00de[spell].lvl * 10 + power * 5) - 10;
-		if (dat_435e == 0) {
+		backfired = 0;
+		fizzled = 0;
+		chance = rnd(spells[spell].lvl * 10 + power * 5) - 10;
+		if (act_group == 0) {
 			if (skill != -1) {
-				skill_up(dat_435c, skill, 3);
-				if (party[dat_435c].skill[skill] < chance) {
-					if (dat_3593 != 1 && rnd(36) > party[dat_435c].stats[7] + 18)
-						dat_50fc = 1;
+				skill_up(act_member, skill, 3);
+				if (party[act_member].skill[skill] < chance) {
+					if (difficulty != 1 && rnd(36) > party[act_member].stats[7] + 18)
+						backfired = 1;
 					else
-						dat_5118 = 1;
+						fizzled = 1;
 				}
 			}
-		} else if (dat_43a8[dat_435e]->m[dat_435c].level * 5 - 2 < chance) {
-			if (dat_3593 != 2 && rnd(7) == 0)
-				dat_50fc = 1;
+		} else if (groups[act_group]->m[act_member].level * 5 - 2 < chance) {
+			if (difficulty != 2 && rnd(7) == 0)
+				backfired = 1;
 			else
-				dat_5118 = 1;
+				fizzled = 1;
 		}
-		if (dat_50fc == 1 && (dat_00de[spell].flags & 2) == 0) {
-			dat_50fc = 0;
-			dat_5118 = 1;
+		if (backfired == 1 && (spells[spell].flags & 2) == 0) {
+			backfired = 0;
+			fizzled = 1;
 		}
-		if (dat_5118 == 1 && (dat_00de[spell].flags & 1) == 0)
-			dat_5118 = 0;
-		if (dat_5118 == 1) {
+		if (fizzled == 1 && (spells[spell].flags & 1) == 0)
+			fizzled = 0;
+		if (fizzled == 1) {
 			pause(2);
 			say_msg(0xc81, 5, 2);
-			pause(dat_4fc8 / 2);
+			pause(msg_delay / 2);
 		} else {
-			if (dat_50fc == 1) {
+			if (backfired == 1) {
 				pause(2);
 				say_msg(0xc82, 4, 2);
-				pause(dat_4fc8 / 2);
-				m->tgroup = dat_435e;
-				m->tmember = dat_435c;
+				pause(msg_delay / 2);
+				m->tgroup = act_group;
+				m->tmember = act_member;
 			}
 			cast_spell(m, spell, power);
 		}
 	} else
-		pause(dat_4fc8 / 2);
+		pause(msg_delay / 2);
 }
 
 /* Say that the acting member ... msg1 (and msg2, if not -1). Returns 1 if it
@@ -1559,21 +1559,21 @@ int msg1, msg2, color, silent;
 {
 	int unused;
 
-	get_name(dat_500c, dat_435e, dat_435c);
-	get_message(msg1, dat_50ac);
-	dat_505c[0] = 0;
+	get_name(who_buf, act_group, act_member);
+	get_message(msg1, verb_buf);
+	what_buf[0] = 0;
 	if (msg2 >= 0)
-		get_message(msg2, dat_505c);
-	sentence(dat_500c, dat_50ac, dat_505c, dat_435e == 0 ? 1 : 6, color, color);
+		get_message(msg2, what_buf);
+	sentence(who_buf, verb_buf, what_buf, act_group == 0 ? 1 : 6, color, color);
 	if (silent == 1) {
 		pause(2);
 		say_msg(0xc80, 3, 2);
-		pause(dat_4fc8 / 2);
+		pause(msg_delay / 2);
 		return 1;
 	}
-	if (dat_435e != 0 && dat_43b6[1]->music > 0 && dat_43b6[1]->music != 6
-	    && dat_43b6[dat_435e]->music == dat_43b6[1]->music)
-		dat_5114 = 14;
+	if (act_group != 0 && mon_recs[1]->music > 0 && mon_recs[1]->music != 6
+	    && mon_recs[act_group]->music == mon_recs[1]->music)
+		bolt_sound = 14;
 	return 0;
 }
 
@@ -1583,7 +1583,7 @@ struct member *m;
 {
 	int g, i, n, bonus, k, lim, cost;
 
-	dat_5116 = 0;
+	has_paused = 0;
 	g = m->tgroup;
 	i = m->tmember;
 	lim = 25;
@@ -1677,18 +1677,18 @@ struct member *m;
 		cost = rnd(3) + m->maxsp / 8;
 		break;
 	}
-	if (dat_5116 == 0)
-		pause(dat_4fc8 / 2);
+	if (has_paused == 0)
+		pause(msg_delay / 2);
 	return cost;
 }
 
 run_away()
 {
-	get_name(dat_500c, dat_435e, dat_435c);
-	get_message(0xcef, dat_50ac);
-	dat_505c[0] = 0;
-	sentence(dat_500c, dat_50ac, dat_505c, 1, 15, 0);
-	pause(dat_4fc8 / 2);
+	get_name(who_buf, act_group, act_member);
+	get_message(0xcef, verb_buf);
+	what_buf[0] = 0;
+	sentence(who_buf, verb_buf, what_buf, 1, 15, 0);
+	pause(msg_delay / 2);
 }
 
 /* The acting member m tries to hide. */
@@ -1697,28 +1697,28 @@ struct member *m;
 {
 	int k, n, chance;
 
-	if (dat_435e == 0) {
-		chance = party[dat_435c].level + party[dat_435c].skill[0x10] + 50;
-		for (k = 1; k <= dat_4360; k++)
-			chance -= dat_43a8[k]->count + dat_43b6[k]->hp.n + dat_43b6[k]->stats[1];
+	if (act_group == 0) {
+		chance = party[act_member].level + party[act_member].skill[0x10] + 50;
+		for (k = 1; k <= ngroups; k++)
+			chance -= groups[k]->count + mon_recs[k]->hp.n + mon_recs[k]->stats[1];
 	} else {
 		chance = m->level * 5 + 50;
 		n = nparty > 3 ? 3 : nparty;
 		for (k = 0; k < n; k++)
 			chance -= party[k].level + party[k].stats[1];
 	}
-	get_name(dat_500c, dat_435e, dat_435c);
-	get_message(0xdbb, dat_50ac);
-	dat_505c[0] = 0;
-	sentence(dat_500c, dat_50ac, dat_505c, dat_435e == 0 ? 1 : 6, 14, 0);
-	pause(dat_4fc8 / 4);
+	get_name(who_buf, act_group, act_member);
+	get_message(0xdbb, verb_buf);
+	what_buf[0] = 0;
+	sentence(who_buf, verb_buf, what_buf, act_group == 0 ? 1 : 6, 14, 0);
+	pause(msg_delay / 4);
 	if (rnd(100) < chance) {
 		m->away = 1;
-		skill_up(dat_435c, 0x10, 1);
+		skill_up(act_member, 0x10, 1);
 		say_msg(0xdc0, 6, 2);
 	} else
 		say_msg(0xdc1, 6, 2);
-	pause(dat_4fc8 / 4);
+	pause(msg_delay / 4);
 }
 
 /* The acting member m tries to get away from the fight. */
@@ -1728,22 +1728,22 @@ struct member *m;
 	int k, chance;
 
 	chance = m->level + 90;
-	for (k = 1; k <= dat_4360; k++)
-		chance = chance - dat_43b6[k]->hp.n * dat_43a8[k]->count
-		    - (dat_43b6[k]->stats[3] - dat_43b6[dat_435e]->stats[3]) * 2;
-	if (dat_4354 == 1)
+	for (k = 1; k <= ngroups; k++)
+		chance = chance - mon_recs[k]->hp.n * groups[k]->count
+		    - (mon_recs[k]->stats[3] - mon_recs[act_group]->stats[3]) * 2;
+	if (no_escape == 1)
 		chance = 0;
-	get_name(dat_500c, dat_435e, dat_435c);
-	get_message(0xdbd, dat_50ac);
-	dat_505c[0] = 0;
-	sentence(dat_500c, dat_50ac, dat_505c, dat_435e == 0 ? 1 : 6, 14, 0);
-	pause(dat_4fc8 / 4);
+	get_name(who_buf, act_group, act_member);
+	get_message(0xdbd, verb_buf);
+	what_buf[0] = 0;
+	sentence(who_buf, verb_buf, what_buf, act_group == 0 ? 1 : 6, 14, 0);
+	pause(msg_delay / 4);
 	if (rnd(100) < chance) {
 		m->away = 2;
 		say_msg(0xdc2, 6, 2);
 	} else
 		say_msg(0xdc3, 6, 2);
-	pause(dat_4fc8 / 4);
+	pause(msg_delay / 4);
 }
 
 swap_members(a, b)
@@ -1754,13 +1754,13 @@ int a, b;
 	int t;
 
 	swapmem(&party[b], &party[a], sizeof(struct pc));
-	swapmem(&dat_43a8[0]->m[b], &dat_43a8[0]->m[a], sizeof(struct member));
-	t = dat_43dc[b];
-	dat_43dc[b] = dat_43dc[a];
-	dat_43dc[a] = t;
-	t = dat_43d0[b];
-	dat_43d0[b] = dat_43d0[a];
-	dat_43d0[a] = t;
+	swapmem(&groups[0]->m[b], &groups[0]->m[a], sizeof(struct member));
+	t = roster_id[b];
+	roster_id[b] = roster_id[a];
+	roster_id[a] = t;
+	t = face_slot[b];
+	face_slot[b] = face_slot[a];
+	face_slot[a] = t;
 	draw_member(a, 0);
 	draw_member(b, 0);
 	pause(3);
@@ -1780,16 +1780,16 @@ int a, b;
 		side = 1;
 	else
 		side = -1;
-	get_name(dat_500c, dat_435e, dat_435c);
+	get_name(who_buf, act_group, act_member);
 	if (a > b) {
-		get_message(0xdb9, dat_50ac);
+		get_message(0xdb9, verb_buf);
 		step = -2;
 	} else {
-		get_message(0xdba, dat_50ac);
+		get_message(0xdba, verb_buf);
 		step = 2;
 	}
-	dat_505c[0] = 0;
-	sentence(dat_500c, dat_50ac, dat_505c, 1, 14, 0);
+	what_buf[0] = 0;
+	sentence(who_buf, verb_buf, what_buf, 1, 14, 0);
 	pause(3);
 	while (b + side != a) {
 		c = a + step;
@@ -1798,7 +1798,7 @@ int a, b;
 	}
 	if (side != 0)
 		swap_members(b + side, b);
-	pause(dat_4fc8 / 2);
+	pause(msg_delay / 2);
 }
 
 /* Party member n is out of reach: a neighbour that is not, or n. */
@@ -1809,7 +1809,7 @@ int n;
 
 	a = n > 0 ? n - 1 : n;
 	for (k = 0; k < 2; k++) {
-		if (dat_43a8[0]->m[a].status < 3 && dat_43a8[0]->m[a].away == 0)
+		if (groups[0]->m[a].status < 3 && groups[0]->m[a].away == 0)
 			return a;
 		a = n < nparty - 1 ? n + 1 : n;
 	}
@@ -1824,12 +1824,12 @@ int g, i;
 
 	for (row = 0; row < 2; row++)
 		for (c = 0; c < 5; c++)
-			if (grid[row][dat_0092[dat_435c % 6][c]] == g)
-				for (k = 0; k < dat_43a8[g]->count; k++)
-					if (row * 10 + dat_0092[dat_435c % 6][c] == dat_43a8[g]->m[k].pos)
+			if (grid[row][reach_cols[act_member % 6][c]] == g)
+				for (k = 0; k < groups[g]->count; k++)
+					if (row * 10 + reach_cols[act_member % 6][c] == groups[g]->m[k].pos)
 						return k;
-	for (k = 0; k < dat_43a8[g]->count; k++)
-		if (dat_43a8[g]->m[k].status < 3)
+	for (k = 0; k < groups[g]->count; k++)
+		if (groups[g]->m[k].status < 3)
 			return k;
 	return i;
 }
@@ -1840,14 +1840,14 @@ act()
 	struct member *m;
 	int msg, berserk, leave, h, mode, a, b;
 
-	dat_43b6[0]->flags = 0;
-	dat_5114 = 6;
-	dat_50fc = 0;
-	dat_5118 = 0;
-	m = &dat_43a8[dat_435e]->m[dat_435c];
+	mon_recs[0]->flags = 0;
+	bolt_sound = 6;
+	backfired = 0;
+	fizzled = 0;
+	m = &groups[act_group]->m[act_member];
 	if (m->status >= 2 || m->cond[3] > 0 || m->cond[2] > 0)
 		return;
-	sub_02f0(dat_4fb6, 1);
+	win_wipe(msg_win, 1);
 	msg = 0;
 	berserk = 0;
 	leave = 0;
@@ -1873,9 +1873,9 @@ act()
 		msg = 0xc83;
 		berserk = 0;
 	}
-	if ((dat_43b6[dat_435e]->flags & 4) && dat_43a8[m->tgroup]->m[m->tmember].cond[6] > 0) {
+	if ((mon_recs[act_group]->flags & 4) && groups[m->tgroup]->m[m->tmember].cond[6] > 0) {
 		msg = 0xc92;
-		if (dat_43a8[dat_435e]->mon == 0x97) {
+		if (groups[act_group]->mon == 0x97) {
 			m->away = 3;
 			m->blink = 1;
 			leave = 2;
@@ -1884,32 +1884,32 @@ act()
 	}
 	if (msg > 0) {
 		pause(2);
-		get_name(dat_500c, dat_435e, dat_435c);
-		get_message(msg, dat_50ac);
-		dat_505c[0] = 0;
-		sentence(dat_500c, dat_50ac, dat_505c, dat_435e == 0 ? 1 : 6, 14, 0);
+		get_name(who_buf, act_group, act_member);
+		get_message(msg, verb_buf);
+		what_buf[0] = 0;
+		sentence(who_buf, verb_buf, what_buf, act_group == 0 ? 1 : 6, 14, 0);
 		if (leave > 0) {
-			if (dat_43a8[dat_435e]->m[dat_435c].pos != -1) {
-				a = dat_43a8[dat_435e]->m[dat_435c].pos / 10;
-				b = dat_43a8[dat_435e]->m[dat_435c].pos % 10;
-				dat_3644 = 0;
-				dat_50fe[a][b] = 1;
+			if (groups[act_group]->m[act_member].pos != -1) {
+				a = groups[act_group]->m[act_member].pos / 10;
+				b = groups[act_group]->m[act_member].pos % 10;
+				puff_tick = 0;
+				puff_step[a][b] = 1;
 				anim_cycle();
 				grid[a][b] = 0;
-				dat_4348[a][b] = 0;
-				dat_433e[a][b] = 0;
+				mon_dx[a][b] = 0;
+				mon_dy[a][b] = 0;
 			}
-			dat_43a8[dat_435e]->m[dat_435c].pos = -1;
+			groups[act_group]->m[act_member].pos = -1;
 			if (leave == 1) {
-				dat_43a8[dat_435e]->m[dat_435c].status = 3;
-				dat_43a8[dat_435e]->m[dat_435c].hp = 0;
+				groups[act_group]->m[act_member].status = 3;
+				groups[act_group]->m[act_member].hp = 0;
 			}
 			for (a = 0; a < 4; a++)
-				dat_43a8[dat_435e]->m[dat_435c].init[a] = 0;
-			pause(dat_4fc8);
+				groups[act_group]->m[act_member].init[a] = 0;
+			pause(msg_delay);
 			return;
 		}
-		pause(dat_4fc8 / 2);
+		pause(msg_delay / 2);
 		if (berserk == 0) {
 			m->cond[2]++;
 			return;
@@ -1919,75 +1919,75 @@ act()
 		m->nact = 0;
 		m->arg[1] = -1;
 		m->arg[0] = 0xff;
-		if (dat_435e == 0) {
+		if (act_group == 0) {
 			for (msg = 7; msg >= 0; msg--)
-				if (sub_28af(&party[dat_435c].slots[0].ways, msg) == 1)
+				if (get_bit(&party[act_member].slots[0].ways, msg) == 1)
 					m->arg[0] = msg;
 		} else
 			for (msg = 7; msg >= 0; msg--)
-				if (sub_28af(&dat_43b6[dat_435e]->att[0].ways, msg) == 1)
+				if (get_bit(&mon_recs[act_group]->att[0].ways, msg) == 1)
 					m->arg[0] = msg;
 		if (m->arg[0] == 0xff)
 			m->arg[0] = 8;
 		m->hand[0] = 0;
-		m->tgroup = dat_435e;
-		m->tmember = rnd(dat_43a8[dat_435e]->count);
-		sub_02f0(dat_4fb6, 1);
+		m->tgroup = act_group;
+		m->tmember = rnd(groups[act_group]->count);
+		win_wipe(msg_win, 1);
 		pause(2);
-		get_name(dat_500c, dat_435e, dat_435c);
-		get_message(0xc8b, dat_50ac);
-		dat_505c[0] = 0;
-		sentence(dat_500c, dat_50ac, dat_505c, dat_435e == 0 ? 1 : 6, 14, 0);
+		get_name(who_buf, act_group, act_member);
+		get_message(0xc8b, verb_buf);
+		what_buf[0] = 0;
+		sentence(who_buf, verb_buf, what_buf, act_group == 0 ? 1 : 6, 14, 0);
 		play_sound(0);
-		pause(dat_4fc8 / 2);
-		sub_02f0(dat_4fb6, 1);
+		pause(msg_delay / 2);
+		win_wipe(msg_win, 1);
 	}
-	if (dat_43a8[m->tgroup]->m[m->tmember].status >= 3 || dat_43a8[m->tgroup]->m[m->tmember].away != 0) {
+	if (groups[m->tgroup]->m[m->tmember].status >= 3 || groups[m->tgroup]->m[m->tmember].away != 0) {
 		if (m->tgroup == 0)
 			m->tmember = near_member(m->tmember);
 		else
 			m->tmember = near_monster(m->tgroup, m->tmember);
 	}
-	if (berserk == 1 && m->tmember == dat_435c) {
+	if (berserk == 1 && m->tmember == act_member) {
 		m->cond[2]++;
 		return;
 	}
 	/* group 0's monster record stands for the party member involved */
-	if (dat_435e == 0) {
-		dat_43b6[0]->stats[0] = party[dat_435c].stats[0];
-		dat_43b6[0]->stats[1] = party[dat_435c].stats[1];
-		dat_43b6[0]->stats[2] = party[dat_435c].stats[4];
-		dat_43b6[0]->stats[3] = party[dat_435c].stats[5];
-		movmem(party[dat_435c].resist, dat_43b6[0]->resist, 14);
-		movmem(party[dat_435c].ac, dat_43b6[0]->ac, 8);
-		dat_43b6[0]->ac[0] = dat_43b6[0]->ac[0] + dat_43b6[0]->ac[1] + dat_43b6[0]->ac[2];
-		dat_43b6[0]->init = party[dat_435c].init;
-		dat_43b6[0]->attacks = party[dat_435c].attacks;
-		dat_43b6[0]->swings = party[dat_435c].swings;
-		dat_43b6[0]->sex = party[dat_435c].sex;
-		dat_43b6[0]->type = party[dat_435c].klass;
+	if (act_group == 0) {
+		mon_recs[0]->stats[0] = party[act_member].stats[0];
+		mon_recs[0]->stats[1] = party[act_member].stats[1];
+		mon_recs[0]->stats[2] = party[act_member].stats[4];
+		mon_recs[0]->stats[3] = party[act_member].stats[5];
+		movmem(party[act_member].resist, mon_recs[0]->resist, 14);
+		movmem(party[act_member].ac, mon_recs[0]->ac, 8);
+		mon_recs[0]->ac[0] = mon_recs[0]->ac[0] + mon_recs[0]->ac[1] + mon_recs[0]->ac[2];
+		mon_recs[0]->init = party[act_member].init;
+		mon_recs[0]->attacks = party[act_member].attacks;
+		mon_recs[0]->swings = party[act_member].swings;
+		mon_recs[0]->sex = party[act_member].sex;
+		mon_recs[0]->type = party[act_member].klass;
 	} else if (m->tgroup == 0) {
-		dat_43b6[0]->stats[0] = party[m->tmember].stats[0];
-		dat_43b6[0]->stats[1] = party[m->tmember].stats[1];
-		dat_43b6[0]->stats[2] = party[m->tmember].stats[4];
-		dat_43b6[0]->stats[3] = party[m->tmember].stats[5];
-		movmem(party[m->tmember].resist, dat_43b6[0]->resist, 14);
-		movmem(party[m->tmember].ac, dat_43b6[0]->ac, 8);
+		mon_recs[0]->stats[0] = party[m->tmember].stats[0];
+		mon_recs[0]->stats[1] = party[m->tmember].stats[1];
+		mon_recs[0]->stats[2] = party[m->tmember].stats[4];
+		mon_recs[0]->stats[3] = party[m->tmember].stats[5];
+		movmem(party[m->tmember].resist, mon_recs[0]->resist, 14);
+		movmem(party[m->tmember].ac, mon_recs[0]->ac, 8);
 		for (msg = 0; msg < 8; msg++)
 			if (msg != 1 && msg != 2)
-				dat_43b6[0]->ac[msg] = dat_43b6[0]->ac[msg] + dat_43b6[0]->ac[1]
-				    + dat_43b6[0]->ac[2];
-		dat_43b6[0]->init = party[m->tmember].init;
-		dat_43b6[0]->attacks = party[m->tmember].attacks;
-		dat_43b6[0]->swings = party[m->tmember].swings;
-		dat_43b6[0]->sex = party[m->tmember].sex;
-		dat_43b6[0]->type = party[m->tmember].klass;
+				mon_recs[0]->ac[msg] = mon_recs[0]->ac[msg] + mon_recs[0]->ac[1]
+				    + mon_recs[0]->ac[2];
+		mon_recs[0]->init = party[m->tmember].init;
+		mon_recs[0]->attacks = party[m->tmember].attacks;
+		mon_recs[0]->swings = party[m->tmember].swings;
+		mon_recs[0]->sex = party[m->tmember].sex;
+		mon_recs[0]->type = party[m->tmember].klass;
 	}
 	switch (m->action) {
 	case 0:
-		if (dat_43a8[m->tgroup]->m[m->tmember].status < 3 && dat_43a8[m->tgroup]->m[m->tmember].away == 0) {
+		if (groups[m->tgroup]->m[m->tmember].status < 3 && groups[m->tgroup]->m[m->tmember].away == 0) {
 			h = m->hand[m->nact % 2];
-			if (dat_435e == 0 && party[dat_435c].equip[h] == 0xff)
+			if (act_group == 0 && party[act_member].equip[h] == 0xff)
 				h = 0;
 			mode = m->arg[m->nact % 2];
 			pause(2);
@@ -2019,10 +2019,10 @@ act()
 		run_away();
 		spend_sp(m, rnd(4) + 3);
 		anim_cycle();
-		sub_02f0(dat_4fb6, 0);
+		win_wipe(msg_win, 0);
 		game_state = 17;
-		dat_4fce = 13;
-		cur_member = dat_435c;
+		next_state = 13;
+		cur_member = act_member;
 		return;
 	case 4:
 		pause(2);
@@ -2031,7 +2031,7 @@ act()
 		break;
 	case 5:
 		pause(2);
-		move_member(dat_435c, m->arg[0]);
+		move_member(act_member, m->arg[0]);
 		spend_sp(m, rnd(4) + 3);
 		break;
 	case 6:
@@ -2045,8 +2045,8 @@ act()
 		spend_sp(m, rnd(5) + 5);
 		break;
 	}
-	if (dat_435e == 0)
-		draw_member(dat_435c, 0);
+	if (act_group == 0)
+		draw_member(act_member, 0);
 }
 
 clear_fx()
@@ -2055,65 +2055,65 @@ clear_fx()
 
 	for (i = 0; i < 2; i++)
 		for (j = 0; j < 5; j++)
-			dat_50fe[i][j] = -1;
+			puff_step[i][j] = -1;
 }
 
-/* A lingering cloud strikes the group dat_435e. */
+/* A lingering cloud strikes the group act_group. */
 say_cloud(msg, color)
 int msg, color;
 {
 	say_msg(msg, color, 0);
-	if (dat_435e != 0 && dat_435e != 6) {
-		dat_3644 = 0;
-		dat_50fe[dat_435e < 3 ? 0 : 1][0] = 1;
+	if (act_group != 0 && act_group != 6) {
+		puff_tick = 0;
+		puff_step[act_group < 3 ? 0 : 1][0] = 1;
 		anim_cycle();
 	}
-	pause(dat_4fc8 / 4);
+	pause(msg_delay / 4);
 }
 
 /* One combat round: count the initiative down from 100; everyone whose turn
-   it is acts. f25 is when a dodging member (f24) vanishes and returns. */
+   it is acts. blink_at is when a blinking member vanishes and returns. */
 run_round()
 {
 	struct member *m;
 	int k, v;
 
 	clear_fx();
-	sub_2a63();
-	for (dat_435a = 100; dat_435a > 0; dat_435a--)
-		for (dat_435e = 0; dat_435e < 7; dat_435e++) {
-			for (dat_435c = 0; dat_435c < dat_43a8[dat_435e]->count; dat_435c++) {
-				m = &dat_43a8[dat_435e]->m[dat_435c];
-				if (m->blink > 0 && m->blink_at == dat_435a) {
+	redraw_all();
+	for (init_count = 100; init_count > 0; init_count--)
+		for (act_group = 0; act_group < 7; act_group++) {
+			for (act_member = 0; act_member < groups[act_group]->count; act_member++) {
+				m = &groups[act_group]->m[act_member];
+				if (m->blink > 0 && m->blink_at == init_count) {
 					if (m->away == 0) {
-						if (m->init[m->nact] != dat_435a) {
+						if (m->init[m->nact] != init_count) {
 							m->away = 3;
-							sub_02f0(dat_4fb6, 1);
+							win_wipe(msg_win, 1);
 							pause(2);
 							say_action(0xdbe, -1, 6);
-							pause(dat_4fc8 / 2);
+							pause(msg_delay / 2);
 						}
-						v = dat_435a - rnd(10) - 5;
+						v = init_count - rnd(10) - 5;
 						if (v < 1)
 							v = 1;
 						m->blink_at = v;
 					} else if (m->away == 3) {
 						m->away = 0;
 						m->blink_at = 0;
-						sub_02f0(dat_4fb6, 1);
+						win_wipe(msg_win, 1);
 						pause(2);
 						say_action(0xdbf, -1, 6);
-						pause(dat_4fc8 / 2);
+						pause(msg_delay / 2);
 					}
 				}
-				if (m->init[m->nact] == dat_435a) {
+				if (m->init[m->nact] == init_count) {
 					if (m->blink > 0 && m->away == 3) {
 						m->away = 0;
 						m->blink_at = 0;
-						sub_02f0(dat_4fb6, 1);
+						win_wipe(msg_win, 1);
 						pause(2);
 						say_action(0xdbf, -1, 6);
-						pause(dat_4fc8 / 2);
+						pause(msg_delay / 2);
 					}
 					act();
 					m->nact++;
@@ -2124,30 +2124,30 @@ run_round()
 				if (m->nact > 3)
 					m->nact = 3;
 			}
-			if (dat_43a8[dat_435e]->count > 0)
+			if (groups[act_group]->count > 0)
 				for (k = 0; k < 4; k++) {
-					v = dat_43a8[dat_435e]->clouds[k];
-					if (dat_43a8[dat_435e]->cloud_init[k] == dat_435a && v > 0) {
-						sub_02f0(dat_4fb6, 1);
+					v = groups[act_group]->clouds[k];
+					if (groups[act_group]->cloud_init[k] == init_count && v > 0) {
+						win_wipe(msg_win, 1);
 						pause(2);
 						switch (k) {
 						case 0:
 							say_cloud(0xc94, 4);
-							hurt(dat_435e, -10, 2, 4, v, 1, v * 5 + 25);
+							hurt(act_group, -10, 2, 4, v, 1, v * 5 + 25);
 							break;
 						case 1:
 							say_cloud(0xc95, 3);
-							hurt_hex(dat_435e, -10, 0xd95, 6, v, v * 5 + 25, 1, 4, 5, 0,
+							hurt_hex(act_group, -10, 0xd95, 6, v, v * 5 + 25, 1, 4, 5, 0,
 							    v * 10, 2, v, 0, 0);
 							break;
 						case 2:
 							say_cloud(0xc96, 6);
-							hurt_hex(dat_435e, -10, 0xd98, 5, v, v * 5 + 25, 2, 3, 8, 0,
+							hurt_hex(act_group, -10, 0xd98, 5, v, v * 5 + 25, 2, 3, 8, 0,
 							    v, 4, v, 0, 0);
 							break;
 						case 3:
 							say_cloud(0xc97, 6);
-							hurt(dat_435e, -10, 1, 6, v, 8, v * 5 + 25);
+							hurt(act_group, -10, 1, 6, v, 8, v * 5 + 25);
 							break;
 						}
 					}

@@ -4,9 +4,9 @@
 #include "wiz.h"
 #include "cvw.h"
 
-extern int dat_3596, dat_3644, anim_frame, msg_missing, dat_0002;
-extern int dat_4ec8, dat_4ecc, dat_4ece, dat_4ed0, dat_4ed2, dat_4ed4, dat_4ed6;
-extern int dat_4ed8, dat_4eda, dat_4edc, dat_4eca;
+extern int mouse_click, puff_tick, anim_frame, msg_missing, event_color;
+
+
 
 extern int label_next;			/* the label that blinks in the spell menu: */
 extern struct window *label_win;	/* which of the two is next, -1 = none */
@@ -30,7 +30,7 @@ int i, colw, rows, x0, y0;
 char *str;
 {
 	set_cursor(win, i / rows * colw + x0, i % rows + y0);
-	sub_251d(win, str, 3);
+	puts_font(win, str, 3);
 }
 
 /* Menu of messages first.. in columns of `rows` lines; avail[i] is 1 if line i is
@@ -52,25 +52,25 @@ int first, *avail, x0, y0, colw, rows, hilite, sel;
 			cy = n % rows + y0;
 			set_cursor(win, cx, cy);
 			get_message(first + i, text[n]);
-			if (dat_0846 == 0 && sel == n)
+			if (mouse_on == 0 && sel == n)
 				win_puts(win, text[n], 0 - hilite);
 			else
-				sub_251d(win, text[n], 3);
+				puts_font(win, text[n], 3);
 			map[n] = i;
-			sub_0c16(n, win->x + cx, win->y + cy,
+			set_rect(n, win->x + cx, win->y + cy,
 			    strlen(text[n]) + win->x + cx - 1, win->y + cy);
 			n++;
 		}
 		i++;
 	}
-	sub_0c16(n, 0xff, 0, 0, 0);
+	set_rect(n, 0xff, 0, 0, 0);
 	do {
-		if (dat_0846 == 0) {
+		if (mouse_on == 0) {
 			set_cursor(win, sel / rows * colw + x0, sel % rows + y0);
 			win_puts(win, text[sel], 0 - hilite);
 		}
-		i = get_choice(menu_keys, dat_3598);
-		if (dat_4fc4 == 1) {
+		i = get_choice(menu_keys, click_rects);
+		if (by_mouse == 1) {
 			sel = i;
 			i = 5;
 		} else
@@ -135,7 +135,7 @@ int x, y, cur, max, base;
 	}
 	for (n = 0; n < 3; n++) {
 		set_cursor(win, x, y + n);
-		sub_23e3(win, g[n], 1);
+		putc_font(win, g[n], 1);
 	}
 }
 
@@ -152,38 +152,38 @@ int n;
 	x = n % 2 * 9 + 2;
 	y = n / 2 * 4 + 2;
 	set_cursor(win, x, y);
-	sub_251d(win, party[n].name, 3);
+	puts_font(win, party[n].name, 3);
 	for (k = strlen(party[n].name); k < 7; k++)
-		sub_23e3(win, ' ', 3);
-	pic = dat_43d0[n] * 9 + 0x48;
+		putc_font(win, ' ', 3);
+	pic = face_slot[n] * 9 + 0x48;
 	for (k = 0; k < 3; k++) {
 		set_cursor(win, x, y + k + 1);
 		for (m = 0; m < 3; m++)
-			sub_23e3(win, (unsigned char)(k * 3 + pic + m), 2);
+			putc_font(win, (unsigned char)(k * 3 + pic + m), 2);
 	}
-	status = dat_0526[party[n].status];
+	status = status_icon[party[n].status];
 	status = status == 0 && party[n].cond[2] > 0 ? 1 : status;
 	status = status < 2 && party[n].cond[3] > 0 ? 2 : status;
 	set_cursor(win, x + 3, y + 3);
-	sub_23e3(win, (unsigned char)(status + 0x25), 1);
+	putc_font(win, (unsigned char)(status + 0x25), 1);
 	status = -1;
 	for (k = 0; k < 10; k++)
-		if (party[n].cond[k] > 0 && dat_0532[k] > status)
-			status = dat_0532[k];
+		if (party[n].cond[k] > 0 && cond_icon[k] > status)
+			status = cond_icon[k];
 	if (status != -1)
-		sub_23e3(win, (unsigned char)(status + 0x25), 1);
+		putc_font(win, (unsigned char)(status + 0x25), 1);
 	else
-		sub_23e3(win, ' ', 3);
+		putc_font(win, ' ', 3);
 	set_cursor(win, x + 3, y + 2);
 	for (k = 0; k < 2; k++)
-		sub_23e3(win, (unsigned char)(party[n].klass * 2 + k + 0x3a), 1);
+		putc_font(win, (unsigned char)(party[n].klass * 2 + k + 0x3a), 1);
 	set_cursor(win, x + 3, y + 1);
 	for (k = 0; k < 2; k++) {
 		if (party[n].equip[k] != 0xff &&
 		    party[n].items[party[n].equip[k]].id > 0)
-			sub_23e3(win, (unsigned char)(party[n].items[party[n].equip[k]].glyph + 1), 4);
+			putc_font(win, (unsigned char)(party[n].items[party[n].equip[k]].glyph + 1), 4);
 		else
-			sub_23e3(win, (unsigned char)(k + 0x25), 4);
+			putc_font(win, (unsigned char)(k + 0x25), 4);
 	}
 	gauge(win, x + 5, y + 1, party[n].hp, party[n].maxhp, 0x56);
 	gauge(win, x + 6, y + 1, party[n].sp, party[n].maxsp, 0x63);
@@ -292,7 +292,7 @@ int x, y;
 unsigned char c;
 {
 	set_cursor(win, x, y);
-	sub_23e3(win, c, 2);
+	putc_font(win, c, 2);
 }
 
 glyph4_at(win, x, y, c)
@@ -301,7 +301,7 @@ int x, y;
 unsigned char c;
 {
 	set_cursor(win, x, y);
-	sub_23e3(win, c, 4);
+	putc_font(win, c, 4);
 }
 
 /* Effects of the load party member n carries. */
@@ -366,7 +366,7 @@ int k, n;
 	int q;
 
 	q = 1;
-	if (dat_00cc[party[n].items[k].kind] == 1) {
+	if (has_charges[party[n].items[k].kind] == 1) {
 		q = party[n].items[k].charges;
 		if (q < 1)
 			q = 1;
@@ -395,9 +395,9 @@ int n;
 
 	for (i = 0; i < 6; i++) {
 		set_cursor(win, i < 3 ? 3 : 0xd, i % 3 * 2 + 0xe);
-		print_int(win, party[n].mana[i].cur, 3, dat_0004[i]);
+		print_int(win, party[n].mana[i].cur, 3, school_colors[i]);
 		win_putc(win, '/', 9);
-		print_int(win, party[n].mana[i].max, 3, dat_0004[i]);
+		print_int(win, party[n].mana[i].max, 3, school_colors[i]);
 	}
 }
 
@@ -412,11 +412,11 @@ int n;
 	struct enc e;
 	register int i, j;
 
-	pic = dat_43d0[n] * 9 + 0x48;
+	pic = face_slot[n] * 9 + 0x48;
 	for (i = 0; i < 3; i++) {
 		set_cursor(win, 1, i + 1);
 		for (j = 0; j < 3; j++)
-			sub_23e3(win, (unsigned char)(i * 3 + pic + j), 2);
+			putc_font(win, (unsigned char)(i * 3 + pic + j), 2);
 	}
 	puts_at(win, 4, 1, party[n].name, 5);
 	set_cursor(win, 0xd, 1);
@@ -428,8 +428,8 @@ int n;
 	win_putc(win, 0x1e, 5);
 	print_int(win, (int)(party[n].age / 365), 3, 0xe);
 	win->cx++;
-	if (sub_28af(party[n].endings, 0) == 1 || sub_28af(party[n].endings, 1) == 1 ||
-	    sub_28af(party[n].endings, 2) == 1)
+	if (get_bit(party[n].endings, 0) == 1 || get_bit(party[n].endings, 1) == 1 ||
+	    get_bit(party[n].endings, 2) == 1)
 		win_putc(win, '\n', 5);
 	msg_at(party[n].klass + 0x78, win, 0xd, 2, 1);
 	set_cursor(win, 4, 3);
@@ -469,19 +469,19 @@ int n;
 	msg_at(0xd6, win, 0xa, 9, 4);
 	win->cx++;
 	v = win->cx;
-	status = dat_0526[party[n].status];
+	status = status_icon[party[n].status];
 	status = status == 0 && party[n].cond[2] > 0 ? 1 : status;
 	status = status < 2 && party[n].cond[3] > 0 ? 2 : status;
 	if (status != 0)
-		sub_23e3(win, (unsigned char)(status + 0x2f), 1);
+		putc_font(win, (unsigned char)(status + 0x2f), 1);
 	if (party[n].cond[9] > 0)
-		sub_23e3(win, (unsigned char)(dat_0532[9] + 0x2f), 1);
+		putc_font(win, (unsigned char)(cond_icon[9] + 0x2f), 1);
 	if (party[n].cond[4] > 0)
-		sub_23e3(win, (unsigned char)(dat_0532[4] + 0x2f), 1);
+		putc_font(win, (unsigned char)(cond_icon[4] + 0x2f), 1);
 	if (party[n].cond[5] > 0 || party[n].cond[6] > 0 || party[n].cond[8] > 0)
-		sub_23e3(win, (unsigned char)(dat_0532[5] + 0x2f), 1);
+		putc_font(win, (unsigned char)(cond_icon[5] + 0x2f), 1);
 	if (win->cx == v)
-		sub_23e3(win, (unsigned char)(dat_0526[0] + 0x2f), 1);
+		putc_font(win, (unsigned char)(status_icon[0] + 0x2f), 1);
 	msg_at(0xd7, win, 0xa, 0xb, 0xd);
 	win->cx++;
 	print_long(win, party[n].gold, 7, 5);
@@ -635,30 +635,30 @@ int msg, n, bag;
 		cnt = party[n].nitems;
 	} else
 		cnt = party[n].nbag;
-	sub_32be(win2, 0x20, 3, 0);
-	sub_2b19(win2);
+	win_fill(win2, 0x20, 3, 0);
+	win_draw(win2);
 	get_message(msg, buf);
 	get_message(0x191, none);
 	set_cursor(win2, 2, 1);
-	sub_251d(win2, buf, 3);
+	puts_font(win2, buf, 3);
 	win2->cx++;
 	px = win2->cx;
 	py = win2->cy;
-	if (dat_0846 == 1)
-		sub_251d(win2, none, 3);
+	if (mouse_on == 1)
+		puts_font(win2, none, 3);
 	else
 		win_puts(win2, none, -5);
 	sel = -1;
 	for (i = 0; i < cnt; i++)
 		if (bag == 0)
-			sub_0c16(i, win->x + 0x16, win->y + i + 9, win->x + 0x25, win->y + i + 9);
+			set_rect(i, win->x + 0x16, win->y + i + 9, win->x + 0x25, win->y + i + 9);
 		else
-			sub_0c16(i, win->x + 2, win->y + i + 3, win->x + 0x11, win->y + i + 3);
-	sub_0c16(cnt, win2->x + px, win2->y + py,
+			set_rect(i, win->x + 2, win->y + i + 3, win->x + 0x11, win->y + i + 3);
+	set_rect(cnt, win2->x + px, win2->y + py,
 	    strlen(none) + win2->x + px - 1, win2->y + py);
-	sub_0c16(cnt + 1, 0xff, 0, 0, 0);
+	set_rect(cnt + 1, 0xff, 0, 0, 0);
 	do {
-		if (dat_0846 == 0) {
+		if (mouse_on == 0) {
 			if (sel == -1) {
 				set_cursor(win2, px, py);
 				win_puts(win2, none, -5);
@@ -670,8 +670,8 @@ int msg, n, bag;
 				win_puts(win, bag_names[sel], -5);
 			}
 		}
-		c = get_choice(menu_keys, dat_3598);
-		if (dat_4fc4 == 1) {
+		c = get_choice(menu_keys, click_rects);
+		if (by_mouse == 1) {
 			sel = c < cnt ? c : -1;
 			c = 5;
 		} else
@@ -679,7 +679,7 @@ int msg, n, bag;
 			case 2:
 				if (sel == -1) {
 					set_cursor(win2, px, py);
-					sub_251d(win2, none, 3);
+					puts_font(win2, none, 3);
 					sel = 0;
 				} else {
 					show_name(win, sel, item_color[sel], bag);
@@ -692,7 +692,7 @@ int msg, n, bag;
 			case 4:
 				if (sel == -1) {
 					set_cursor(win2, px, py);
-					sub_251d(win2, none, 3);
+					puts_font(win2, none, 3);
 					sel = 0;
 				} else {
 					show_name(win, sel, item_color[sel], bag);
@@ -722,7 +722,7 @@ int n;
 	loaded = 0;
 	bag = open_window(0x14, 4, 0x14, 0x10, 0x19, -1, 0, 0);
 	while (1) {
-		sub_32be(bag, 0, 1, 0);
+		win_fill(bag, 0, 1, 0);
 		set_cell(bag, 0, 0, 0xe);
 		set_cell(bag, 0x13, 0, 0xa);
 		set_cell(bag, 0, 0xf, 0xb);
@@ -745,7 +745,7 @@ int n;
 		set_cell(bag, 0x11, 0xf, 0xb);
 		for (i = 3; i < 0xf; i++)
 			set_cell(bag, 0x11, i, 0xd);
-		sub_3118(bag);
+		win_hide(bag);
 		set_cursor(bag, 1, 1);
 		print_message(0x2ee, bag, 0x12);
 		glyph4_at(bag, 2, 1, 'd');
@@ -759,25 +759,25 @@ int n;
 			set_cursor(bag, 2, i + 3);
 			win_puts(bag, bag_names[i], 9);
 			pad_to(bag, 0xe, 0);
-			if (dat_00cc[party[n].items[j].kind] == 1) {
+			if (has_charges[party[n].items[j].kind] == 1) {
 				set_cursor(bag, 0xe, i + 3);
 				print_int(bag, party[n].items[j].charges, 3, 1);
 			} else
 				pad_to(bag, 0x11, 0);
 			set_cursor(bag, 0x12, i + 3);
-			sub_23e3(bag, (unsigned char)(party[n].items[j].glyph + 1), 4);
+			putc_font(bag, (unsigned char)(party[n].items[j].glyph + 1), 4);
 		}
 		if (party[n].nbag < 12)
 			clear_lines(bag, 1, party[n].nbag + 3, 0x10, 0xe);
 		for (i = party[n].nbag; i < 12; i++) {
 			set_cursor(bag, 0x12, i + 3);
-			sub_23e3(bag, ' ', 3);
+			putc_font(bag, ' ', 3);
 		}
 		loaded = 1;
-		sub_31d1(bag);
-		sub_32be(win2, 0x20, 3, 0);
-		sub_2b19(bag);
-		sub_2b19(win2);
+		win_show(bag);
+		win_fill(win2, 0x20, 3, 0);
+		win_draw(bag);
+		win_draw(win2);
 		for (i = 0; i <= 3; i++)
 			flags[i] = 1;
 		if (party[n].nbag >= 12 || party[n].nitems == 0)
@@ -787,14 +787,14 @@ int n;
 		if (party[n].nbag == 0)
 			flags[2] = 0;
 		flags[4] = -1;
-		sub_32be(win2, 0x20, 3, 0);
-		sub_2b19(win2);
+		win_fill(win2, 0x20, 3, 0);
+		win_draw(win2);
 		c = menu(win2, 0x2ef, flags, 2, 1, 8, 2, 5, menu_pos(flags, 3));
 		switch (c) {
 		case 0:
-			sub_3118(bag);
-			sub_32be(win2, 0x20, 3, 0);
-			sub_2a63();
+			win_hide(bag);
+			win_fill(win2, 0x20, 3, 0);
+			redraw_all();
 			if ((cur_item = pick_item(win, win2, 0x2f8, n, 0)) != -1) {
 				if (party[n].items[cur_item].flags & 1)
 					play_sound(0);
@@ -804,12 +804,12 @@ int n;
 					strcpy(bag_names[party[n].nbag], list_names[cur_item]);
 					party[n].nbag++;
 					remove_item(n, cur_item);
-					sub_3118(win);
+					win_hide(win);
 					show_items(win, n);
-					sub_31d1(win);
+					win_show(win);
 				}
 			}
-			sub_31d1(bag);
+			win_show(bag);
 			break;
 		case 1:
 			if ((k = pick_item(bag, win2, 0x2f9, n, 1)) != -1) {
@@ -831,7 +831,7 @@ int n;
 			}
 			break;
 		case 3:
-			sub_32be(win2, 0x20, 3, 0);
+			win_fill(win2, 0x20, 3, 0);
 			close_window(bag, 1);
 			return;
 		}
@@ -868,10 +868,10 @@ flash_member(win, n)
 struct window *win;
 int n;
 {
-	sub_31d1(win);
+	win_show(win);
 	draw_member(win, n);
 	delay(4);
-	sub_3118(win);
+	win_hide(win);
 }
 
 /* Move v toward amt: mode 1 lowers a positive v, mode 0 raises a negative one. */
@@ -899,26 +899,26 @@ struct window *win, *win2;
 
 	switch (spell) {
 	case 0x35:
-		dat_4ed0 += power * 50;
-		dat_4ed2 = adjust(power * 5 + 0x46, dat_4ed2, 0);
+		effects[DETECT].time += power * 50;
+		effects[DETECT].power = adjust(power * 5 + 0x46, effects[DETECT].power, 0);
 		break;
 	case 0x44:
-		dat_4ed4 += power * 35;
-		dat_4ed6 = adjust((power - 1) / 2 + 1, dat_4ed6, 0);
+		effects[ARMORPLATE].time += power * 35;
+		effects[ARMORPLATE].power = adjust((power - 1) / 2 + 1, effects[ARMORPLATE].power, 0);
 		break;
 	case 0x29:
-		dat_4ecc += power * 50;
-		dat_4ece = adjust((power - 1) / 2 + 1, dat_4ece, 0);
+		effects[BLADE].time += power * 50;
+		effects[BLADE].power = adjust((power - 1) / 2 + 1, effects[BLADE].power, 0);
 		break;
 	case 0x1e:
-		dat_4edc += power * 5;
+		effects[LEVITATE].time += power * 5;
 		break;
 	case 0x26:
-		dat_4ec8 += 100 * power;
+		effects[DIRECTION].time += 100 * power;
 		break;
 	case 0x46:
-		dat_4ed8 += power * 50;
-		dat_4eda = adjust(power * 5, dat_4eda, 0);
+		effects[SCREEN].time += power * 50;
+		effects[SCREEN].power = adjust(power * 5, effects[SCREEN].power, 0);
 		break;
 	case 0xa:
 		a = roll(mkdice(power * 2, 8, power));
@@ -1015,7 +1015,7 @@ struct window *win, *win2;
 		break;
 	case 0x36:	/* identify */
 		if (party[caster].nitems > 0) {
-			sub_2a63();
+			redraw_all();
 			if ((cur_item = pick_item(win, win2, 0x1e1, caster, 0)) != -1)
 				item_info(win2, caster, cur_item, power);
 		}
@@ -1055,15 +1055,15 @@ int show;
 {
 	register int i;
 
-	sub_32be(win, 0x20, 3, 0);
-	sub_3118(win);
+	win_fill(win, 0x20, 3, 0);
+	win_hide(win);
 	glyph_at(win, 0, 0, 0x45);
 	for (i = 1; i < 6; i++)
 		glyph_at(win, 0, i, 0x47);
 	glyph_at(win, 0, 6, 0x46);
-	sub_31d1(win);
+	win_show(win);
 	if (show)
-		sub_2b19(win);
+		win_draw(win);
 }
 
 /* The frame of the portrait and stat window. */
@@ -1072,8 +1072,8 @@ struct window *win;
 {
 	register int i;
 
-	sub_3118(win);
-	sub_32be(win, 0, 1, 0);
+	win_hide(win);
+	win_fill(win, 0, 1, 0);
 	set_cell(win, 0, 0, 14);
 	set_cell(win, 19, 0, 10);
 	set_cell(win, 0, 2, 21);
@@ -1136,15 +1136,15 @@ struct window *win;
 	print_message(3957, win, 18);
 	set_cursor(win, 10, 14);
 	for (i = 0; i < 10; i++)
-		sub_23e3(win, ' ', 3);
+		putc_font(win, ' ', 3);
 	set_cursor(win, 1, 15);
 	for (i = 0; i < 4; i++)
-		sub_23e3(win, ' ', 3);
+		putc_font(win, ' ', 3);
 	set_cursor(win, 10, 15);
 	for (i = 0; i < 10; i++)
-		sub_23e3(win, ' ', 3);
-	sub_31d1(win);
-	sub_2b19(win);
+		putc_font(win, ' ', 3);
+	win_show(win);
+	win_draw(win);
 }
 
 /* List the spells of a school that member n knows; returns the count. */
@@ -1156,7 +1156,7 @@ int n, school, *out;
 
 	cnt = 0;
 	for (i = 0; i < 0x52; i++)
-		if (dat_00de[i].school == school && sub_28af(party[n].spells, i) == 1) {
+		if (spells[i].school == school && get_bit(party[n].spells, i) == 1) {
 			out[cnt] = i;
 			cnt++;
 		}
@@ -1171,19 +1171,19 @@ int unused, school, pos, active, cnt, *list;
 	register int i;
 
 	draw_bar(win, 0);
-	sub_3118(win);
+	win_hide(win);
 	for (i = -3; i <= 3; i++) {
 		if (pos + i >= 0 && pos + i < cnt) {
 			set_cursor(win, 1, i + 3);
 			print_message(list[pos + i] + 0xfa0, win,
-			    active == 1 && i == 0 ? dat_0004[school] : 0x12);
+			    active == 1 && i == 0 ? school_colors[school] : 0x12);
 			if (active == 1 && i == 0)
 				while (win->cx < 0x12)
-					win_putc(win, ' ', dat_0004[school]);
+					win_putc(win, ' ', school_colors[school]);
 		}
 	}
-	sub_31d1(win);
-	sub_2b19(win);
+	win_show(win);
+	win_draw(win);
 }
 
 /* Choose a spell of member n and, if `cast` is set, its power and target.
@@ -1199,19 +1199,19 @@ int n, cast;
 
 	info = open_window(0x14, 4, 0x14, 0x10, 0x16, -1, 0, 0);
 	names = open_window(0x15, 7, 0x13, 8, 0x17, -1, 0, 0);
-	sub_32be(names, 0x20, 3, 0);
+	win_fill(names, 0x20, 3, 0);
 	stat_frame(info, n);
 	draw_bar(names, 1);
-	sub_2b19(win2);
+	win_draw(win2);
 	school = 0;
 	for (c = 0; c < 6; c++) {
 		x = c / 3 * 10 + 1;
 		y = c % 3 * 2 + 0xe;
-		sub_0c16(c, win->x + x, win->y + y, win->x + x, win->y + y);
+		set_rect(c, win->x + x, win->y + y, win->x + x, win->y + y);
 	}
-	sub_0c16(6, info->x + 1, info->y + 0xc, info->x + 1, info->y + 0xc);
+	set_rect(6, info->x + 1, info->y + 0xc, info->x + 1, info->y + 0xc);
 	do {
-		sub_0c16(7, 0xff, 0, 0, 0);
+		set_rect(7, 0xff, 0, 0, 0);
 		redraw = 1;
 		do {
 			if (redraw == 1) {
@@ -1232,7 +1232,7 @@ int n, cast;
 					label_y = school % 3 * 2 + 0xe;
 					clear_lines(info, 0xb, 0xc, 0x12, 0xc);
 					set_cursor(info, 0xb, 0xc);
-					print_message(school + 0xf6e, info, dat_0004[school]);
+					print_message(school + 0xf6e, info, school_colors[school]);
 					clear_lines(info, 6, 0xe, 8, 0xe);
 					cnt = known_spells(n, school, list);
 					draw_spell_list(names, n, school, 0, 0, cnt, list);
@@ -1245,8 +1245,8 @@ int n, cast;
 				label_color[0] = 0x11;
 				redraw = 0;
 			}
-			c = get_choice(menu_keys, dat_3598);
-			if (dat_4fc4 == 1) {
+			c = get_choice(menu_keys, click_rects);
+			if (by_mouse == 1) {
 				if (c == school)
 					c = 5;
 				else {
@@ -1314,23 +1314,23 @@ int n, cast;
 		label_y = 3;
 		strcpy(label_text[0], "               ");
 		label_color[0] = 0;
-		sub_0c16(7, names->x, names->y, names->x, names->y);
-		sub_0c16(8, names->x, names->y + 6, names->x, names->y + 6);
-		sub_0c16(9, names->x + 1, names->y + 3, names->x + 0x12, names->y + 3);
-		sub_0c16(10, 0xff, 0, 0, 0);
+		set_rect(7, names->x, names->y, names->x, names->y);
+		set_rect(8, names->x, names->y + 6, names->x, names->y + 6);
+		set_rect(9, names->x + 1, names->y + 3, names->x + 0x12, names->y + 3);
+		set_rect(10, 0xff, 0, 0, 0);
 		do {
 			label_next = 1;
 			get_message(list[pos] + 0xfa0, label_text[1]);
-			label_color[1] = dat_0004[school];
+			label_color[1] = school_colors[school];
 			draw_spell_list(names, n, school, pos, 1, cnt, list);
-			cost = dat_00de[list[pos]].cost;
+			cost = spells[list[pos]].cost;
 			set_cursor(info, 6, 0xe);
 			if (party[n].mana[school].cur < cost)
-				win_puts(info, "***", dat_0004[school]);
+				win_puts(info, "***", school_colors[school]);
 			else
-				print_int(info, cost, 3, dat_0004[school]);
-			c = get_choice(menu_keys, dat_3598);
-			if (dat_4fc4 == 1)
+				print_int(info, cost, 3, school_colors[school]);
+			c = get_choice(menu_keys, click_rects);
+			if (by_mouse == 1)
 				switch (c) {
 				case 0:
 				case 1:
@@ -1379,22 +1379,22 @@ int n, cast;
 		return spell;
 	}
 	draw_bar(names, 0);
-	sub_3118(names);
+	win_hide(names);
 	set_cursor(names, 1, 3);
 	print_message(spell + 0xfa0, names, 0x12);
-	sub_31d1(names);
-	sub_2b19(names);
+	win_show(names);
+	win_draw(names);
 	power = 1;
-	maxpow = party[n].level - dat_00de[spell].lvl + 1;
+	maxpow = party[n].level - spells[spell].lvl + 1;
 	maxpow = maxpow < 1 ? 1 : maxpow > 6 ? 6 : maxpow;
 	for (c = 0; c < maxpow; c++)
-		sub_0c16(c, info->x + c + 3, info->y + 0xc, info->x + c + 3, info->y + 0xc);
-	sub_0c16(maxpow, info->x + 1, info->y + 0xc, info->x + 1, info->y + 0xc);
-	sub_0c16(maxpow + 1, 0xff, 0, 0, 0);
+		set_rect(c, info->x + c + 3, info->y + 0xc, info->x + c + 3, info->y + 0xc);
+	set_rect(maxpow, info->x + 1, info->y + 0xc, info->x + 1, info->y + 0xc);
+	set_rect(maxpow + 1, 0xff, 0, 0, 0);
 	redraw = 1;
 	label_win = info;
 	do {
-		cost = dat_00de[spell].cost * power;
+		cost = spells[spell].cost * power;
 		if (redraw == 1) {
 			label_next = 1;
 			redraw = 0;
@@ -1422,13 +1422,13 @@ int n, cast;
 				label_color[0] = 0;
 				set_cursor(info, 6, 0xe);
 				if (party[n].mana[school].cur < cost)
-					win_puts(info, "***", dat_0004[school]);
+					win_puts(info, "***", school_colors[school]);
 				else
-					print_int(info, cost, 3, dat_0004[school]);
+					print_int(info, cost, 3, school_colors[school]);
 			}
 		}
-		c = get_choice(menu_keys, dat_3598);
-		if (dat_4fc4 == 1) {
+		c = get_choice(menu_keys, click_rects);
+		if (by_mouse == 1) {
 			if (c + 1 == power)
 				c = 5;
 			else {
@@ -1453,7 +1453,7 @@ int n, cast;
 					pool_mark(win, info, -1);
 					clear_lines(info, 0xb, 0xc, 0x12, 0xc);
 					set_cursor(info, 0xb, 0xc);
-					print_message(school + 0xf6e, info, dat_0004[school]);
+					print_message(school + 0xf6e, info, school_colors[school]);
 					power = 1;
 					redraw = 1;
 				} else if (power < maxpow) {
@@ -1470,14 +1470,14 @@ int n, cast;
 	close_window(names, 0);
 	if (power == 0)
 		return -1;
-	if (dat_00de[spell].target == 1) {
+	if (spells[spell].target == 1) {
 		if ((spell_target = choose_member(win, win2, 0x1f6, -1)) == -1)
 			return -1;
 	}
 	return (power << 8) + spell;
 }
 
-/* Member n picks a new spell of caster kind `kind` (see struct pc, f118). */
+/* Member n picks a new spell of caster kind `kind` (see picks in struct pc). */
 learn_spell(win, win2, n, kind)
 struct window *win, *win2;
 int n, kind;
@@ -1511,9 +1511,9 @@ int n, kind;
 		lvl = 7;
 	cnt = 0;
 	for (i = 0; i < 0x52; i++)
-		if ((mask & dat_00de[i].casters) && dat_00de[i].lvl <= lvl &&
-		    sub_28af(saved, i) == 0) {
-			sub_2881(party[n].spells, i, 1);
+		if ((mask & spells[i].casters) && spells[i].lvl <= lvl &&
+		    get_bit(saved, i) == 0) {
+			set_bit(party[n].spells, i, 1);
 			cnt++;
 		}
 	if (cnt == 0) {
@@ -1521,17 +1521,17 @@ int n, kind;
 		movmem(saved, party[n].spells, 12);
 		return;
 	}
-	sub_32be(win2, 0x20, 3, 0);
-	sub_2b19(win2);
+	win_fill(win2, 0x20, 3, 0);
+	win_draw(win2);
 	get_message(0x2be, msg_buf);
 	get_message(party[n].klass + 0x78, num_buf);
 	str_subst(msg_buf, num_buf, '$');
 	say_line(win2, msg_buf, 1);
-	sub_32be(win2, 0x20, 3, 0);
-	sub_3118(win2);
+	win_fill(win2, 0x20, 3, 0);
+	win_hide(win2);
 	set_cursor(win2, 1, 1);
 	print_message(0x2bf, win2, 0x12);
-	sub_31d1(win2);
+	win_show(win2);
 	for (i = 0; i < 6; i++) {
 		pools[i] = party[n].mana[i].cur;
 		party[n].mana[i].cur = 999;
@@ -1542,11 +1542,11 @@ int n, kind;
 	movmem(saved, party[n].spells, 12);
 	for (i = 0; i < 6; i++)
 		party[n].mana[i].cur = pools[i];
-	sub_2881(party[n].spells, spell, 1);
-	i = rnd(party[n].skill[skill] / 20) + dat_00de[spell].lvl * 2 + 1;
-	cnt = dat_00de[spell].school;
-	if (party[n].mana[cnt].max + i < dat_00de[spell].cost)
-		i = dat_00de[spell].cost - party[n].mana[cnt].max;
+	set_bit(party[n].spells, spell, 1);
+	i = rnd(party[n].skill[skill] / 20) + spells[spell].lvl * 2 + 1;
+	cnt = spells[spell].school;
+	if (party[n].mana[cnt].max + i < spells[spell].cost)
+		i = spells[spell].cost - party[n].mana[cnt].max;
 	party[n].mana[cnt].max += i;
 	party[n].mana[cnt].cur += i;
 	party[n].picks[kind]--;
@@ -1560,11 +1560,11 @@ int n, cast;
 {
 	int r, spell, power;
 
-	sub_32be(win2, 0x20, 3, 0);
-	sub_3118(win2);
+	win_fill(win2, 0x20, 3, 0);
+	win_hide(win2);
 	set_cursor(win2, 8, 1);
 	print_message(0x2bd, win2, 0x12);
-	sub_31d1(win2);
+	win_show(win2);
 	if (cast == 0) {
 		choose_spell(win, win2, n, 0);
 		label_next = -1;
@@ -1572,8 +1572,8 @@ int n, cast;
 		label_next = -1;
 		power = r / 256;
 		spell = r % 256;
-		party[n].mana[dat_00de[spell].school].cur -= dat_00de[spell].cost * power;
-		party[n].sp -= rnd(power) + dat_00de[spell].lvl + power;
+		party[n].mana[spells[spell].school].cur -= spells[spell].cost * power;
+		party[n].sp -= rnd(power) + spells[spell].lvl + power;
 		if (party[n].sp < 0) {
 			party[n].sp = 0;
 			party[n].cond[2] = rnd(6) + 6;
@@ -1586,7 +1586,7 @@ blink_label()
 {
 	set_cursor(label_win, label_x, label_y);
 	if (label_color[label_next] >= 16)
-		sub_251d(label_win, label_text[label_next], label_color[label_next] - 15);
+		puts_font(label_win, label_text[label_next], label_color[label_next] - 15);
 	else
 		win_puts(label_win, label_text[label_next], label_color[label_next]);
 	label_next = (label_next + 1) % 2;

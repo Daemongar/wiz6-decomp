@@ -16,7 +16,7 @@ struct maze {			/* DS:4faa -> */
 	unsigned char groups[12];	/* +52a 4 bits: two encounter groups a region... */
 	unsigned char group_pct[12];	/* +536 ...and the percent chance of the first */
 };
-extern struct maze *dat_4faa;
+extern struct maze *maze;
 
 struct mevents {		/* DS:4fa8 -> */
 	int msg[0x90];		/* +000 message shown first */
@@ -30,6 +30,6 @@ struct mevents {		/* DS:4fa8 -> */
 	unsigned char arg[0x90];	/* +630 */
 	unsigned char first[12];	/* +6c0 first event of each region */
 };
-extern struct mevents *dat_4fa8;
-extern int dat_4fa6;
-extern char dat_4eec[][10];
+extern struct mevents *events;
+extern int last_region;
+extern char event_bits[][10];

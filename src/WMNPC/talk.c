@@ -74,13 +74,13 @@ char *out;
 {
 	int i;
 
-	if ((i = sub_3350(topics[n].word, '%')) >= 0) {
+	if ((i = find_char(topics[n].word, '%')) >= 0) {
 		strncpy(out, topics[n].word, i);
 		out[i] = 0;
-	} else if ((i = sub_3350(topics[n].word, '@')) >= 0) {
+	} else if ((i = find_char(topics[n].word, '@')) >= 0) {
 		strncpy(out, topics[n].word, i);
 		out[i] = 0;
-	} else if ((i = sub_3350(topics[n].word, '^')) >= 0) {
+	} else if ((i = find_char(topics[n].word, '^')) >= 0) {
 		strncpy(out, topics[n].word, i);
 		out[i] = 0;
 	}
@@ -92,14 +92,14 @@ char *out;
 {
 	int j, k, i;
 
-	if ((i = sub_3350(topics[n].word, '%')) >= 0) {
+	if ((i = find_char(topics[n].word, '%')) >= 0) {
 		strncpy(out, topics[n].word, i + 1);
 		out[i] = 'S';
 		out[i + 1] = 0;
-	} else if ((i = sub_3350(topics[n].word, '@')) >= 0) {
+	} else if ((i = find_char(topics[n].word, '@')) >= 0) {
 		strncpy(out, topics[n].word, i);
 		out[i] = 0;
-	} else if ((i = sub_3350(topics[n].word, '^')) >= 0) {
+	} else if ((i = find_char(topics[n].word, '^')) >= 0) {
 		k = topics[n].word[i + 1] - '0';
 		strncpy(out, topics[n].word, i - k);
 		out[i - k] = 0;
@@ -240,7 +240,7 @@ int kind;
 	nkept = buf[1];
 	cnt = 0;
 	p = 2;
-	while ((n = sub_3350(buf + p, '/')) != -1) {
+	while ((n = find_char(buf + p, '/')) != -1) {
 		off[cnt] = p;
 		p = p + n + 1;
 		cnt++;
@@ -288,13 +288,13 @@ char *s;
 
 	for (i = 0; i < 38; i++) {
 		p = 0;
-		n = sub_3350(&syn_table[i][p], '/');
+		n = find_char(&syn_table[i][p], '/');
 		strncpy(basic, &syn_table[i][p], n);
 		basic[n] = ' ';
 		basic[n + 1] = 0;
 		p = n + 1;
 		do {
-			n = sub_3350(&syn_table[i][p], '/');
+			n = find_char(&syn_table[i][p], '/');
 			strncpy(word, &syn_table[i][p], n);
 			word[n] = ' ';
 			word[n + 1] = 0;
@@ -485,7 +485,7 @@ int color;
 			s++;
 			break;
 		case '%':
-			anim_delay(dat_4fca);
+			anim_delay(text_delay);
 			s++;
 			break;
 		case '!':
@@ -500,7 +500,7 @@ int color;
 	strcpy(buf, s);
 	p = buf;
 	while (strlen(p) > 0) {
-		k = sub_3350(p, ' ');
+		k = find_char(p, ' ');
 		n = k < 0 ? strlen(p) : k;
 		if (text_win->cx + n + 1 > text_win->w)
 			next_line(text_win);
@@ -617,7 +617,7 @@ reply_phrase()
 	case 1:
 		if (msg_bye > 0) {
 			say_about(msg_bye, "");
-			anim_delay(dat_4fca);
+			anim_delay(text_delay);
 		}
 		break;
 	case 2:
@@ -991,7 +991,7 @@ int who, msg, again;
 		expand(buf);
 		i = 0;
 		do {
-			n = sub_3350(&ans[i + 1], '/');
+			n = find_char(&ans[i + 1], '/');
 			p = buf;
 			while (*p != 0) {
 				if (strncmp(p, &ans[i + 1], n) == 0)
@@ -1023,8 +1023,8 @@ int n;
 	text_margin = 0;
 	text_col = 0;
 	text_row = 0;
-	sub_3118(active_window);
-	sub_3118(dat_4fb2);
+	win_hide(active_window);
+	win_hide(bottom_win);
 	text_win = open_window(0, 0x13, 0x28, 5, 0x1e, -1, 0, 1);
 	get_message(0x5e9, text);
 	str_subst(text, party[n].name, '^');
@@ -1080,6 +1080,6 @@ int n;
 	} while (talk.bye != 1);
 	close_window(text_win, 0);
 	text_win = 0;
-	sub_31d1(active_window);
-	sub_31d1(dat_4fb2);
+	win_show(active_window);
+	win_show(bottom_win);
 }

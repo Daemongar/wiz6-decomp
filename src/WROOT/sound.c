@@ -3,10 +3,10 @@
 #include "wiz.h"
 
 extern unsigned char sound_mode; /* DS:3590 */
-extern int dat_0846, dat_3596;
+extern int mouse_on, mouse_click;
 
 struct rect { unsigned char x1, y1, x2, y2; };
-extern struct rect dat_3598[];
+extern struct rect click_rects[];
 
 play_sound(n)
 int n;
@@ -16,11 +16,11 @@ int n;
 	vol = sounds[n].vol;
 	switch (sound_mode) {
 	case 1:
-		if (sub_0a8f(n))
+		if (is_bump(n))
 			vol /= 2;
 		break;
 	case 2:
-		if (sub_0a8f(n))
+		if (is_bump(n))
 			return;
 		break;
 	case 3:
@@ -28,7 +28,7 @@ int n;
 		break;
 	case 4:
 		vol /= 2;
-		if (sub_0a8f(n))
+		if (is_bump(n))
 			return;
 		break;
 	case 5:
@@ -37,7 +37,7 @@ int n;
 	id = n;
 	if (sounds[n].len == 0)
 		id = sounds[n].data;
-	sub_35fd(id, sounds[n].slow, vol, sounds[n].mode);
+	start_sound(id, sounds[n].slow, vol, sounds[n].mode);
 }
 
 center_text(win, str, row, color)
@@ -46,47 +46,47 @@ int row, color;
 {
 	set_cursor(win, 20 - (strlen(str) + 1) / 2, row);
 	if (color >= 16)
-		sub_251d(win, str, color - 15);
+		puts_font(win, str, color - 15);
 	else
 		win_puts(win, str, color);
 }
 
-sub_0bd1()
+clear_click()
 {
-	dat_3596 = 0;
+	mouse_click = 0;
 }
 
-sub_0bd8(p)
+mouse_rect(p)
 struct rect *p;
 {
 	int r;
 
 	r = 0;
-	sub_0bd1();
-	if (dat_0846 == 1) {
-		r = sub_36d0(p);
-		dat_3596 = r < 0;
+	clear_click();
+	if (mouse_on == 1) {
+		r = mouse_poll(p);
+		mouse_click = r < 0;
 	}
 	return r < 0 ? -r : r;
 }
 
-sub_0c16(i, a, b, c, d)
+set_rect(i, a, b, c, d)
 int i;
 char a, b, c, d;
 {
-	dat_3598[i].x1 = a;
-	dat_3598[i].y1 = b;
-	dat_3598[i].x2 = c;
-	dat_3598[i].y2 = d;
+	click_rects[i].x1 = a;
+	click_rects[i].y1 = b;
+	click_rects[i].x2 = c;
+	click_rects[i].y2 = d;
 }
 
-sub_0c42()
+any_click()
 {
-	if (dat_0846 == 1) {
-		sub_0c16(0, 0, 0, 0x27, 0x18);
-		sub_0c16(1, 0xff, 0, 0, 0);
-		sub_0bd8(dat_3598);
-		return dat_3596;
+	if (mouse_on == 1) {
+		set_rect(0, 0, 0, 0x27, 0x18);
+		set_rect(1, 0xff, 0, 0, 0);
+		mouse_rect(click_rects);
+		return mouse_click;
 	}
 	return 0;
 }

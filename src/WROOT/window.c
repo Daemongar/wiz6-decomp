@@ -59,11 +59,11 @@ int x, y, w, h, color, style, flags, refresh;
 		for (i = 0; i < 8; i++)
 			win->frame[i] = style + i;
 	}
-	sub_2f76(win);
+	win_add(win);
 	if (!(flags & 2))
-		sub_329a(win);
+		win_clear(win);
 	if (refresh)
-		sub_2a63();
+		redraw_all();
 	return win;
 }
 
@@ -71,19 +71,19 @@ close_window(win, refresh)
 struct window *win;
 int refresh;
 {
-	sub_303e(win);
+	win_remove(win);
 	free(win);
 	if (refresh)
-		sub_2a63();
+		redraw_all();
 }
 
-sub_02f0(win, draw)
+win_wipe(win, draw)
 struct window *win;
 int draw;
 {
-	sub_329a(win);
+	win_clear(win);
 	if (draw)
-		sub_2b19(win);
+		win_draw(win);
 }
 
 set_cursor(win, col, row)
@@ -114,7 +114,7 @@ int col, n;
 {
 	if (n >= 16) {
 		while (win->cx < col)
-			sub_23e3(win, ' ', n - 15);
+			putc_font(win, ' ', n - 15);
 	} else {
 		while (win->cx < col)
 			win_putc(win, ' ', 1);
@@ -178,13 +178,13 @@ int width, color;
 	ltoa(n, buf);
 	while (strlen(buf) - width < 0) {
 		if (color >= 16)
-			sub_23e3(win, ' ', color - 15);
+			putc_font(win, ' ', color - 15);
 		else
 			win_putc(win, ' ', color);
 		width--;
 	}
 	if (color >= 16)
-		sub_251d(win, &buf[strlen(buf) - width], color - 15);
+		puts_font(win, &buf[strlen(buf) - width], color - 15);
 	else
 		win_puts(win, &buf[strlen(buf) - width], color);
 }

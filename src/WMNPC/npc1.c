@@ -4,16 +4,16 @@
 #include "combat.h"
 #include "npc.h"
 
-extern char *dat_4fbc;
-extern int dat_3596;
-extern int dat_0526[], dat_0532[], dat_43d0[];
-extern unsigned char dat_00c4[][4];
+extern char *view_win;
+extern int mouse_click;
+extern int status_icon[], cond_icon[], face_slot[];
+extern unsigned char slide_dx[][4];
 
-extern int dat_5226, dat_5228;		/* label that blinks in the spell menu */
-extern struct window *dat_522a;
-extern int dat_522c;			/* which of the two is next, -1 = none */
-extern int dat_522e[];
-extern char dat_5232[][24];
+extern int flip_y, flip_x;		/* label that blinks in the spell menu */
+extern struct window *flip_win;
+extern int flip_now;			/* which of the two is next, -1 = none */
+extern int flip_color[];
+extern char flip_text[][24];
 
 /* Start picture slot s, shown in column col, on random frames. */
 pick_frames(s, col)
@@ -22,21 +22,21 @@ int s, col;
 	int b;
 	register int j, a;
 
-	for (j = 0; j < dat_36de[s].nparts; j++) {
-		if (dat_36de[s].fixed > 0 && dat_36de[s].fixed != 0xff) {
-			a = dat_36de[s].fixed / 25;
-			b = dat_36de[s].fixed % 25;
-			if (dat_432c[s] == 0x36 && j == 0) {
+	for (j = 0; j < picslots[s].nparts; j++) {
+		if (picslots[s].fixed > 0 && picslots[s].fixed != 0xff) {
+			a = picslots[s].fixed / 25;
+			b = picslots[s].fixed % 25;
+			if (slot_pic[s] == 0x36 && j == 0) {
 				a = 0;
 				b = 0;
 			}
 		} else {
-			a = rnd(dat_36de[s].nanims[j]) + dat_36de[s].anim[j];
-			b = rnd(dat_36de[s].ncels[a]) + dat_36de[s].cel[a];
+			a = rnd(picslots[s].nanims[j]) + picslots[s].anim[j];
+			b = rnd(picslots[s].ncels[a]) + picslots[s].cel[a];
 		}
-		dat_3648[col][j].anim = a;
-		dat_3648[col][j].cel = b;
-		dat_3648[col][j].ticks = rnd(dat_36de[s].cels[b].range) + dat_36de[s].cels[b].base;
+		anim_state[col][j].anim = a;
+		anim_state[col][j].cel = b;
+		anim_state[col][j].ticks = rnd(picslots[s].cels[b].range) + picslots[s].cels[b].base;
 	}
 }
 
@@ -49,26 +49,26 @@ char *buf;
 	register int j, a;
 
 	n = 0;
-	for (j = 0; j < dat_36de[s].nparts; j++) {
-		b = dat_3648[col][j].cel;
-		c = dat_3648[col][j].ticks;
+	for (j = 0; j < picslots[s].nparts; j++) {
+		b = anim_state[col][j].cel;
+		c = anim_state[col][j].ticks;
 		if (--c <= 0) {
-			a = dat_3648[col][j].anim;
+			a = anim_state[col][j].anim;
 			b++;
-			if (dat_36de[s].cel[a] + dat_36de[s].ncels[a] - 1 < b) {
+			if (picslots[s].cel[a] + picslots[s].ncels[a] - 1 < b) {
 				if (pose[s][col] > 0)
 					a = pose[s][col];
 				else
-					a = rnd(dat_36de[s].nanims[j]) + dat_36de[s].anim[j];
-				dat_3648[col][j].anim = a;
-				b = dat_36de[s].cel[a];
+					a = rnd(picslots[s].nanims[j]) + picslots[s].anim[j];
+				anim_state[col][j].anim = a;
+				b = picslots[s].cel[a];
 			}
-			dat_3648[col][j].cel = b;
-			c = rnd(dat_36de[s].cels[b].range) + dat_36de[s].cels[b].base;
+			anim_state[col][j].cel = b;
+			c = rnd(picslots[s].cels[b].range) + picslots[s].cels[b].base;
 		}
-		dat_3648[col][j].ticks = c;
-		buf[n] = dat_36de[s].cels[b].glyph;
-		switch (dat_432c[s]) {
+		anim_state[col][j].ticks = c;
+		buf[n] = picslots[s].cels[b].glyph;
+		switch (slot_pic[s]) {
 		case 0x28:
 			if (j == 4) {
 				if (hide_part == 1)
@@ -127,30 +127,30 @@ int row, col, dx;
 	if (row == 0)
 		step_anim(s, col, buf);
 	else {
-		buf[0] = dat_36de[s].back_frame;
+		buf[0] = picslots[s].back_frame;
 		buf[1] = 0;
 	}
 	if (buf[0] == 0)
 		return;
 	h = col % 2;
 	if (rnd(10) == 9) {
-		dat_4348[row][col] = rnd(dat_36de[s].jitter_x);
-		dat_433e[row][col] = rnd(dat_36de[s].jitter_y);
+		mon_dx[row][col] = rnd(picslots[s].jitter_x);
+		mon_dy[row][col] = rnd(picslots[s].jitter_y);
 	}
 	k = buf[0];
-	f = dat_36de[s].hdr[6 + h % 2 + k * 2];
-	if (dat_36de[s].fixed != 0)
+	f = picslots[s].hdr[6 + h % 2 + k * 2];
+	if (picslots[s].fixed != 0)
 		dx = 0;
-	key = dat_36de[s].cels[k].key;
+	key = picslots[s].cels[k].key;
 	if (key == 0)
-		key = dat_00b0[row][col];
-	xx = dat_36de[s].off[row][col][0] + dat_4348[row][col] + dx + f;
+		key = draw_key[row][col];
+	xx = picslots[s].off[row][col][0] + mon_dx[row][col] + dx + f;
 	if (xx < 0)
 		xx = 0;
 	else if (xx >= lim)
 		return;
-	add_sprite(key, s, xx, dat_36de[s].off[row][col][1] + dat_433e[row][col]
-	    + dat_36de[s].fy[k], x0, lim, h, buf);
+	add_sprite(key, s, xx, picslots[s].off[row][col][1] + mon_dy[row][col]
+	    + picslots[s].fy[k], x0, lim, h, buf);
 }
 
 /* Draw sprite n. Some monsters are drawn glyph by glyph. */
@@ -163,26 +163,26 @@ int n;
 	register int i, s;
 
 	if (sprites[n]->key == 0xff) {
-		sub_2858();
-		sub_2858();
-	} else if (dat_432c[sprites[n]->slot] == 0x14 || dat_432c[sprites[n]->slot] == 0x23
-	    || dat_432c[sprites[n]->slot] == 0x36 || dat_432c[sprites[n]->slot] == 0x39) {
+		wait_short();
+		wait_short();
+	} else if (slot_pic[sprites[n]->slot] == 0x14 || slot_pic[sprites[n]->slot] == 0x23
+	    || slot_pic[sprites[n]->slot] == 0x36 || slot_pic[sprites[n]->slot] == 0x39) {
 		s = sprites[n]->slot;
 		str[1] = 0;
 		first = sprites[n]->str[0];
 		for (i = 0; sprites[n]->str[i] != 0; i++) {
 			str[0] = sprites[n]->str[i];
-			if (dat_432c[sprites[n]->slot] == 0x36 && str[0] == 8) {
+			if (slot_pic[sprites[n]->slot] == 0x36 && str[0] == 8) {
 				sprites[n]->str[i] = 9;
 				i--;
 			}
-			x = sprites[n]->x - dat_36de[s].hdr[6 + sprites[n]->flip % 2 + first * 2]
-			    + dat_36de[s].hdr[6 + sprites[n]->flip % 2 + str[0] * 2];
-			y = sprites[n]->y - dat_36de[s].fy[first] + dat_36de[s].fy[str[0]];
-			sub_3670(s, x, y, sprites[n]->left, sprites[n]->right, sprites[n]->flip, 0, str);
+			x = sprites[n]->x - picslots[s].hdr[6 + sprites[n]->flip % 2 + first * 2]
+			    + picslots[s].hdr[6 + sprites[n]->flip % 2 + str[0] * 2];
+			y = sprites[n]->y - picslots[s].fy[first] + picslots[s].fy[str[0]];
+			put_frames(s, x, y, sprites[n]->left, sprites[n]->right, sprites[n]->flip, 0, str);
 		}
 	} else
-		sub_3670(sprites[n]->slot, sprites[n]->x, sprites[n]->y, sprites[n]->left,
+		put_frames(sprites[n]->slot, sprites[n]->x, sprites[n]->y, sprites[n]->left,
 		    sprites[n]->right, sprites[n]->flip, 0, sprites[n]->str);
 }
 
@@ -194,7 +194,7 @@ int n;
 	int fd;
 
 	cur_music = n;
-	sub_3640();
+	stop_sound();
 	db_io(9, &music, n, 0);
 	if (music.len == 0) {
 		n = music.data;
@@ -206,7 +206,7 @@ int n;
 	name[6] = n % 10 + '0';
 	if ((fd = open(make_path(name, 1), 0)) == -1)
 		die(15);
-	if (sub_33e9(fd, 0L, music.len, 14))
+	if (read_sound(fd, 0L, music.len, 14))
 		die(16);
 	close(fd);
 }
@@ -217,12 +217,12 @@ struct window *win;
 {
 	int i;
 
-	sub_3118(win);
+	win_hide(win);
 	for (i = 0; i < win->h - 1; i++)
 		movmem(win->cells + (i + 1) * (win->w * 2), win->cells + win->w * 2 * i, win->w * 2);
 	clear_lines(win, 0, win->h - 1, win->w - 1, win->h - 1);
-	sub_31d1(win);
-	sub_2b19(win);
+	win_show(win);
+	win_draw(win);
 	set_cursor(win, text_margin, win->h - 1);
 }
 
@@ -266,7 +266,7 @@ int x, y, cur, max, base;
 	}
 	for (n = 0; n < 3; n++) {
 		set_cursor(win, x, y + n);
-		sub_23e3(win, g[n], 1);
+		putc_font(win, g[n], 1);
 	}
 }
 
@@ -280,45 +280,45 @@ int n, gold;
 	int pic;
 	register int k, m;
 
-	win = n % 2 == 0 ? dat_4fba : dat_4fb8;
+	win = n % 2 == 0 ? left_win : right_win;
 	x = 0;
 	y = n / 2 * 4;
 	set_cursor(win, x, y);
 	if (gold == 0) {
-		sub_251d(win, party[n].name, 3);
+		puts_font(win, party[n].name, 3);
 		for (k = strlen(party[n].name); k < 7; k++)
-			sub_23e3(win, ' ', 3);
+			putc_font(win, ' ', 3);
 	} else
 		print_long(win, party[n].gold, 7, 5);
-	pic = dat_43d0[n] * 9 + 0x48;
+	pic = face_slot[n] * 9 + 0x48;
 	for (k = 0; k < 3; k++) {
 		set_cursor(win, x, y + k + 1);
 		for (m = 0; m < 3; m++)
-			sub_23e3(win, (unsigned char)(k * 3 + pic + m), 2);
+			putc_font(win, (unsigned char)(k * 3 + pic + m), 2);
 	}
-	status = dat_0526[party[n].status];
+	status = status_icon[party[n].status];
 	status = status == 0 && party[n].cond[2] > 0 ? 1 : status;
 	status = status < 2 && party[n].cond[3] > 0 ? 2 : status;
 	set_cursor(win, x + 3, y + 3);
-	sub_23e3(win, (unsigned char)(status + 0x25), 1);
+	putc_font(win, (unsigned char)(status + 0x25), 1);
 	status = -1;
 	for (k = 0; k < 10; k++)
-		if (party[n].cond[k] > 0 && dat_0532[k] > status)
-			status = dat_0532[k];
+		if (party[n].cond[k] > 0 && cond_icon[k] > status)
+			status = cond_icon[k];
 	if (status != -1)
-		sub_23e3(win, (unsigned char)(status + 0x25), 1);
+		putc_font(win, (unsigned char)(status + 0x25), 1);
 	else
-		sub_23e3(win, ' ', 3);
+		putc_font(win, ' ', 3);
 	set_cursor(win, x + 3, y + 2);
 	for (k = 0; k < 2; k++)
-		sub_23e3(win, (unsigned char)(party[n].klass * 2 + k + 0x3a), 1);
+		putc_font(win, (unsigned char)(party[n].klass * 2 + k + 0x3a), 1);
 	set_cursor(win, x + 3, y + 1);
 	for (k = 0; k < 2; k++) {
 		if (party[n].equip[k] != 0xff &&
 		    party[n].items[party[n].equip[k]].id > 0)
-			sub_23e3(win, (unsigned char)(party[n].items[party[n].equip[k]].glyph + 1), 4);
+			putc_font(win, (unsigned char)(party[n].items[party[n].equip[k]].glyph + 1), 4);
 		else
-			sub_23e3(win, (unsigned char)(k + 0x25), 4);
+			putc_font(win, (unsigned char)(k + 0x25), 4);
 	}
 	gauge(win, x + 5, y + 1, party[n].hp, party[n].maxhp, 0x56);
 	gauge(win, x + 6, y + 1, party[n].sp, party[n].maxsp, 0x63);
@@ -341,10 +341,10 @@ int n;
 
 draw_title()
 {
-	sub_3118(active_window);
+	win_hide(active_window);
 	set_cursor(active_window, 0x16, 0);
 	print_message(0xdaf, active_window, 0x12);
-	sub_31d1(active_window);
+	win_show(active_window);
 }
 
 /* Centre str, leaving room for extra more characters. */
@@ -352,13 +352,13 @@ prompt(str, extra)
 char *str;
 int extra;
 {
-	sub_09fb(active_window, 0);
-	sub_0a42(active_window, 0);
+	win_pattern(active_window, 0);
+	win_ornament(active_window, 0);
 	draw_title();
-	sub_3118(active_window);
+	win_hide(active_window);
 	set_cursor(active_window, 10 - (strlen(str) + extra + 1) / 2, 0);
-	sub_251d(active_window, str, 3);
-	sub_31d1(active_window);
+	puts_font(active_window, str, 3);
+	win_show(active_window);
 }
 
 /* Show the npc's name in win. */
@@ -368,15 +368,15 @@ struct window *win;
 	int unused1, unused2;
 
 	draw_title();
-	sub_3118(win);
-	sub_02f0(win, 1);
+	win_hide(win);
+	win_wipe(win, 1);
 	set_cursor(win, 0, 0);
 	win_putc(win, 0x31, 6);
 	win->cx++;
 	win_puts(win, npc.name, 14);
 	set_cursor(win, 0x13, 0);
 	win_putc(win, 0x31, 9);
-	sub_31d1(win);
+	win_show(win);
 }
 
 load_monster_pic(mon, slot)
@@ -385,18 +385,18 @@ int mon, slot;
 	int i;
 	char name[20];
 
-	sub_3640();
-	db_io(8, &dat_36de[slot], mon, 0);
+	stop_sound();
+	db_io(8, &picslots[slot], mon, 0);
 	strcpy(name, "MON00.PIC");
 	name[3] = mon / 10 + '0';
 	name[4] = mon % 10 + '0';
 	if ((pic_fd = open(make_path(name, 1), 0)) == -1)
 		die(21);
-	sub_3664(pic_fd, 0L, dat_36de[slot].buf, slot);
+	unpack_pic(pic_fd, 0L, picslots[slot].buf, slot);
 	close(pic_fd);
-	for (i = 0; i <= dat_36de[slot].n; i++) {
-		dat_432c[slot + i] = mon;
-		dat_4322[slot + i] = 1;
+	for (i = 0; i <= picslots[slot].n; i++) {
+		slot_pic[slot + i] = mon;
+		slot_busy[slot + i] = 1;
 	}
 }
 
@@ -406,9 +406,9 @@ anim_step()
 {
 	int r, c;
 
-	switch (dat_4358) {
+	switch (draw_step) {
 	case -3:
-		sub_36a0(dat_4fbc);
+		show_rect(view_win);
 		anim_frame = (anim_frame + 1) % 2;
 		break;
 	case -2:
@@ -423,20 +423,20 @@ anim_step()
 				queue_monster(r, c, 0);
 		break;
 	default:
-		draw_sprite(dat_4358);
+		draw_sprite(draw_step);
 		break;
 	}
-	if (++dat_4358 == 12)
-		dat_4358 = -3;
+	if (++draw_step == 12)
+		draw_step = -3;
 }
 
 /* Run the animation through a whole frame. */
 anim_cycle()
 {
-	dat_4358 = -2;
+	draw_step = -2;
 	do
 		anim_step();
-	while (dat_4358 != -2);
+	while (draw_step != -2);
 }
 
 /* Let the npc step in from the side (dir 0) or away (1). */
@@ -447,7 +447,7 @@ int dir;
 
 	if (dir == 0) {
 		get_message(0x7e9, msg_buf);
-		sub_09fb(active_window, 1);
+		win_pattern(active_window, 1);
 		center_text(active_window, msg_buf, 0, 0x12);
 	}
 	left = rnd(2);
@@ -455,14 +455,14 @@ int dir;
 	for (i = 0; i < 4; i++) {
 		if ((rnd(8) == 0 || i == n) && npc_sound > 0)
 			play_sound(npc_sound);
-		dat_4358 = -2;
+		draw_step = -2;
 		anim_step();
-		dx = left == 0 ? 0 - dat_00c4[dir][i] : dat_00c4[dir][i];
+		dx = left == 0 ? 0 - slide_dx[dir][i] : slide_dx[dir][i];
 		queue_monster(0, 0, dx);
-		dat_4358 = 0;
+		draw_step = 0;
 		do
 			anim_step();
-		while (dat_4358 != -2);
+		while (draw_step != -2);
 	}
 }
 
@@ -470,9 +470,9 @@ int dir;
 get_key(n)
 int n;
 {
-	while (sub_2643(n) == 0)
+	while (key_ready(n) == 0)
 		anim_step();
-	return (unsigned char)sub_2724(n);
+	return (unsigned char)read_key(n);
 }
 
 /* Read a line of at most max characters into buf; numeric == 1 takes
@@ -489,7 +489,7 @@ int max, color, numeric;
 	n = 0;
 	buf[0] = 0;
 	win_putc(win, 'a', 1);
-	sub_280c();
+	flush_keys();
 	while ((c = get_key(1)) != 13) {
 		set_cursor(win, x, y);
 		win_putc(win, ' ', 1);
@@ -520,14 +520,14 @@ int max, color, numeric;
 	win_putc(win, ' ', 1);
 }
 
-sub_591a()
+flip_draw()
 {
-	set_cursor(dat_522a, dat_5228, dat_5226);
-	if (dat_522e[dat_522c] >= 16)
-		sub_251d(dat_522a, dat_5232[dat_522c], dat_522e[dat_522c] - 15);
+	set_cursor(flip_win, flip_x, flip_y);
+	if (flip_color[flip_now] >= 16)
+		puts_font(flip_win, flip_text[flip_now], flip_color[flip_now] - 15);
 	else
-		win_puts(dat_522a, dat_5232[dat_522c], dat_522e[dat_522c]);
-	dat_522c = (dat_522c + 1) % 2;
+		win_puts(flip_win, flip_text[flip_now], flip_color[flip_now]);
+	flip_now = (flip_now + 1) % 2;
 }
 
 /* Wait for one of keys or a click in one of rects; returns its number. */
@@ -538,22 +538,22 @@ struct rect *rects;
 	int r, old;
 
 	old = anim_frame;
-	if (dat_522c != -1)
-		sub_591a();
-	sub_280c();
-	dat_4fc4 = 0;
+	if (flip_now != -1)
+		flip_draw();
+	flush_keys();
+	by_mouse = 0;
 	for (;;) {
-		while ((r = sub_2643(1)) == 0) {
-			r = sub_0bd8(rects);
-			if (dat_3596 == 1) {
-				dat_4fc4 = 1;
+		while ((r = key_ready(1)) == 0) {
+			r = mouse_rect(rects);
+			if (mouse_click == 1) {
+				by_mouse = 1;
 				return r - 1;
 			}
 			anim_step();
-			if (dat_4358 == -2 && dat_522c != -1 && anim_frame == old)
-				sub_591a();
+			if (draw_step == -2 && flip_now != -1 && anim_frame == old)
+				flip_draw();
 		}
-		if ((r = sub_3350(keys, (unsigned char)sub_2724(1))) >= 0)
+		if ((r = find_char(keys, (unsigned char)read_key(1))) >= 0)
 			return r;
 	}
 }
@@ -562,12 +562,12 @@ struct rect *rects;
 anim_delay(n)
 int n;
 {
-	sub_280c();
+	flush_keys();
 	n *= 10;
 	while (n > 0) {
-		if (sub_0c42())
+		if (any_click())
 			return;
-		if (sub_2643(1) && sub_2724(1) == '\r')
+		if (key_ready(1) && read_key(1) == '\r')
 			return;
 		anim_step();
 		n--;
@@ -580,32 +580,32 @@ wait_enter()
 	int blink;
 
 	blink = 3;
-	sub_280c();
+	flush_keys();
 	do {
-		while (sub_2643(1) == 0) {
-			if (sub_0c42())
+		while (key_ready(1) == 0) {
+			if (any_click())
 				return;
 			anim_step();
-			if (dat_4358 == -2) {
+			if (draw_step == -2) {
 				set_cursor(text_win, 0x27, text_bottom);
 				if (blink < 2)
 					win_putc(text_win, ' ', 1);
 				else
-					sub_23e3(text_win, 0x7e, 1);
+					putc_font(text_win, 0x7e, 1);
 				blink = (blink + 1) % 4;
 			}
 		}
-	} while (sub_2724(1) != 13);
+	} while (read_key(1) != 13);
 }
 
-sub_5af3(f)
+end_page(f)
 int f;
 {
 	if (f == 1)
-		anim_delay(dat_4fca);
+		anim_delay(text_delay);
 	else {
 		wait_enter();
-		sub_02f0(text_win, 1);
+		win_wipe(text_win, 1);
 		text_row = 0;
 	}
 }
@@ -619,7 +619,7 @@ int f;
 {
 	int x, k;
 
-	while ((k = sub_3350("!%#&]@", *s)) >= 0) {
+	while ((k = find_char("!%#&]@", *s)) >= 0) {
 		switch (k) {
 		case 0:
 			s++;
@@ -627,7 +627,7 @@ int f;
 			break;
 		case 1:
 			s++;
-			anim_delay(dat_4fca);
+			anim_delay(text_delay);
 			break;
 		case 2:
 			s++;
@@ -644,17 +644,17 @@ int f;
 			break;
 		case 4:
 			s++;
-			sub_02f0(text_win, 1);
+			win_wipe(text_win, 1);
 			text_row = 0;
 			break;
 		case 5:
 			s++;
-			sub_5af3(0);
+			end_page(0);
 			break;
 		}
 	}
 	if (text_row > text_bottom)
-		sub_5af3(0);
+		end_page(0);
 	x = 20 - (strlen(s) + 1) / 2;
 	switch (*s) {
 	case '$':
@@ -669,7 +669,7 @@ int f;
 	set_cursor(text_win, x, text_row);
 	text_col = x;
 	text_row++;
-	win_puts(text_win, s, dat_0002);
+	win_puts(text_win, s, event_color);
 }
 
 /* Show messages msg, msg+1, ... until one is missing. */
@@ -680,8 +680,8 @@ int msg, f;
 
 	text_col = 0;
 	text_row = 0;
-	sub_3118(active_window);
-	sub_3118(dat_4fb2);
+	win_hide(active_window);
+	win_hide(bottom_win);
 	text_win = open_window(0, 0x13, 0x28, 5, 0x1e, -1, 0, 1);
 	text_bottom = 4;
 	do {
@@ -691,11 +691,11 @@ int msg, f;
 			msg++;
 		}
 	} while (msg_missing == 0);
-	sub_5af3(f);
+	end_page(f);
 	close_window(text_win, 0);
 	text_win = 0;
-	sub_31d1(active_window);
-	sub_31d1(dat_4fb2);
+	win_show(active_window);
+	win_show(bottom_win);
 }
 
 /* Show a line of text for a while. */
@@ -703,17 +703,17 @@ notice(str, beep)
 char *str;
 int beep;
 {
-	sub_3118(active_window);
-	sub_3118(dat_4fb2);
+	win_hide(active_window);
+	win_hide(bottom_win);
 	text_win = open_window(0, 0x13, 0x28, 5, 0x1e, -1, 0, 1);
 	center_text(text_win, str, 1, 5);
 	if (beep != 0)
 		play_sound(0);
-	anim_delay(dat_4fca);
+	anim_delay(text_delay);
 	close_window(text_win, 0);
 	text_win = 0;
-	sub_31d1(active_window);
-	sub_31d1(dat_4fb2);
+	win_show(active_window);
+	win_show(bottom_win);
 }
 
 /* The same for message msg, with the npc's name in it. */
@@ -734,7 +734,7 @@ int i, colw, rows, x0, y0;
 char *str;
 {
 	set_cursor(win, i / rows * colw + x0, i % rows + y0);
-	sub_251d(win, str, 3);
+	puts_font(win, str, 3);
 }
 
 /*
@@ -758,8 +758,8 @@ int first, *avail, x0, y0, colw, rows, hilite, cancel, sel;
 		py = active_window->cy;
 		get_message(0x7eb, lbl1);
 		get_message(0x7ec, lbl2);
-		if (dat_0846 == 1)
-			sub_251d(active_window, lbl1, 3);
+		if (mouse_on == 1)
+			puts_font(active_window, lbl1, 3);
 		else
 			win_puts(active_window, lbl2, 0 - hilite);
 	}
@@ -771,26 +771,26 @@ int first, *avail, x0, y0, colw, rows, hilite, cancel, sel;
 			cy = n % rows + y0;
 			set_cursor(win, cx, cy);
 			get_message(first + i, text[n]);
-			if (dat_0846 == 0 && cancel == 0 && n == sel)
+			if (mouse_on == 0 && cancel == 0 && n == sel)
 				win_puts(win, text[n], 0 - hilite);
 			else
-				sub_251d(win, text[n], 3);
+				puts_font(win, text[n], 3);
 			map[n] = i;
-			sub_0c16(n, win->x + cx, win->y + cy,
+			set_rect(n, win->x + cx, win->y + cy,
 			    strlen(text[n]) + win->x + cx - 1, win->y + cy);
 			n++;
 		}
 		i++;
 	}
-	sub_0c16(n, 0xff, 0, 0, 0);
+	set_rect(n, 0xff, 0, 0, 0);
 	if (cancel == 1) {
-		sub_0c16(n, active_window->x + px, active_window->y + py,
+		set_rect(n, active_window->x + px, active_window->y + py,
 		    strlen(lbl2) + active_window->x + px - 1, active_window->y + py);
-		sub_0c16(n + 1, 0xff, 0, 0, 0);
+		set_rect(n + 1, 0xff, 0, 0, 0);
 	}
 	sel = cancel == 1 ? -1 : sel;
 	do {
-		if (dat_0846 == 0) {
+		if (mouse_on == 0) {
 			if (sel == -1) {
 				set_cursor(active_window, px, py);
 				win_puts(active_window, lbl2, 0 - hilite);
@@ -799,8 +799,8 @@ int first, *avail, x0, y0, colw, rows, hilite, cancel, sel;
 				win_puts(win, text[sel], 0 - hilite);
 			}
 		}
-		i = get_choice(menu_keys, dat_3598);
-		if (dat_4fc4 == 1) {
+		i = get_choice(menu_keys, click_rects);
+		if (by_mouse == 1) {
 			sel = i < n ? i : -1;
 			i = 5;
 		} else
@@ -831,7 +831,7 @@ int first, *avail, x0, y0, colw, rows, hilite, cancel, sel;
 			case 4:
 				if (sel == -1) {
 					set_cursor(active_window, px, py);
-					sub_251d(active_window, lbl1, 3);
+					puts_font(active_window, lbl1, 3);
 					sel = 0;
 				} else if (sel % rows < rows - 1 && sel + 1 < n) {
 					draw_menu_item(win, sel, colw, rows, x0, y0, text[sel]);
@@ -851,7 +851,7 @@ struct window *win;
 int n;
 {
 	set_cursor(win, n % 2 * 9 + 2, n / 2 + 1);
-	sub_251d(win, party[n].name, 3);
+	puts_font(win, party[n].name, 3);
 }
 
 /* Prompt with message msg and pick a member; with cancel == 1 the
@@ -870,20 +870,20 @@ int msg, cancel;
 	if (nparty < 2)
 		return 0;
 	win = open_window(0, 0x13, 0x13, 5, 0x19, -4, 0, 0);
-	sub_32be(win, 0x20, 3, 0);
-	sub_09fb(active_window, 0);
-	sub_0a42(active_window, 0);
+	win_fill(win, 0x20, 3, 0);
+	win_pattern(active_window, 0);
+	win_ornament(active_window, 0);
 	get_message(msg, msg_buf);
 	prompt(msg_buf, cancel == 1 ? 5 : 0);
-	sub_2a63();
+	redraw_all();
 	if (cancel == 1) {
 		active_window->cx++;
 		px = active_window->cx;
 		py = active_window->cy;
 		get_message(0x7eb, lbl1);
 		get_message(0x7ec, lbl2);
-		if (dat_0846 == 1)
-			sub_251d(active_window, lbl1, 3);
+		if (mouse_on == 1)
+			puts_font(active_window, lbl1, 3);
 		else
 			win_puts(active_window, lbl2, -5);
 	}
@@ -891,19 +891,19 @@ int msg, cancel;
 		x = i % 2 * 9 + 2;
 		y = i / 2 + 1;
 		set_cursor(win, x, y);
-		sub_251d(win, party[i].name, 3);
-		sub_0c16(i, win->x + x, win->y + y,
+		puts_font(win, party[i].name, 3);
+		set_rect(i, win->x + x, win->y + y,
 		    strlen(party[i].name) + win->x + x - 1, win->y + y);
 	}
-	sub_0c16(nparty, 0xff, 0, 0, 0);
+	set_rect(nparty, 0xff, 0, 0, 0);
 	if (cancel == 1) {
-		sub_0c16(nparty, active_window->x + px, active_window->y + py,
+		set_rect(nparty, active_window->x + px, active_window->y + py,
 		    strlen(lbl2) + active_window->x + px - 1, active_window->y + py);
-		sub_0c16(nparty + 1, 0xff, 0, 0, 0);
+		set_rect(nparty + 1, 0xff, 0, 0, 0);
 	}
 	sel = cancel == 1 ? -1 : 0;
 	do {
-		if (dat_0846 == 0) {
+		if (mouse_on == 0) {
 			if (sel == -1) {
 				set_cursor(active_window, px, py);
 				win_puts(active_window, lbl2, -5);
@@ -912,8 +912,8 @@ int msg, cancel;
 				win_puts(win, party[sel].name, -5);
 			}
 		}
-		c = get_choice(menu_keys, dat_3598);
-		if (dat_4fc4 == 1) {
+		c = get_choice(menu_keys, click_rects);
+		if (by_mouse == 1) {
 			sel = c < nparty ? c : -1;
 			c = 5;
 		} else
@@ -944,7 +944,7 @@ int msg, cancel;
 			case 4:
 				if (sel == -1) {
 					set_cursor(active_window, px, py);
-					sub_251d(active_window, lbl1, 3);
+					puts_font(active_window, lbl1, 3);
 					sel = 0;
 				} else if (sel + 2 < nparty) {
 					member_name(win, sel);
@@ -953,7 +953,7 @@ int msg, cancel;
 				break;
 			}
 	} while (c != 5);
-	sub_09fb(active_window, 0);
+	win_pattern(active_window, 0);
 	close_window(win, 0);
 	return sel;
 }
@@ -1056,7 +1056,7 @@ int k, n;
 	int q;
 
 	q = 1;
-	if (dat_00cc[party[n].items[k].kind] == 1) {
+	if (has_charges[party[n].items[k].kind] == 1) {
 		q = party[n].items[k].charges;
 		if (q < 1)
 			q = 1;

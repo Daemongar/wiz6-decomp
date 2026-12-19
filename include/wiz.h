@@ -14,11 +14,11 @@ extern int cur_music;		/* DS:4336 */
 
 extern int game_state, game_state_arg;
 extern int msg_fd, db_fd;
-extern unsigned char dat_3592;	/* install layout: 0-5 */
+extern unsigned char cfg_layout;	/* install layout: 0-5 */
 extern char data_dirs[][20];
 
 char *make_path();
-char sub_2724();
+char read_key();
 
 struct window {
 	unsigned char w, h;	/* +00 size in character cells */
@@ -122,9 +122,9 @@ struct picslot {
 	unsigned char nparts;	/* +138 */
 	unsigned char f139;	/* always 5 */
 };				/* 0x13a bytes */
-extern struct picslot dat_36de[];
-extern unsigned char dat_432c[];	/* picture loaded in each slot, 0xff = none */
-extern char dat_4322[];
+extern struct picslot picslots[];
+extern unsigned char slot_pic[];	/* picture loaded in each slot, 0xff = none */
+extern char slot_busy[];
 extern int pic_fd;
 
 struct spell {
@@ -133,7 +133,7 @@ struct spell {
 	unsigned char target;
 	unsigned char casters;	/* bit set of caster kinds that can learn it */
 };
-extern struct spell dat_00de[];		/* by spell number */
+extern struct spell spells[];		/* by spell number */
 
 struct itemrec {			/* item database record, 0x4a bytes */
 	char name[16];
@@ -158,7 +158,7 @@ struct itemrec {			/* item database record, 0x4a bytes */
 	unsigned char ways;		/* +48: bit set of ways to attack */
 	unsigned char f49;
 };
-extern unsigned char dat_00cc[];	/* by item kind: 1 = has charges */
+extern unsigned char has_charges[];	/* by item kind: 1 = has charges */
 
 struct chest {			/* treasure database record (db_io 7), 0x28 bytes */
 	struct {
@@ -170,3 +170,12 @@ struct chest {			/* treasure database record (db_io 7), 0x28 bytes */
 	unsigned char f26;
 	unsigned char pic;		/* +27: 0 = not in a chest */
 };
+
+struct timed { int time, power; };	/* minutes left */
+extern struct timed effects[];		/* DS:4ec8: spells on the party, by: */
+#define DIRECTION 0			/* time: shows the compass; power: 1 = flying */
+#define BLADE 1				/* better to-hit */
+#define DETECT 2			/* percent chance of noticing secrets */
+#define ARMORPLATE 3
+#define SCREEN 4			/* magic screen */
+#define LEVITATE 5			/* no damage from traps underfoot */

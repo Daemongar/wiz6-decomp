@@ -12,7 +12,7 @@ main()
 	for (;;) {
 		switch (game_state) {
 		case 8:
-			sub_1124(3, 0);
+			need_disk(3, 0);
 		case 0:
 		case 1:
 		case 2:
@@ -20,12 +20,12 @@ main()
 			break;
 		case 7:
 		case 24:
-			sub_1124(1, 0);
+			need_disk(1, 0);
 		case 4:
 			r = ovloader("WBASE");
 			break;
 		case 25:
-			sub_1124(2, game_state_arg);
+			need_disk(2, game_state_arg);
 			game_state = 5;
 		case 5:
 		case 6:
@@ -62,10 +62,10 @@ main()
 			r = ovloader("WDOPT");
 			break;
 		case 3:
-			sub_0000(0);
+			shutdown(0);
 			exit(0);
 			break;
 		}
-		sub_3640();
+		stop_sound();
 	}
 }

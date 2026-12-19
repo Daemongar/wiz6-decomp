@@ -2,10 +2,10 @@
 
 long lmalloc();
 
-extern long dat_07d2[14];	/* far buffers released at shutdown */
-extern long dat_080a[14];
+extern long map_store[14];	/* far buffers released at shutdown */
+extern long event_store[14];
 extern int db_fd, msg_fd;	/* open file handles */
-extern int dat_0846;
+extern int mouse_on;
 
 /* Release resources; how much depends on how far startup got (the exit code). */
 shutdown(code)
@@ -29,10 +29,10 @@ int code;
 	case 20:
 	case 21:
 		for (i = 0; i < 14; i++) {
-			if (dat_07d2[i])
-				lfree(dat_07d2[i]);
-			if (dat_080a[i])
-				lfree(dat_080a[i]);
+			if (map_store[i])
+				lfree(map_store[i]);
+			if (event_store[i])
+				lfree(event_store[i]);
 		}
 	case 9:
 	case 10:
@@ -45,15 +45,15 @@ int code;
 	case 6:
 	case 7:
 		flag = 1;
-		if (dat_0846 == 1)
-			sub_36c4();
+		if (mouse_on == 1)
+			mouse_hide();
 	case 1:
 	case 2:
 		;
 	}
-	sub_3640();
+	stop_sound();
 	if (flag == 1)
-		sub_1c3b();
+		video_done();
 }
 
 die(code)

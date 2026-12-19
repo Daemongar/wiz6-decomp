@@ -24,9 +24,9 @@ Where the work stands and how to pick it up. Last updated 2026-12-19.
 
 ## Suggested next step
 
-WROOT's hand-written asm (CS:1462-36DC: graphics, keyboard, mouse, sound, far memory; it needs an assembler harness instead of `cmatch.py`), or naming the remaining globals and struct fields. `FORMATS.md` already explains the sound player, the sound and message unpackers and the `.PIC` and `MAZEDATA` routines in EGA.DRV. `tools/data.py` shows what is in a field across all records, which helps to name it.
+WROOT's hand-written asm (CS:1462-36DC: graphics, keyboard, mouse, sound, far memory; it needs an assembler harness instead of `cmatch.py`). `FORMATS.md` already explains the sound player, the sound and message unpackers and the `.PIC` and `MAZEDATA` routines in EGA.DRV. All functions and variables the C uses have names, apart from two that are written but never read (`dat_43c8`, `dat_5280`). The struct fields still called `fNN` are ones the C code never reads. `tools/data.py` shows what is in a field across all records.
 
-What worked for WTREA, WMNPC and WPCVW: sketch the whole overlay, put all names in `names.txt` with a script, copy the shared functions by script (address map from `shared.py`), write the rest from the sketch in one go, then run `alldiff.sh`. In WMNPC 95 of the 115 functions outside the view matched on the first compile, in WPCVW 92 of 101. `tools/msg.py` shows the texts behind message numbers, which explains most of the code. Overlays that include `mazeview.c` only need `view.c` plus names.txt entries: CS names at the WMAZE address plus the code delta, and the view's BSS names (vdepth ... vk_sider) at the WMAZE address plus the BSS delta (WDOPT: +0x5b8 code, +0x3d2 BSS; WPOPS: +0x118e code, WDOPT's BSS - 0x398; WTREA: +0x1c00 from WDOPT's code, its BSS - 0x190; WMNPC: +0x583b from WDOPT's code, its BSS + 0x1692). Get the deltas by comparing the `draw_maze` disassembly. `struct maze` and `struct mevents` are now in `include/maze.h`; the party position is DS:4f9a (facing), 4f9c (map z), 4f9e (y), 4fa0 (x). Event records: `mevents.n[]` is the event type (dispatcher `run_events`, CS:c8eb).
+What worked for WTREA, WMNPC and WPCVW: sketch the whole overlay, put all names in `names.txt` with a script, copy the shared functions by script (address map from `shared.py`), write the rest from the sketch in one go, then run `alldiff.sh`. In WMNPC 95 of the 115 functions outside the view matched on the first compile, in WPCVW 92 of 101. `tools/msg.py` shows the texts behind message numbers, which explains most of the code. Overlays that include `mazeview.c` only need `view.c` plus names.txt entries: CS names at the WMAZE address plus the code delta, and the view's BSS names (vdepth ... vk_sider) at the WMAZE address plus the BSS delta (WDOPT: +0x5b8 code, +0x3d2 BSS; WPOPS: +0x118e code, WDOPT's BSS - 0x398; WTREA: +0x1c00 from WDOPT's code, its BSS - 0x190; WMNPC: +0x583b from WDOPT's code, its BSS + 0x1692). Get the deltas by comparing the `draw_maze` disassembly. `struct maze` and `struct mevents` are now in `include/maze.h`; the party position is DS:4f9a (facing), 4f9c (map z), 4f9e (y), 4fa0 (x). Event records: `mevents.kind[]` is the event type (dispatcher `run_events`, CS:c8eb).
 
 ## Workflow per overlay
 
@@ -59,16 +59,20 @@ What worked for WTREA, WMNPC and WPCVW: sketch the whole overlay, put all names 
 - **Levels:** experience tables are `db_io` type 0, 16 longs per class; from level 16 on each level costs the same. After a class change `old_level` keeps the old level, and until it is reached again levels give 1 hit point and no to-hit.
 - **Merging:** nine recipes at DS:0546 (two items, result).
 
+## Hidden copy protection
+
+`fight_ptr` points at `fight_mon` only after the question from the manual has been answered (`protection` in WBASE; `get_line` also sets it once three characters are typed). Until then it points at `cracked`. If the question is cut out of the program, the first encounter writes its monster number to `cracked`, and from then on `strike` in WMEXE rolls 0 for every attack, which always misses.
+
 ## Treasure data (WTREA)
 
-`dat_43c4` is the treasure number (-1 = none; from the maze event or the monster record) and `dat_43c6` the experience won. `db_io` type 7 reads a 0x28-byte record, `struct chest` in `wiz.h`: six loot entries (`a`, `b`, kind, percent chance; kind 1 = gold from b to a, 2 = item number a + rnd(b), 4 = experience a * b), a bit set of possible traps at +24, and the chest picture at +27 (0 = no chest). Trap names are messages 0x14b4 + trap number; 0 is no trap.
+`loot_rec` is the treasure number (-1 = none; from the maze event or the monster record) and `fight_exp` the experience won. `db_io` type 7 reads a 0x28-byte record, `struct chest` in `wiz.h`: six loot entries (`a`, `b`, kind, percent chance; kind 1 = gold from b to a, 2 = item number a + rnd(b), 4 = experience a * b), a bit set of possible traps at +24, and the chest picture at +27 (0 = no chest). Trap names are messages 0x14b4 + trap number; 0 is no trap.
 
 ## People in the maze (WMNPC)
 
 Structures are in `include/npc.h`. `ovmain` is at CS:6a6d, not at the start of the overlay.
 
 - **Record** (`struct npc`, `db_io` type 5, number `npc_num` = DS:433a): name, eight events, 20 script numbers, message numbers for greeting, goodbye, rumors and topics, price percentages, two wanted items, gold, scripts run before each menu, the monster it fights as, picture, level, treasure record of its wares, sound.
-- **Scripts** (`db_io` type 6, eight steps of `int a; unsigned char b, op`): `run_script` has a comment for each of the 45 ops. Return 1 means the meeting is over. Event bits are kept per map (`dat_4eec`, for good in `scen_hdr`) and per npc (`npc_flags`, for good in `dat_34a0`).
+- **Scripts** (`db_io` type 6, eight steps of `int a; unsigned char b, op`): `run_script` has a comment for each of the 45 ops. Return 1 means the meeting is over. Event bits are kept per map (`event_bits`, for good in `scen_hdr`) and per npc (`npc_flags`, for good in `npc_saved`).
 - **Events** (`npc_event`): an action of the party (gave an item or gold, sold, bought, fought, parted, was caught stealing) is looked up in the record and runs a script.
 - **Conversation** (`talk.c`): `expand` replaces synonyms, `parse_word` crosses out words it knows and fills `struct talk`, `clarify` asks back when something is missing, `respond` answers. The vocabulary is in messages 1b58-1c20. Topics are five messages each (word, who, what, how, where): the npc's own first, then the common ones from 1f40. A topic's first character minus a space is a link to an earlier topic with the same answers.
 - **Bug in the game:** `give` does not declare `atol`, so gold is cut to 16 bits: giving 32,768 or more is refused or gives another amount.
@@ -137,13 +141,13 @@ All are in `include/wiz.h`, `include/combat.h` (groups, members, monsters, sprit
 
 - `struct pc`: party member, 0x1b0 bytes, `party[]` at DS:43e8. `skill[]` starts at +0x134. `items[22]` +40, `slots[2]` +f0, `equip[8]` +110, `stats[8]` +12c (str int pie vit dex spd per kar), `skill[30]` +134, `resist[14]` +152, `ac[8]` +160, `spells[]` +188 (known-spell bits), `race` +19d, `sex` +19e, `klass` +19f.
 - `struct item`: +0 item number, +2 weight, +4 kind, +6 charges, +7 flags (see Characters and items).
-- `struct picslot`: picture slot, 0x13a bytes, `dat_36de[]`.
+- `struct picslot`: picture slot, 0x13a bytes, `picslots[]`.
   - +6: width table
   - +39: y offsets
   - +7b: `cels[]`
   - +11c: `off[2][5][2]`
   - +134: `n`
-- `struct group` (0x1a0 bytes) and `struct member` (0x2c bytes), in `dat_43a8[7]`. Group 0 is the party, 1-3 (up to 5) the monsters, 6 the allies. Action codes are in `member.action` (0 fight, 1 parry, 2 the party runs, 3 spell, 4 item, 5 move in the line, 6 hide, 7 slip away, 8 breath, 10 none), its arguments in `arg[2]`.
-- `struct monster`: 0xde bytes, in `dat_43b6[7]`. Record 0 is filled with the party member involved while an action runs.
+- `struct group` (0x1a0 bytes) and `struct member` (0x2c bytes), in `groups[7]`. Group 0 is the party, 1-3 (up to 5) the monsters, 6 the allies. Action codes are in `member.action` (0 fight, 1 parry, 2 the party runs, 3 spell, 4 item, 5 move in the line, 6 hide, 7 slip away, 8 breath, 10 none), its arguments in `arg[2]`.
+- `struct monster`: 0xde bytes, in `mon_recs[7]`. Record 0 is filled with the party member involved while an action runs.
 - `grid[2][5]` (DS:4362) records which group stands at each combat position.
 - `sprites[]` / `nsprites` form the combat draw list.

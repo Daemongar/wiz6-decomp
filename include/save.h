@@ -8,8 +8,6 @@ struct scenhdr {		/* SCENARIO.HDR / savegame header, DS:33f8 */
 	unsigned char mouse, adapter;
 };
 
-struct timed { int time, power; };
-
 struct savestate {		/* 0x42 bytes after the scenario records */
 	int map;
 	int x, y, lx, ly, region, facing;	/* lx, ly: inside the region */

@@ -8,20 +8,20 @@
 extern char *strcpy(), *ltoa();
 extern struct dice mkdice();
 
-extern int dat_433a, dat_4338, dat_4354;	/* who the next fight is against */
-extern int dat_4f9a;			/* position: facing, region, x?, y?, level... */
-extern int dat_4f9c, dat_4f9e, dat_4fa0, dat_4fa2, dat_4fa4;
-extern int dat_4ee8;
-extern int dat_4ec8, dat_4ecc, dat_4ece, dat_4ed0, dat_4ed2, dat_4ed4, dat_4ed6;
-extern int dat_4ed8, dat_4eda, dat_4edc;
-extern char scen_hdr[][10];
-extern int dat_0004[];
+extern int fight_mon, in_lair, no_escape;	/* who the next fight is against */
+extern int cur_facing;			/* position: facing, region, x?, y?, level... */
+extern int cur_region, cur_ly, cur_lx, cur_y, cur_x;
+extern int cur_event;
 
-extern int dat_5226, dat_5228;		/* label that blinks in the spell menu */
-extern struct window *dat_522a;
-extern int dat_522c;			/* which of the two is next, -1 = none */
-extern int dat_522e[];
-extern char dat_5232[][24];
+
+extern char scen_hdr[][10];
+extern int school_colors[];
+
+extern int flip_y, flip_x;		/* label that blinks in the spell menu */
+extern struct window *flip_win;
+extern int flip_now;			/* which of the two is next, -1 = none */
+extern int flip_color[];
+extern char flip_text[][24];
 extern int spell_target;
 
 extern int nlist, list[];
@@ -33,8 +33,8 @@ extern long ware_price[];
 
 ovmain()
 {
-	dat_522c = -1;
-	npc_num = dat_433a;
+	flip_now = -1;
+	npc_num = fight_mon;
 	npc_main();
 	return 0;
 }
@@ -55,7 +55,7 @@ int n, id, cnt;
 	fresh = 1;
 	slot = party[n].nitems;
 	for (i = party[n].nitems - 1; i >= 0; i--)
-		if (party[n].items[i].id == id && dat_00cc[party[n].items[i].kind] == 1
+		if (party[n].items[i].id == id && has_charges[party[n].items[i].kind] == 1
 		    && party[n].items[i].charges + cnt <= 250) {
 			slot = i;
 			fresh = 0;
@@ -65,7 +65,7 @@ int n, id, cnt;
 		slot = party[n].nbag + 10;
 		for (i = party[n].nbag - 1; i >= 0; i--) {
 			j = i + 10;
-			if (party[n].items[j].id == id && dat_00cc[party[n].items[j].kind] == 1
+			if (party[n].items[j].id == id && has_charges[party[n].items[j].kind] == 1
 			    && party[n].items[j].charges + cnt <= 250) {
 				slot = j;
 				fresh = 0;
@@ -126,8 +126,8 @@ open_text()
 	text_margin = 0;
 	text_col = 0;
 	text_row = 0;
-	sub_3118(active_window);
-	sub_3118(dat_4fb2);
+	win_hide(active_window);
+	win_hide(bottom_win);
 	text_win = open_window(0, 0x13, 0x28, 5, 0x1e, -1, 0, 1);
 }
 
@@ -135,8 +135,8 @@ close_text()
 {
 	close_window(text_win, 0);
 	text_win = 0;
-	sub_31d1(active_window);
-	sub_31d1(dat_4fb2);
+	win_show(active_window);
+	win_show(bottom_win);
 }
 
 /* Print a line of a story centred; ! skips a line, ^ starts below the line before. */
@@ -157,7 +157,7 @@ char *s;
 	set_cursor(text_win, x, text_row);
 	text_col = x;
 	text_row++;
-	win_puts(text_win, s, dat_0002);
+	win_puts(text_win, s, event_color);
 }
 
 /* Show the messages from msg on a full screen and wait for a key. Endings 0-2 of
@@ -186,7 +186,7 @@ int msg, ending;
 	} while (msg_missing == 0);
 	blink = 3;
 	i = 0;
-	sub_280c();
+	flush_keys();
 	go = 1;
 	do {
 		if (i == 10) {
@@ -195,16 +195,16 @@ int msg, ending;
 			if (blink < 2)
 				win_putc(text_win, ' ', 1);
 			else
-				sub_23e3(text_win, 0x7e, 1);
+				putc_font(text_win, 0x7e, 1);
 			blink = (blink + 1) % 4;
 		} else {
 			i++;
-			sub_2858();
-			sub_2858();
+			wait_short();
+			wait_short();
 		}
-		if (sub_0c42())
+		if (any_click())
 			go = 0;
-		if (sub_2643(1) == 1 && sub_2724(1) == '\r')
+		if (key_ready(1) == 1 && read_key(1) == '\r')
 			go = 0;
 	} while (go != 0);
 	close_text();
@@ -215,17 +215,17 @@ int msg, ending;
 	case 0:
 	case 1:
 	case 2:
-		dat_4fa4 = 0x89;
-		dat_4fa2 = 0x97;
-		dat_4fa0 = 1;
-		dat_4f9e = 4;
-		dat_4f9c = 2;
+		cur_x = 0x89;
+		cur_y = 0x97;
+		cur_lx = 1;
+		cur_ly = 4;
+		cur_region = 2;
 		game_state_arg = 12;
-		dat_4f9a = 2;
+		cur_facing = 2;
 		for (i = 0; i < nparty; i++)
-			sub_2881(party[i].endings, ending, 1);
+			set_bit(party[i].endings, ending, 1);
 		game_state = 6;
-		dat_4fce = 0x12;
+		next_state = 0x12;
 		return 1;
 	case 3:
 		return 1;
@@ -264,19 +264,19 @@ int who, n;
 			break;
 		case 2:		/* attack */
 			npc_notice(0x605, 1);
-			dat_433a = npc.mon;
-			dat_4338 = 1;
-			dat_4354 = 0;
+			fight_mon = npc.mon;
+			in_lair = 1;
+			no_escape = 0;
 			npc_leaves = 0;
 			game_state = 10;
-			dat_4fce = 0x12;
+			next_state = 0x12;
 			return 1;
 		case 3:		/* leave */
 			if (s[i].b == 0)
 				npc_notice(0x606, 0);
 			npc_leaves = 1;
 			game_state = 5;
-			dat_4fce = 0x12;
+			next_state = 0x12;
 			return 1;
 		case 4:		/* show picture b in slot a / 256, column a % 256 */
 			j = s[i].a / 256;
@@ -316,25 +316,25 @@ int who, n;
 			wait_enter();
 			break;
 		case 8:		/* step back and turn around */
-			switch (dat_4f9a) {
+			switch (cur_facing) {
 			case 0:
-				dat_4fa2--;
+				cur_y--;
 				break;
 			case 1:
-				dat_4fa4--;
+				cur_x--;
 				break;
 			case 2:
-				dat_4fa2++;
+				cur_y++;
 				break;
 			case 3:
-				dat_4fa4++;
+				cur_x++;
 				break;
 			}
-			dat_4f9a = (dat_4f9a + 2) % 4;
-			locate(&dat_4fa0, &dat_4f9e, &dat_4f9c, dat_4fa4, dat_4fa2);
-			dat_4ee8 = dat_4fa8->first[dat_4f9c];
+			cur_facing = (cur_facing + 2) % 4;
+			locate(&cur_lx, &cur_ly, &cur_region, cur_x, cur_y);
+			cur_event = events->first[cur_region];
 			game_state = 5;
-			dat_4fce = 0x12;
+			next_state = 0x12;
 			return 1;
 		case 9:		/* give item a */
 			x = give_item(who, s[i].a, -1);
@@ -353,7 +353,7 @@ int who, n;
 			break;
 		case 10:	/* take item a */
 			if ((r = has_item(who, s[i].a)) != -1) {
-				if (dat_00cc[party[who].items[r].kind] == 1)
+				if (has_charges[party[who].items[r].kind] == 1)
 					use_charge(who, r);
 				else
 					remove_item(who, r);
@@ -386,38 +386,38 @@ int who, n;
 			break;
 		case 14:	/* set event bit a of the map for now */
 			if ((r = s[i].a) > 0 && r < 0x4f)
-				sub_2881(dat_4eec[game_state_arg], r, s[i].b);
+				set_bit(event_bits[game_state_arg], r, s[i].b);
 			break;
 		case 15:	/* and for good */
 			if ((r = s[i].a) > 0 && r < 0x4f) {
-				sub_2881(dat_4eec[game_state_arg], r, s[i].b);
-				sub_2881(scen_hdr[game_state_arg], r, s[i].b);
+				set_bit(event_bits[game_state_arg], r, s[i].b);
+				set_bit(scen_hdr[game_state_arg], r, s[i].b);
 			}
 			break;
 		case 16:	/* the same for the npc's own bits */
 			if ((r = s[i].a) > 0 && r < 15)
-				sub_2881(npc_flags, r, s[i].b);
+				set_bit(npc_flags, r, s[i].b);
 			break;
 		case 17:
 			if ((r = s[i].a) > 0 && r < 15) {
-				sub_2881(npc_flags, r, s[i].b);
-				sub_2881(dat_34a0[npc_num], r, s[i].b);
+				set_bit(npc_flags, r, s[i].b);
+				set_bit(npc_saved[npc_num], r, s[i].b);
 			}
 			break;
 		case 18:	/* go on only if the bit is clear */
-			if (sub_28af(dat_4eec[game_state_arg], s[i].a) == 1)
+			if (get_bit(event_bits[game_state_arg], s[i].a) == 1)
 				return 0;
 			break;
 		case 19:	/* set */
-			if (sub_28af(dat_4eec[game_state_arg], s[i].a) == 0)
+			if (get_bit(event_bits[game_state_arg], s[i].a) == 0)
 				return 0;
 			break;
 		case 20:
-			if (sub_28af(npc_flags, s[i].a) == 1)
+			if (get_bit(npc_flags, s[i].a) == 1)
 				return 0;
 			break;
 		case 21:
-			if (sub_28af(npc_flags, s[i].a) == 0)
+			if (get_bit(npc_flags, s[i].a) == 0)
 				return 0;
 			break;
 		case 22:	/* go on only with item a */
@@ -447,22 +447,22 @@ int who, n;
 				return 0;
 			break;
 		case 25:	/* run script b if the bit is clear */
-			if (sub_28af(dat_4eec[game_state_arg], s[i].a) == 0)
+			if (get_bit(event_bits[game_state_arg], s[i].a) == 0)
 				if (run_script(who, s[i].b) == 1)
 					return 1;
 			break;
 		case 26:	/* set */
-			if (sub_28af(dat_4eec[game_state_arg], s[i].a) == 1)
+			if (get_bit(event_bits[game_state_arg], s[i].a) == 1)
 				if (run_script(who, s[i].b) == 1)
 					return 1;
 			break;
 		case 27:
-			if (sub_28af(npc_flags, s[i].a) == 0)
+			if (get_bit(npc_flags, s[i].a) == 0)
 				if (run_script(who, s[i].b) == 1)
 					return 1;
 			break;
 		case 28:
-			if (sub_28af(npc_flags, s[i].a) == 1)
+			if (get_bit(npc_flags, s[i].a) == 1)
 				if (run_script(who, s[i].b) == 1)
 					return 1;
 			break;
@@ -550,7 +550,7 @@ int who, n;
 			show_text(rnd(s[i].b) * 2 + s[i].a, 1);
 			break;
 		case 36:	/* turn the party */
-			dat_4f9a = s[i].a;
+			cur_facing = s[i].a;
 			anim_cycle();
 			anim_delay(4);
 			break;
@@ -558,20 +558,20 @@ int who, n;
 			for (j = 0; j < s[i].a; j++) {
 				switch (s[i].b) {
 				case 0:
-					dat_4fa2++;
+					cur_y++;
 					break;
 				case 1:
-					dat_4fa4++;
+					cur_x++;
 					break;
 				case 2:
-					dat_4fa2--;
+					cur_y--;
 					break;
 				case 3:
-					dat_4fa4--;
+					cur_x--;
 					break;
 				}
-				locate(&dat_4fa0, &dat_4f9e, &dat_4f9c, dat_4fa4, dat_4fa2);
-				dat_4ee8 = dat_4fa8->first[dat_4f9c];
+				locate(&cur_lx, &cur_ly, &cur_region, cur_x, cur_y);
+				cur_event = events->first[cur_region];
 				anim_cycle();
 				anim_delay(4);
 			}
@@ -584,15 +584,15 @@ int who, n;
 		case 39:
 			return 1;
 		case 40:	/* to another map */
-			dat_4fa4 = 0x81;
-			dat_4fa2 = 0x84;
-			dat_4fa0 = 1;
-			dat_4f9e = 4;
-			dat_4f9c = 0;
-			dat_4f9a = 0;
+			cur_x = 0x81;
+			cur_y = 0x84;
+			cur_lx = 1;
+			cur_ly = 4;
+			cur_region = 0;
+			cur_facing = 0;
 			game_state_arg = 13;
 			game_state = 6;
-			dat_4fce = 0x12;
+			next_state = 0x12;
 			return 1;
 		case 41:
 			return story(s[i].a, s[i].b);
@@ -703,26 +703,26 @@ int caster, spell, power, target;
 
 	switch (spell) {
 	case 0x35:
-		dat_4ed0 += power * 50;
-		dat_4ed2 = adjust(power * 5 + 0x46, dat_4ed2, 0);
+		effects[DETECT].time += power * 50;
+		effects[DETECT].power = adjust(power * 5 + 0x46, effects[DETECT].power, 0);
 		break;
 	case 0x44:
-		dat_4ed4 += power * 35;
-		dat_4ed6 = adjust((power - 1) / 2 + 1, dat_4ed6, 0);
+		effects[ARMORPLATE].time += power * 35;
+		effects[ARMORPLATE].power = adjust((power - 1) / 2 + 1, effects[ARMORPLATE].power, 0);
 		break;
 	case 0x29:
-		dat_4ecc += power * 50;
-		dat_4ece = adjust((power - 1) / 2 + 1, dat_4ece, 0);
+		effects[BLADE].time += power * 50;
+		effects[BLADE].power = adjust((power - 1) / 2 + 1, effects[BLADE].power, 0);
 		break;
 	case 0x1e:
-		dat_4edc += power * 5;
+		effects[LEVITATE].time += power * 5;
 		break;
 	case 0x26:
-		dat_4ec8 += 100 * power;
+		effects[DIRECTION].time += 100 * power;
 		break;
 	case 0x46:
-		dat_4ed8 += power * 50;
-		dat_4eda = adjust(power * 5, dat_4eda, 0);
+		effects[SCREEN].time += power * 50;
+		effects[SCREEN].power = adjust(power * 5, effects[SCREEN].power, 0);
 		break;
 	case 0xa:
 		a = roll(mkdice(power * 2, 8, power));
@@ -837,7 +837,7 @@ int caster, spell, power, target;
 			str_subst(num_buf, rumor, '^');
 		}
 		notice(num_buf, 0);
-		anim_delay(dat_4fca);
+		anim_delay(text_delay);
 		break;
 	}
 }
@@ -857,7 +857,7 @@ int x, y;
 unsigned char c;
 {
 	set_cursor(win, x, y);
-	sub_23e3(win, c, 2);
+	putc_font(win, c, 2);
 }
 
 /* Draw slot k of the 3x3 grid (-1 is the centre). */
@@ -877,15 +877,15 @@ int flush;
 {
 	register int i;
 
-	sub_32be(win, 0x20, 3, 0);
-	sub_3118(win);
+	win_fill(win, 0x20, 3, 0);
+	win_hide(win);
 	put_glyph(win, 1, 0, 0x45);
 	for (i = 1; i < 4; i++)
 		put_glyph(win, 1, i, 0x47);
 	put_glyph(win, 1, 4, 0x46);
-	sub_31d1(win);
+	win_show(win);
 	if (flush)
-		sub_2b19(win);
+		win_draw(win);
 }
 
 struct grid {
@@ -903,7 +903,7 @@ char c;
 }
 
 struct seg { unsigned char x, y, c, n; };	/* n: length, +128 vertical */
-extern struct seg dat_02ca[];
+extern struct seg frame_segs[];
 
 /* Draw the 49 line segments of the compass frame. */
 draw_shape(win)
@@ -913,16 +913,16 @@ struct window *win;
 	register int i, k;
 
 	for (k = 0; k < 49; k++) {
-		len = dat_02ca[k].n % 128;
-		dir = dat_02ca[k].n / 128;
+		len = frame_segs[k].n % 128;
+		dir = frame_segs[k].n / 128;
 		if (len == 0)
-			put_cell(win, dat_02ca[k].x, dat_02ca[k].y, dat_02ca[k].c);
+			put_cell(win, frame_segs[k].x, frame_segs[k].y, frame_segs[k].c);
 		else if (dir == 0)
-			for (i = dat_02ca[k].x; i < len; i++)
-				put_cell(win, i, dat_02ca[k].y, dat_02ca[k].c);
+			for (i = frame_segs[k].x; i < len; i++)
+				put_cell(win, i, frame_segs[k].y, frame_segs[k].c);
 		else
-			for (i = dat_02ca[k].y; i < len; i++)
-				put_cell(win, dat_02ca[k].x, i, dat_02ca[k].c);
+			for (i = frame_segs[k].y; i < len; i++)
+				put_cell(win, frame_segs[k].x, i, frame_segs[k].c);
 	}
 }
 
@@ -933,8 +933,8 @@ int n;
 {
 	register int i;
 
-	sub_3118(win);
-	sub_32be(win, 0, 1, 0);
+	win_hide(win);
+	win_fill(win, 0, 1, 0);
 	draw_shape(win);
 	put_glyph(win, 1, 1, 0x23);
 	put_glyph(win, 1, 3, 0x24);
@@ -945,7 +945,7 @@ int n;
 	put_glyph(win, 0xd, 3, 0x22);
 	for (i = 0; i < 6; i++) {
 		set_cursor(win, i < 3 ? 3 : 9, i % 3 * 2 + 1);
-		print_int(win, party[n].mana[i].cur, 3, dat_0004[i]);
+		print_int(win, party[n].mana[i].cur, 3, school_colors[i]);
 	}
 	for (i = 0; i < 6; i++)
 		put_char(win, i + 0xf, 3, i + 0x18);
@@ -953,9 +953,9 @@ int n;
 	print_message(0xf75, win, 0x12);
 	set_cursor(win, 0xd, 6);
 	for (i = 0; i < 4; i++)
-		sub_23e3(win, 0x20, 3);
-	sub_31d1(win);
-	sub_2b19(win);
+		putc_font(win, 0x20, 3);
+	win_show(win);
+	win_draw(win);
 }
 
 /* List the spells of a school that member n knows; returns the count. */
@@ -967,7 +967,7 @@ int n, school, *out;
 
 	cnt = 0;
 	for (i = 0; i < 0x52; i++)
-		if (dat_00de[i].school == school && sub_28af(party[n].spells, i) == 1) {
+		if (spells[i].school == school && get_bit(party[n].spells, i) == 1) {
 			out[cnt] = i;
 			cnt++;
 		}
@@ -982,19 +982,19 @@ int unused, c, pos, active, cnt, *list;
 	register int i;
 
 	draw_frame(win, 0);
-	sub_3118(win);
+	win_hide(win);
 	for (i = -2; i <= 2; i++) {
 		if (pos + i >= 0 && pos + i < cnt) {
 			set_cursor(win, 2, i + 2);
 			print_message(list[pos + i] + 0xfa0, win,
-			    active == 1 && i == 0 ? dat_0004[c] : 0x12);
+			    active == 1 && i == 0 ? school_colors[c] : 0x12);
 			if (active == 1 && i == 0)
 				while (win->cx < 0x11)
-					win_putc(win, 0x20, dat_0004[c]);
+					win_putc(win, 0x20, school_colors[c]);
 		}
 	}
-	sub_31d1(win);
-	sub_2b19(win);
+	win_show(win);
+	win_draw(win);
 }
 
 /* Pick a school, a spell and a power level for member n.
@@ -1017,19 +1017,19 @@ int n;
 	for (c = 0; c < 6; c++) {
 		x = c / 3 * 6 + 1;
 		y = c % 3 * 2 + 1;
-		sub_0c16(c, win1->x + x, win1->y + y, win1->x + x, win1->y + y);
+		set_rect(c, win1->x + x, win1->y + y, win1->x + x, win1->y + y);
 	}
-	sub_0c16(6, win1->x + 0xd, win1->y + 3, win1->x + 0xd, win1->y + 3);
+	set_rect(6, win1->x + 0xd, win1->y + 3, win1->x + 0xd, win1->y + 3);
 	do {
-		sub_0c16(7, 0xff, 0, 0, 0);
+		set_rect(7, 0xff, 0, 0, 0);
 		redraw = 1;
-		dat_522a = win1;
+		flip_win = win1;
 		do {
 			if (redraw == 1) {
-				dat_522c = 1;
+				flip_now = 1;
 				if (school == -1) {
-					dat_5228 = 0xd;
-					dat_5226 = 3;
+					flip_x = 0xd;
+					flip_y = 3;
 					clear_lines(win1, 0xd, 1, 0x14, 1);
 					set_cursor(win1, 0xd, 1);
 					print_message(0xf74, win1, 9);
@@ -1037,25 +1037,25 @@ int n;
 					cnt = -1;
 					draw_frame(win2, 1);
 				} else {
-					dat_5228 = school / 3 * 6 + 1;
-					dat_5226 = school % 3 * 2 + 1;
+					flip_x = school / 3 * 6 + 1;
+					flip_y = school % 3 * 2 + 1;
 					clear_lines(win1, 0xd, 1, 0x14, 1);
 					set_cursor(win1, 0xd, 1);
-					print_message(school + 0xf6e, win1, dat_0004[school]);
+					print_message(school + 0xf6e, win1, school_colors[school]);
 					clear_lines(win1, 0x12, 5, 0x14, 5);
 					cnt = known_spells(n, school, list);
 					draw_spell_list(win2, n, school, 0, 0, cnt, list);
 				}
-				dat_5232[1][0] = 'c';
-				dat_5232[1][1] = 0;
-				dat_522e[1] = 5;
-				dat_5232[0][0] = school + 0x23;
-				dat_5232[0][1] = 0;
-				dat_522e[0] = 0x11;
+				flip_text[1][0] = 'c';
+				flip_text[1][1] = 0;
+				flip_color[1] = 5;
+				flip_text[0][0] = school + 0x23;
+				flip_text[0][1] = 0;
+				flip_color[0] = 0x11;
 				redraw = 0;
 			}
-			c = get_choice(menu_keys, dat_3598);
-			if (dat_4fc4 == 1) {
+			c = get_choice(menu_keys, click_rects);
+			if (by_mouse == 1) {
 				if (c == school)
 					c = 5;
 				else {
@@ -1110,7 +1110,7 @@ int n;
 				}
 		} while (c != 5 || cnt == 0);
 		if (school == -1) {
-			dat_522c = -1;
+			flip_now = -1;
 			close_window(win1, 0);
 			close_window(win2, 0);
 			return -1;
@@ -1118,28 +1118,28 @@ int n;
 		draw_slot(win1, school);
 		pos = 0;
 		back = 0;
-		dat_522a = win2;
-		dat_5228 = 2;
-		dat_5226 = 2;
-		strcpy(dat_5232[0], "               ");
-		dat_522e[0] = 0;
-		sub_0c16(7, win2->x + 1, win2->y, win2->x + 1, win2->y);
-		sub_0c16(8, win2->x + 1, win2->y + 4, win2->x + 1, win2->y + 4);
-		sub_0c16(9, win2->x + 2, win2->y + 2, win2->x + 0x13, win2->y + 2);
-		sub_0c16(10, 0xff, 0, 0, 0);
+		flip_win = win2;
+		flip_x = 2;
+		flip_y = 2;
+		strcpy(flip_text[0], "               ");
+		flip_color[0] = 0;
+		set_rect(7, win2->x + 1, win2->y, win2->x + 1, win2->y);
+		set_rect(8, win2->x + 1, win2->y + 4, win2->x + 1, win2->y + 4);
+		set_rect(9, win2->x + 2, win2->y + 2, win2->x + 0x13, win2->y + 2);
+		set_rect(10, 0xff, 0, 0, 0);
 		do {
-			dat_522c = 1;
-			get_message(list[pos] + 0xfa0, dat_5232[1]);
-			dat_522e[1] = dat_0004[school];
+			flip_now = 1;
+			get_message(list[pos] + 0xfa0, flip_text[1]);
+			flip_color[1] = school_colors[school];
 			draw_spell_list(win2, n, school, pos, 1, cnt, list);
-			cost = dat_00de[list[pos]].cost;
+			cost = spells[list[pos]].cost;
 			set_cursor(win1, 0x12, 5);
 			if (party[n].mana[school].cur < cost)
-				win_puts(win1, "***", dat_0004[school]);
+				win_puts(win1, "***", school_colors[school]);
 			else
-				print_int(win1, cost, 3, dat_0004[school]);
-			c = get_choice(menu_keys, dat_3598);
-			if (dat_4fc4 == 1)
+				print_int(win1, cost, 3, school_colors[school]);
+			c = get_choice(menu_keys, click_rects);
+			if (by_mouse == 1)
 				switch (c) {
 				case 0:
 				case 1:
@@ -1151,7 +1151,7 @@ int n;
 					c = 1;
 					break;
 				case 6:
-					dat_522c = -1;
+					flip_now = -1;
 					close_window(win1, 0);
 					close_window(win2, 0);
 					return -1;
@@ -1182,56 +1182,56 @@ int n;
 	} while (back == 1);
 	spell = list[pos];
 	draw_frame(win2, 0);
-	sub_3118(win2);
+	win_hide(win2);
 	set_cursor(win2, 2, 2);
 	print_message(spell + 0xfa0, win2, 0x12);
-	sub_31d1(win2);
-	sub_2b19(win2);
-	dat_522a = win1;
+	win_show(win2);
+	win_draw(win2);
+	flip_win = win1;
 	power = 1;
-	maxpow = party[n].level - dat_00de[spell].lvl + 1;
+	maxpow = party[n].level - spells[spell].lvl + 1;
 	maxpow = maxpow < 1 ? 1 : maxpow > 6 ? 6 : maxpow;
 	for (c = 0; c < maxpow; c++)
-		sub_0c16(c, win1->x + c + 0xf, win1->y + 3, win1->x + c + 0xf, win1->y + 3);
-	sub_0c16(maxpow, win1->x + 0xd, win1->y + 3, win1->x + 0xd, win1->y + 3);
-	sub_0c16(maxpow + 1, 0xff, 0, 0, 0);
+		set_rect(c, win1->x + c + 0xf, win1->y + 3, win1->x + c + 0xf, win1->y + 3);
+	set_rect(maxpow, win1->x + 0xd, win1->y + 3, win1->x + 0xd, win1->y + 3);
+	set_rect(maxpow + 1, 0xff, 0, 0, 0);
 	redraw = 1;
 	do {
-		cost = dat_00de[spell].cost * power;
+		cost = spells[spell].cost * power;
 		if (redraw == 1) {
 			redraw = 0;
-			dat_522c = 1;
+			flip_now = 1;
 			if (power == 0) {
-				dat_5228 = 0xd;
-				dat_5226 = 3;
-				dat_5232[1][0] = 'c';
-				dat_5232[1][1] = 0;
-				dat_522e[1] = 5;
-				dat_5232[0][0] = 0x22;
-				dat_5232[0][1] = 0;
-				dat_522e[0] = 0x11;
+				flip_x = 0xd;
+				flip_y = 3;
+				flip_text[1][0] = 'c';
+				flip_text[1][1] = 0;
+				flip_color[1] = 5;
+				flip_text[0][0] = 0x22;
+				flip_text[0][1] = 0;
+				flip_color[0] = 0x11;
 				clear_lines(win1, 0xd, 1, 0x14, 1);
 				set_cursor(win1, 0xd, 1);
 				print_message(0xf74, win1, 9);
 				clear_lines(win1, 0x12, 5, 0x14, 5);
 			} else {
-				dat_5228 = power + 0xe;
-				dat_5226 = 3;
-				dat_5232[1][0] = power + 0x17;
-				dat_5232[1][1] = 0;
-				dat_522e[1] = 7;
-				dat_5232[0][0] = 0x20;
-				dat_5232[0][1] = 0;
-				dat_522e[0] = 0;
+				flip_x = power + 0xe;
+				flip_y = 3;
+				flip_text[1][0] = power + 0x17;
+				flip_text[1][1] = 0;
+				flip_color[1] = 7;
+				flip_text[0][0] = 0x20;
+				flip_text[0][1] = 0;
+				flip_color[0] = 0;
 				set_cursor(win1, 0x12, 5);
 				if (party[n].mana[school].cur < cost)
-					win_puts(win1, "***", dat_0004[school]);
+					win_puts(win1, "***", school_colors[school]);
 				else
-					print_int(win1, cost, 3, dat_0004[school]);
+					print_int(win1, cost, 3, school_colors[school]);
 			}
 		}
-		c = get_choice(menu_keys, dat_3598);
-		if (dat_4fc4 == 1) {
+		c = get_choice(menu_keys, click_rects);
+		if (by_mouse == 1) {
 			if (c + 1 == power)
 				c = 5;
 			else {
@@ -1256,7 +1256,7 @@ int n;
 					draw_slot(win1, -1);
 					clear_lines(win1, 0xd, 1, 0x14, 1);
 					set_cursor(win1, 0xd, 1);
-					print_message(school + 0xf6e, win1, dat_0004[school]);
+					print_message(school + 0xf6e, win1, school_colors[school]);
 					power = 1;
 					redraw = 1;
 				} else if (power < maxpow) {
@@ -1268,13 +1268,13 @@ int n;
 				break;
 			}
 	} while (c != 5 || party[n].mana[school].cur < cost);
-	dat_522c = -1;
+	flip_now = -1;
 	close_window(win1, 0);
 	close_window(win2, 0);
 	if (power == 0)
 		return -1;
-	if (dat_00de[spell].target == 1) {
-		sub_2a63();
+	if (spells[spell].target == 1) {
+		redraw_all();
 		if ((spell_target = choose_member(0x7ee, 1)) == -1)
 			return -1;
 	}
@@ -1307,31 +1307,31 @@ int n, pos, active;
 	register int i;
 
 	draw_frame(win, 0);
-	sub_3118(win);
+	win_hide(win);
 	for (i = -2; i <= 2; i++) {
 		if (pos + i >= 0 && pos + i < nlist) {
 			set_cursor(win, 2, i + 2);
 			k = list[pos + i];
 			if (active == 1 && i == 0) {
 				win_puts(win, list_name[k], 3);
-				if (dat_00cc[party[n].items[k].kind] == 1) {
+				if (has_charges[party[n].items[k].kind] == 1) {
 					pad_to(win, 0xf, 3);
 					print_int(win, party[n].items[k].charges, 3, 1);
 				} else
 					pad_to(win, 0x12, 3);
 			} else {
-				sub_251d(win, list_name[k], 3);
-				if (dat_00cc[party[n].items[k].kind] == 1) {
+				puts_font(win, list_name[k], 3);
+				if (has_charges[party[n].items[k].kind] == 1) {
 					set_cursor(win, 0xf, i + 2);
 					print_int(win, party[n].items[k].charges, 3, 0x12);
 				}
 			}
 			set_cursor(win, 0x12, i + 2);
-			sub_23e3(win, (unsigned char)(party[n].items[k].glyph + 1), 4);
+			putc_font(win, (unsigned char)(party[n].items[k].glyph + 1), 4);
 		}
 	}
-	sub_31d1(win);
-	sub_2b19(win);
+	win_show(win);
+	win_draw(win);
 }
 
 /* Add item slot k of member n to the list. */
@@ -1358,21 +1358,21 @@ int n, msg, pos;
 	char lbl[10];
 	int done, unused, sel;
 
-	sub_32be(win, 0x20, 3, 0);
+	win_fill(win, 0x20, 3, 0);
 	win2 = open_window(0x14, 0x13, 0x14, 5, 0x14, -5, 0, 0);
-	sub_32be(win2, 0x20, 3, 0);
+	win_fill(win2, 0x20, 3, 0);
 	str_lower(party[n].name, name);
 	get_message(0x5e4, msg_buf);
 	str_subst(msg_buf, name, '$');
 	prompt(msg_buf, 0);
-	sub_0a42(dat_4fb2, 0);
-	sub_3118(win);
+	win_ornament(bottom_win, 0);
+	win_hide(win);
 	set_cursor(win, 2, 1);
 	print_message(msg, win, 0x12);
 	get_message(0x7f3, lbl);
 	set_cursor(win, 7, 3);
-	sub_251d(win, lbl, 3);
-	sub_31d1(win);
+	puts_font(win, lbl, 3);
+	win_show(win);
 	draw_frame(win2, 0);
 	sel = 0;
 	nlist = 0;
@@ -1389,13 +1389,13 @@ int n, msg, pos;
 	pos = sel;
 	if (pos >= nlist)
 		pos = nlist - 1;
-	sub_2a63();
+	redraw_all();
 	done = 0;
-	sub_0c16(0, win2->x + 2, win2->y + 2, win2->x + 0x10, win2->y + 2);
-	sub_0c16(1, win2->x + 1, win2->y, win2->x + 1, win2->y);
-	sub_0c16(2, win2->x + 1, win2->y + 4, win2->x + 1, win2->y + 4);
-	sub_0c16(3, win->x + 7, win->y + 3, strlen(lbl) + win->x + 7 - 1, win->y + 3);
-	sub_0c16(4, 0xff, 0, 0, 0);
+	set_rect(0, win2->x + 2, win2->y + 2, win2->x + 0x10, win2->y + 2);
+	set_rect(1, win2->x + 1, win2->y, win2->x + 1, win2->y);
+	set_rect(2, win2->x + 1, win2->y + 4, win2->x + 1, win2->y + 4);
+	set_rect(3, win->x + 7, win->y + 3, strlen(lbl) + win->x + 7 - 1, win->y + 3);
+	set_rect(4, 0xff, 0, 0, 0);
 	do {
 		if (done == 1) {
 			set_cursor(win, 7, 3);
@@ -1403,11 +1403,11 @@ int n, msg, pos;
 			draw_items(win2, n, pos, 0);
 		} else {
 			set_cursor(win, 7, 3);
-			sub_251d(win, lbl, 3);
+			puts_font(win, lbl, 3);
 			draw_items(win2, n, pos, 1);
 		}
-		c = get_choice(menu_keys, dat_3598);
-		if (dat_4fc4 == 1)
+		c = get_choice(menu_keys, click_rects);
+		if (by_mouse == 1)
 			switch (c) {
 			case 0:
 				c = 5;
@@ -1465,8 +1465,8 @@ int n;
 		if (rec.spell != 0) {
 			power = rec.spell / 256;
 			spell = rec.spell % 256;
-			if (dat_00de[spell].target == 1) {
-				sub_2a63();
+			if (spells[spell].target == 1) {
+				redraw_all();
 				if ((spell_target = choose_member(0x7f0, 1)) == -1)
 					spell = -1;
 			}
@@ -1484,15 +1484,15 @@ int n;
 {
 	int spell, power;
 
-	sub_32be(win, 0x20, 3, 0);
+	win_fill(win, 0x20, 3, 0);
 	spell = choose_spell(win, n);
-	dat_522c = -1;
+	flip_now = -1;
 	if (spell != -1) {
 		power = spell / 256;
 		spell = spell % 256;
-		party[n].mana[dat_00de[spell].school].cur -= dat_00de[spell].cost * power;
+		party[n].mana[spells[spell].school].cur -= spells[spell].cost * power;
 		cast_effect(n, spell, power, spell_target);
-		party[n].sp -= rnd(power) + dat_00de[spell].lvl + power;
+		party[n].sp -= rnd(power) + spells[spell].lvl + power;
 		if (party[n].sp < 0) {
 			party[n].sp = 0;
 			party[n].cond[2] = rnd(6) + 6;
@@ -1510,31 +1510,31 @@ int n, pos, active;
 	int i, k;
 
 	draw_frame(win, 0);
-	sub_3118(win);
+	win_hide(win);
 	for (i = -2; i <= 2; i++) {
 		if (pos + i >= 0 && pos + i < nwares) {
 			set_cursor(win, 2, i + 2);
 			k = ware[pos + i];
 			if (active == 1 && i == 0) {
 				win_puts(win, ware_name[k], 3);
-				if (dat_00cc[ware_kind[k]] == 1) {
+				if (has_charges[ware_kind[k]] == 1) {
 					pad_to(win, 0xf, 3);
 					print_int(win, ware_count[k], 3, 1);
 				} else
 					pad_to(win, 0x12, 3);
 			} else {
-				sub_251d(win, ware_name[k], 3);
-				if (dat_00cc[ware_kind[k]] == 1) {
+				puts_font(win, ware_name[k], 3);
+				if (has_charges[ware_kind[k]] == 1) {
 					set_cursor(win, 0xf, i + 2);
 					print_int(win, ware_count[k], 3, 0x12);
 				}
 			}
 			set_cursor(win, 0x13, i + 2);
-			sub_23e3(win, (unsigned char)(ware_icon[k] + 1), 4);
+			putc_font(win, (unsigned char)(ware_icon[k] + 1), 4);
 			win->cx++;
-			if (sub_28af(ware_class[k], party[n].klass) == 0
-			    || sub_28af(ware_race[k], party[n].race) == 0
-			    || sub_28af(&ware_sex[k], party[n].sex) == 0)
+			if (get_bit(ware_class[k], party[n].klass) == 0
+			    || get_bit(ware_race[k], party[n].race) == 0
+			    || get_bit(&ware_sex[k], party[n].sex) == 0)
 				print_message(0x61f, win, 0x12);
 			else
 				print_message(ware_kind[k] + 0x60e, win, 0x12);
@@ -1542,8 +1542,8 @@ int n, pos, active;
 			print_long(win, ware_price[k], 7, 0x12);
 		}
 	}
-	sub_31d1(win);
-	sub_2b19(win);
+	win_show(win);
+	win_draw(win);
 }
 
 /* Collect the stock still for sale. */
@@ -1571,7 +1571,7 @@ price_wares()
 		strcpy(ware_name[k], rec.name);
 		ware_kind[k] = rec.kind;
 		ware_count[k] = rec.charges.n * rec.charges.sides + rec.charges.base;
-		if (dat_00cc[rec.kind] == 1)
+		if (has_charges[rec.kind] == 1)
 			rec.price = ware_count[k] * rec.price;
 		ware_price[k] = npc.sell_pct * rec.price / 100;
 		ware_icon[k] = rec.glyph;
@@ -1595,14 +1595,14 @@ int n, pos;
 
 	px = 12;
 	py = 0;
-	sub_3118(active_window);
-	sub_09fb(active_window, 0);
+	win_hide(active_window);
+	win_pattern(active_window, 0);
 	get_message(0x5e5, msg_buf);
 	set_cursor(active_window, 2, 0);
-	sub_251d(active_window, msg_buf, 3);
-	sub_31d1(active_window);
-	sub_2b19(active_window);
-	sub_2b19(dat_4fb2);
+	puts_font(active_window, msg_buf, 3);
+	win_show(active_window);
+	win_draw(active_window);
+	win_draw(bottom_win);
 	get_message(0x5e2, lbl1);
 	get_message(0x5e3, lbl2);
 	list_wares();
@@ -1611,12 +1611,12 @@ int n, pos;
 	if (pos >= nwares)
 		pos = nwares - 1;
 	done = 0;
-	sub_0c16(0, win->x + 2, win->y + 2, win->x + 0x10, win->y + 2);
-	sub_0c16(1, win->x + 1, win->y, win->x + 1, win->y);
-	sub_0c16(2, win->x + 1, win->y + 4, win->x + 1, win->y + 4);
-	sub_0c16(3, active_window->x + px, active_window->y + py,
+	set_rect(0, win->x + 2, win->y + 2, win->x + 0x10, win->y + 2);
+	set_rect(1, win->x + 1, win->y, win->x + 1, win->y);
+	set_rect(2, win->x + 1, win->y + 4, win->x + 1, win->y + 4);
+	set_rect(3, active_window->x + px, active_window->y + py,
 	    strlen(lbl1) + active_window->x + px - 1, active_window->y + py);
-	sub_0c16(4, 0xff, 0, 0, 0);
+	set_rect(4, 0xff, 0, 0, 0);
 	do {
 		if (done == 1) {
 			set_cursor(active_window, px, py);
@@ -1624,11 +1624,11 @@ int n, pos;
 			draw_wares(win, n, pos, 0);
 		} else {
 			set_cursor(active_window, px, py);
-			sub_251d(active_window, lbl1, 3);
+			puts_font(active_window, lbl1, 3);
 			draw_wares(win, n, pos, 1);
 		}
-		c = get_choice(menu_keys, dat_3598);
-		if (dat_4fc4 == 1)
+		c = get_choice(menu_keys, click_rects);
+		if (by_mouse == 1)
 			switch (c) {
 			case 0:
 				c = 5;
@@ -1676,12 +1676,12 @@ int n, pos;
 refuse(msg)
 int msg;
 {
-	sub_09fb(active_window, 1);
+	win_pattern(active_window, 1);
 	get_message(msg, msg_buf);
 	center_text(active_window, msg_buf, 0, 0x12);
 	play_sound(0);
-	anim_delay(dat_4fca);
-	sub_09fb(active_window, 1);
+	anim_delay(text_delay);
+	win_pattern(active_window, 1);
 }
 
 buy(n, pos)
@@ -1712,12 +1712,12 @@ int n;
 	int pos;
 
 	win = open_window(0, 0x13, 0x28, 5, 0x19, -1, 0, 0);
-	sub_32be(win, 0x20, 3, 0);
-	sub_09fb(dat_4fb2, 0);
+	win_fill(win, 0x20, 3, 0);
+	win_pattern(bottom_win, 0);
 	pos = 0;
 	while ((pos = pick_ware(win, n, pos)) != -1)
 		buy(n, pos);
-	sub_0a42(dat_4fb2, 0);
+	win_ornament(bottom_win, 0);
 	close_window(win, 0);
 }
 
@@ -1740,7 +1740,7 @@ int n, k;
 	cnt = party[n].items[k].charges;
 	if (cnt < 1)
 		cnt = 1;
-	if (dat_00cc[rec.kind] == 1)
+	if (has_charges[rec.kind] == 1)
 		rec.price = cnt * rec.price;
 	else
 		rec.price = rec.price * 100 / full * cnt / 100;
@@ -1760,10 +1760,10 @@ int n, k;
 	get_message(0x5f5, msg_buf);
 	ltoa(rec.price, num_buf);
 	str_subst(msg_buf, num_buf, '$');
-	sub_32be(win, 0x20, 3, 0);
-	sub_2b19(win);
+	win_fill(win, 0x20, 3, 0);
+	win_draw(win);
 	set_cursor(win, 10 - (strlen(msg_buf) + 1) / 2, 1);
-	sub_251d(win, msg_buf, 3);
+	puts_font(win, msg_buf, 3);
 	for (c = 0; c <= 1; c++)
 		avail[c] = 1;
 	avail[2] = -1;
@@ -1805,8 +1805,8 @@ int n;
 
 	r = 0;
 	do {
-		sub_32be(win, 0x20, 3, 0);
-		sub_3118(win);
+		win_fill(win, 0x20, 3, 0);
+		win_hide(win);
 		set_cursor(win, 5, 1);
 		print_message(0x62d, win, 0x12);
 		set_cursor(win, 2, 3);
@@ -1816,8 +1816,8 @@ int n;
 		setmem(buf, 9, ' ');
 		buf[9] = 0;
 		win_puts(win, buf, 1);
-		sub_31d1(win);
-		sub_2a63();
+		win_show(win);
+		redraw_all();
 		set_cursor(win, px, py);
 		read_line(win, buf, 8, 5, 1);
 		amt = 0;
@@ -1906,9 +1906,9 @@ int n;
 		if (nwares <= 0)
 			avail[0] = 0;
 		draw_member(n, show_gold);
-		sub_32be(win, 0x20, 3, 0);
+		win_fill(win, 0x20, 3, 0);
 		prompt(text, 0);
-		sub_2a63();
+		redraw_all();
 		c = menu(win, 0x5f0, avail, 4, 1, 7, 2, 5, 0, menu_pos(avail, c));
 		switch (c) {
 		case 0:
@@ -2035,10 +2035,10 @@ npc_menu()
 					close_window(win, 0);
 					return;
 				}
-		sub_32be(win, 0x20, 3, 0);
+		win_fill(win, 0x20, 3, 0);
 		prompt(text, 0);
 		who = -1;
-		sub_2a63();
+		redraw_all();
 		c = menu(win, 0x5fa, avail, 1, 1, 6, 3, 5, 0, 0);
 		switch (c) {
 		case 0:
@@ -2082,12 +2082,12 @@ npc_menu()
 					x = -100;
 				party[i].react[npc_num] = x;
 			}
-			dat_433a = npc.mon;
-			dat_4338 = 1;
-			dat_4354 = 0;
+			fight_mon = npc.mon;
+			in_lair = 1;
+			no_escape = 0;
 			npc_leaves = 0;
 			game_state = 10;
-			dat_4fce = 0x12;
+			next_state = 0x12;
 			c = 7;
 			break;
 		case 7:
@@ -2104,11 +2104,11 @@ npc_menu()
 			    : party[who].react[npc_num])) {
 				if (rnd(2) == 1) {
 					npc_notice(0x605, 1);
-					dat_433a = npc.mon;
-					dat_4338 = 1;
-					dat_4354 = 0;
+					fight_mon = npc.mon;
+					in_lair = 1;
+					no_escape = 0;
 					game_state = 10;
-					dat_4fce = 0x12;
+					next_state = 0x12;
 					c = 7;
 				} else {
 					npc_notice(0x606, 0);
@@ -2164,18 +2164,18 @@ npc_init()
 		sprites[i]->key = 0xff;
 	}
 	nsprites = 0;
-	dat_4358 = -2;
+	draw_step = -2;
 	for (j = 0; j < 2; j++)
 		for (k = 0; k < 5; k++)
 			grid[j][k] = 0;
 	for (i = 0; i < 3; i++)
-		dat_432c[i + 4] = 0xff;
+		slot_pic[i + 4] = 0xff;
 	for (j = 0; j < 10; j++)
 		for (k = 0; k < 5; k++)
 			pose[j][k] = 0;
 	hide_part = 0;
 	db_io(5, &npc, npc_num, 0);
-	movmem(dat_34a0[npc_num], npc_flags, 2);
+	movmem(npc_saved[npc_num], npc_flags, 2);
 	gold_given = 0;
 }
 
@@ -2186,7 +2186,7 @@ npc_exit()
 	for (i = 0; i < 12; i++)
 		free(sprites[i]);
 	for (i = 0; i < 3; i++)
-		dat_4322[i + 4] = 0;
+		slot_busy[i + 4] = 0;
 	for (j = 0; j < 2; j++)
 		for (k = 0; k < 5; k++)
 			grid[j][k] = 0;
@@ -2200,13 +2200,13 @@ npc_main()
 	npc_enter();
 	load_wares();
 	load_vocab();
-	sub_09fb(active_window, 0);
-	sub_3118(dat_4fb0);
-	dat_438c = open_window(0x14, 0x13, 0x14, 5, 10, -1, 0, 0);
-	npc_title(dat_438c);
+	win_pattern(active_window, 0);
+	win_hide(cmd_win);
+	foes_win = open_window(0x14, 0x13, 0x14, 5, 10, -1, 0, 0);
+	npc_title(foes_win);
 	npc_menu();
-	close_window(dat_438c, 0);
-	sub_09fb(active_window, 0);
-	sub_31d1(dat_4fb0);
+	close_window(foes_win, 0);
+	win_pattern(active_window, 0);
+	win_show(cmd_win);
 	npc_exit();
 }

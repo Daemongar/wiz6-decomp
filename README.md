@@ -170,5 +170,5 @@ Rules:
 - [x] WMNPC overlay: meeting people: their scripts, trade, theft, spells and typed conversation (140 functions, CS:4572-f6ca)
 - [x] WPCVW overlay: the character sheet: items, equipment, spells, trading, class changes, gaining levels (101 functions, CS:4572-fadb)
 - [x] Name sync between `names.txt` and all Ghidra programs (`tools/sync_names.sh`)
-- [ ] Name game functions and globals
+- [x] Name the functions, globals and struct fields the C code uses
 - [x] Data file formats: described in [FORMATS.md](FORMATS.md), with tools to read them

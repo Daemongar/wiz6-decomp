@@ -6,6 +6,7 @@ WROOT  CS:00ea far_alloc
 WROOT  CS:00fe far_move
 WROOT  CS:011a open_window
 WROOT  CS:02d2 close_window
+WROOT  CS:02f0 win_wipe                  # clear a window, and draw it if draw is set
 WROOT  CS:030b set_cursor
 WROOT  CS:033f clear_lines
 WROOT  CS:0396 pad_to
@@ -23,17 +24,89 @@ WROOT  CS:083f print_message             # (n, win, color)
 WROOT  CS:0882 db_io                     # (type, buf, index, mode) record I/O
 WROOT  CS:09a3 delay                     # n*10 ticks, Enter skips
 WROOT  CS:09e2 rnd                       # 0..n-1
+WROOT  CS:09fb win_pattern               # cover an idle panel with the background pattern
+WROOT  CS:0a42 win_ornament              # and put the ornament in its middle
+WROOT  CS:0a8f is_bump                   # sounds 10-12, which some sound settings soften or drop
 WROOT  CS:0aaa play_sound                # sounds[n], scaled by sound_mode
 WROOT  CS:0b7e center_text               # centre str on a 40-column row
+WROOT  CS:0bd1 clear_click
+WROOT  CS:0bd8 mouse_rect                # number of the rectangle the mouse is in, 1 up; sets mouse_click
+WROOT  CS:0c16 set_rect                  # set click_rects[i]; x1 0xff ends the list
+WROOT  CS:0c42 any_click                 # 1 if the mouse was clicked anywhere
 WROOT  CS:0c82 copy_thru                 # copy src to dst through the first ch, then NUL
 WROOT  CS:0cd6 make_path                 # prefix (by drive/disk) + file name, into a static buffer
 WROOT  CS:0d26 insert_disk               # prompt until DISK.HDR matches
 WROOT  CS:1124 need_disk                 # (kind, what) -> insert_disk if needed
+WROOT  CS:1c14 video_init                # load the graphics driver; returns the hardware flags
+WROOT  CS:1c3b video_done
+WROOT  CS:21bb load_font                 # fd, font number
+WROOT  CS:2256 set_glyphs                # replace glyphs of a font: data, font, first, count
 WROOT  CS:22b7 win_putc                  # (win, ch, color)
+WROOT  CS:23e3 putc_font                 # draw a character of font 1-4, which have their own colours
 WROOT  CS:24e9 win_puts                  # (win, str, color)
+WROOT  CS:251d puts_font                 # the same for a string
+WROOT  CS:2556 rand16
+WROOT  CS:2643 key_ready                 # kind: 0 any key, 1 letters and arrows, 2 digits; drops others
+WROOT  CS:2724 read_key                  # wait for a key of that kind; 8-11 are the arrows
+WROOT  CS:280c flush_keys                # and mouse clicks
+WROOT  CS:282f wait_tenth                # about 0.1 s
+WROOT  CS:2858 wait_short                # about 1 ms
+WROOT  CS:2881 set_bit                   # array, index, value
+WROOT  CS:28af get_bit
+WROOT  CS:28da set_field                 # array, index, width, value
+WROOT  CS:2925 get_field                 # field number index of an array of width-bit numbers
+WROOT  CS:2962 bits_of                   # width bits of a word from position pos
+WROOT  CS:2985 read_tree                 # read the Huffman tree of the messages (MISC.HDR)
+WROOT  CS:29d9 huff_decode
+WROOT  CS:2a63 redraw_all                # all windows and the uncovered background
+WROOT  CS:2b19 win_draw                  # copy a window's characters to the screen
+WROOT  CS:2f76 win_add                   # to the list of open windows
+WROOT  CS:303e win_remove
+WROOT  CS:3118 win_hide                  # later output stays in the window's buffer
+WROOT  CS:31d1 win_show                  # undo win_hide; doesn't draw
+WROOT  CS:329a win_clear                 # fill with blanks
+WROOT  CS:32be win_fill                  # window, character, colour or font, 1 = as a font glyph
+WROOT  CS:3350 find_char                 # index of a character in a string, or -1
+WROOT  CS:3384 find_str                  # index of a string in another, or -1
+WROOT  CS:33e9 read_sound                # fd, offset, length, number
+WROOT  CS:35fd start_sound
+WROOT  CS:3640 stop_sound
+WROOT  CS:3664 unpack_pic                # fd, offset, length, slot
+WROOT  CS:3670 put_frames                # slot, x, y, left, right, flip, direct, frames
+WROOT  CS:367c load_screen               # full-screen picture; -1 shows the last one again
+WROOT  CS:3688 load_pieces               # MAZEDATA
+WROOT  CS:3694 fill_rect                 # of the hidden page
+WROOT  CS:36a0 show_rect                 # copy from the hidden page to the screen
+WROOT  CS:36ac draw_piece                # of the maze view: piece, or, mirror
+WROOT  CS:36b8 mouse_show
+WROOT  CS:36c4 mouse_hide
+WROOT  CS:36d0 mouse_poll
+WROOT  DS:0002 event_color               # colour of event texts
+WROOT  DS:0004 school_colors
+WROOT  DS:0022 door_dy                   # rise of an opening door per step, by distance
+WROOT  DS:002a door_dx
+WROOT  DS:0032 door_clip                 # left and right limits
+WROOT  DS:0042 left_clip                 # limits of the side walls, by distance
+WROOT  DS:004a right_clip
+WROOT  DS:0052 front_x                   # x of what stands ahead, by distance and side
+WROOT  DS:006a puff_x                    # [row][col] place of a puff of smoke
+WROOT  DS:007e puff_y
+WROOT  DS:0092 reach_cols                # columns in reach order, by party position
+WROOT  DS:00b0 draw_key                  # drawing order by [row][col]
+WROOT  DS:00ba step_to                   # where each position advances to: row * 10 + col
+WROOT  DS:00c4 slide_dx                  # [dir][step] monsters sliding in or out
+WROOT  DS:00cc has_charges               # by item kind
+WROOT  DS:00de spells                    # by spell number
+WROOT  DS:02ca frame_segs                # lines of the lock's frame
+WROOT  DS:038e bolt_xy                   # [kind][row][side][step] path of a missile or puff
+WROOT  DS:0526 status_icon
+WROOT  DS:0532 cond_icon
 WROOT  DS:0546 recipes
+WROOT  DS:07d2 map_store                 # far copies of the maps
+WROOT  DS:080a event_store
 WROOT  DS:0842 db_fd
 WROOT  DS:0844 msg_fd
+WROOT  DS:0846 mouse_on
 WROOT  DS:0848 msg_nblocks
 WROOT  DS:084a msg_blocks
 WROOT  DS:1c36 msg_cache_tag
@@ -44,29 +117,132 @@ WROOT  DS:3040 msg_cache_next
 WROOT  DS:3042 msg_missing
 WROOT  DS:3044 disk_id                   # DISK.HDR is read here (700 bytes)
 WROOT  DS:3048 db_base
+WROOT  DS:3070 map_index                 # record number on this disk of each map
+WROOT  DS:3080 npc_index
+WROOT  DS:30c0 chest_index
+WROOT  DS:31c0 mon_index
+WROOT  DS:32c0 pic_index
 WROOT  DS:3300 db_recsize
+WROOT  DS:3304 map_size                  # = db_recsize[2]
+WROOT  DS:3306 events_size               # = db_recsize[3]
+WROOT  DS:3318 map_count
 WROOT  DS:3338 db_packed
 WROOT  DS:3342 active_window
 WROOT  DS:3344 sounds                    # 12-byte records
 WROOT  DS:33ec music                     # struct sound
 WROOT  DS:33f8 scen_hdr                  # struct scenhdr, 0x19e bytes
+WROOT  DS:3498 killed                    # bit set of monsters that count, once killed
+WROOT  DS:34a0 npc_saved
 WROOT  DS:3540 data_dirs                 # char [][20]
+WROOT  DS:3568 snd_type                  # sound card
+WROOT  DS:3569 port_hi
+WROOT  DS:356a port_lo
 WROOT  DS:3590 sound_mode
+WROOT  DS:3591 cfg_speed                 # message speed; from here the settings in SCENARIO.HDR
+WROOT  DS:3592 cfg_layout                # install layout, 0-5
+WROOT  DS:3593 difficulty                # 0 normal, 1 easy, 2 expert
+WROOT  DS:3594 cfg_mouse
+WROOT  DS:3595 cfg_adapter
+WROOT  DS:3596 mouse_click               # 1 if the last mouse_rect was a click
+WROOT  DS:3598 click_rects
 WROOT  DS:35ea path_buf
 WROOT  DS:363a game_state                # selects the overlay main() runs next
 WROOT  DS:363c game_state_arg
+WROOT  DS:363e door_frame                # of an opening door, 0 = closed
+WROOT  DS:3644 puff_tick
 WROOT  DS:3646 anim_frame
+WROOT  DS:3648 anim_state                # [row][part] animation each monster is in
+WROOT  DS:36de picslots
+WROOT  DS:3958 pic2_x                    # picslots[2]: x and y of each frame
+WROOT  DS:398b pic2_y
+WROOT  DS:3bcc pic4_x                    # picslots[4]
+WROOT  DS:3bff pic4_y
+WROOT  DS:4322 slot_busy
+WROOT  DS:4326 slot4_busy
+WROOT  DS:432c slot_pic                  # picture loaded in each slot, 0xff = none
+WROOT  DS:4330 slot4_pic
 WROOT  DS:4336 cur_music
+WROOT  DS:4338 in_lair                   # 1 = not a chance meeting
+WROOT  DS:433a fight_mon                 # monster of the next fight
+WROOT  DS:433c back_row                  # 1 = there is room for a second row
+WROOT  DS:433e mon_dy                    # random offset by [row][col]
+WROOT  DS:4348 mon_dx
+WROOT  DS:4352 hit_ghosts                # 1 once the item that makes them solid was used
+WROOT  DS:4354 no_escape
+WROOT  DS:4356 fight_over
+WROOT  DS:4358 draw_step                 # -3 show, -2 clear, -1 queue, 0-11 draw sprite
+WROOT  DS:435a init_count                # initiative counting down
+WROOT  DS:435c act_member                # whose turn it is
+WROOT  DS:435e act_group
+WROOT  DS:4360 ngroups
 WROOT  DS:4362 grid                      # int[2][5] combat positions: group number
+WROOT  DS:4376 fight_keys
+WROOT  DS:438a order_win                 # combat: the party's actions
+WROOT  DS:438c foes_win                  # combat: the monster groups
 WROOT  DS:438e nsprites
 WROOT  DS:4390 sprites                   # struct sprite *[], combat draw list
+WROOT  DS:43a8 groups
+WROOT  DS:43b6 mon_recs                  # monster record of each group
+WROOT  DS:43c4 loot_rec                  # chest record to open next
+WROOT  DS:43c6 fight_exp                 # experience won
 WROOT  DS:43ca cur_item
 WROOT  DS:43cc cur_member
 WROOT  DS:43ce nparty
+WROOT  DS:43d0 face_slot                 # portrait slot of each member
+WROOT  DS:43dc roster_id                 # PCFILE.DBS number of each member
 WROOT  DS:43e8 party                     # struct pc[6], 0x1b0 each
+WROOT  DS:4e08 lairs                     # bit set of squares where monsters wait
+WROOT  DS:4e68 has_event                 # bit set of squares
+WROOT  DS:4ec8 effects                   # spells on the party, see struct timed
+WROOT  DS:4ee0 side_rule                 # change to each side of this square made by an event
+WROOT  DS:4ee8 cur_event
+WROOT  DS:4eea events_old
+WROOT  DS:4eeb map_old
+WROOT  DS:4eec event_bits                # of each map, [map][10]
+WROOT  DS:4f78 rested                    # time since the last rest
+WROOT  DS:4f7c last_rest
+WROOT  DS:4f80 game_time                 # in minutes
+WROOT  DS:4f84 fight_ptr                 # = &fight_mon once the manual check was shown
+WROOT  DS:4f86 secret_found
+WROOT  DS:4f88 sidestep                  # 1 = the arrows move sideways instead of turning
+WROOT  DS:4f8a event_side
+WROOT  DS:4f8c old_facing                # before the last step
+WROOT  DS:4f8e old_region
+WROOT  DS:4f90 old_ly
+WROOT  DS:4f92 old_lx
+WROOT  DS:4f94 old_y
+WROOT  DS:4f96 old_x
+WROOT  DS:4f98 last_map
+WROOT  DS:4f9a cur_facing                # 0 north, 1 east, 2 south, 3 west
+WROOT  DS:4f9c cur_region
+WROOT  DS:4f9e cur_ly                    # inside the region
+WROOT  DS:4fa0 cur_lx
+WROOT  DS:4fa2 cur_y
+WROOT  DS:4fa4 cur_x
+WROOT  DS:4fa6 last_region
+WROOT  DS:4fa8 events
+WROOT  DS:4faa maze
+WROOT  DS:4fac title_win
+WROOT  DS:4fae ally_win
+WROOT  DS:4fb0 cmd_win                   # bottom right
+WROOT  DS:4fb2 bottom_win                # last line
+WROOT  DS:4fb6 msg_win
+WROOT  DS:4fb8 right_win                 # party panels
+WROOT  DS:4fba left_win
+WROOT  DS:4fbc view_win                  # maze view
+WROOT  DS:4fbe full_win
+WROOT  DS:4fc0 check_passed              # the question from the manual
+WROOT  DS:4fc2 snd_status
+WROOT  DS:4fc4 by_mouse                  # 1 if the last choice was made with it
+WROOT  DS:4fc6 hardware                  # 1 EGA, 2 or 4 CGA, 8 Tandy, 0x1000 mouse
+WROOT  DS:4fc8 msg_delay
+WROOT  DS:4fca text_delay
+WROOT  DS:4fcc cracked                   # set if the manual check was cut out: then every attack misses
+WROOT  DS:4fce next_state
 WROOT  DS:4fd0 pcfile                    # PCFILE.DBS header
 WROOT  DS:4fd8 pc_status                 # per PCFILE record: 1 roster, 2 party
 WROOT  DS:4fe8 pic_fd
+WROOT  DS:4fea hdr_fd
 WBASE  CS:459a pcfile_io                 # PCFILE.DBS record read/write
 WBASE  CS:4617 anim_wait
 WBASE  CS:469f get_choice
@@ -76,14 +252,21 @@ WBASE  CS:47c0 menu
 WBASE  CS:4ac2 put_2x2
 WBASE  CS:4b35 put_4x2
 WBASE  CS:4bb2 load_pic
+WBASE  CS:4c96 pic4_draw
+WBASE  CS:4cd9 pic2_draw
 WBASE  CS:4d1b draw_camp
+WBASE  CS:4ee8 draw_base
+WBASE  CS:4f79 camp_notice
 WBASE  CS:5072 load_portrait
 WBASE  CS:5190 free_id
+WBASE  CS:51e4 prompt_text
+WBASE  CS:5211 error_text
 WBASE  CS:523f anim_getkey
 WBASE  CS:529e get_line
 WBASE  CS:5416 put_glyph
 WBASE  CS:543f protection                # disabled in this release
 WBASE  CS:570a load_game                 # NEWGAME.DBS / SAVEGAME.DBS
+WBASE  CS:5d39 camp_screen
 WBASE  CS:5f71 start_game
 WBASE  CS:5fb0 gauge
 WBASE  CS:6091 draw_member
@@ -108,12 +291,15 @@ WBASE  CS:76b5 options                   # game_state 0x18
 WBASE  DS:5060 anim_tick
 WBASE  DS:5062 anim_y
 WBASE  DS:5064 anim_x
+WBASE  DS:5066 menu_keys
 WBASE  DS:507a roster_name               # char [16][8]
 WBASE  DS:50fa roster_sex
 WBASE  DS:511a roster_race
 WBASE  DS:513a roster_class
 WBASE  DS:515a roster_slot
 WDOPT  CS:45ac load_music
+WDOPT  CS:4688 idle_noise
+WDOPT  CS:46ae flip_draw
 WDOPT  CS:4728 get_choice
 WDOPT  CS:47ce pause
 WDOPT  CS:483f prompt
@@ -179,6 +365,46 @@ WDOPT  CS:9504 occl_ar
 WDOPT  CS:9531 draw_icons
 WDOPT  CS:95f3 draw_maze
 WDOPT  CS:9e83 show_maze
+WDOPT  DS:502a result_msg
+WDOPT  DS:502c result_beep
+WDOPT  DS:502e flip_now                  # which of the two blinking texts, -1 = none
+WDOPT  DS:5030 flip_y
+WDOPT  DS:5032 flip_x
+WDOPT  DS:5034 flip_win
+WDOPT  DS:5036 flip_color
+WDOPT  DS:503a flip_text
+WDOPT  DS:506a idle_count
+WDOPT  DS:506c prompt_buf
+WDOPT  DS:50bc menu_keys
+WDOPT  DS:50c6 map_floor                 # [x][y] glyphs of the map cells
+WDOPT  DS:50f8 g_water                   # the glyphs
+WDOPT  DS:50fa g_sky
+WDOPT  DS:50fc g_nwall
+WDOPT  DS:50fe map_north
+WDOPT  DS:5130 g_wwall
+WDOPT  DS:5132 map_west
+WDOPT  DS:5164 g_up
+WDOPT  DS:5166 g_down
+WDOPT  DS:5168 g_hole
+WDOPT  DS:516a g_pit
+WDOPT  DS:516c g_narch
+WDOPT  DS:516e g_ndoor
+WDOPT  DS:5170 g_ngate
+WDOPT  DS:5172 g_warch
+WDOPT  DS:5174 g_wdoor
+WDOPT  DS:5176 g_wgate
+WDOPT  DS:5178 g_joint
+WDOPT  DS:517a map_joint
+WDOPT  DS:51ac map_left                  # place on the screen, in characters
+WDOPT  DS:51ae map_top
+WDOPT  DS:51b0 g_border
+WDOPT  DS:51b2 g_floor
+WDOPT  DS:51b4 g_party
+WDOPT  DS:51b6 spell_target
+WDOPT  DS:51b8 nusable
+WDOPT  DS:51ba usable                    # items that can be used
+WDOPT  DS:51e6 item_names
+WDOPT  DS:5346 item_counts
 WDOPT  DS:5412 vdepth
 WDOPT  DS:5414 view_a
 WDOPT  DS:5420 view_b
@@ -197,7 +423,9 @@ WDOPT  DS:55f6 vk_right
 WDOPT  DS:55f8 vk_sidel
 WDOPT  DS:55fa vk_sider
 WINIT  CS:45a3 load_file
+WINIT  CS:45e5 load_mazedata
 WINIT  CS:469f read_file_into
+WINIT  CS:46e4 load_misc
 WINIT  CS:4721 load_monster_pic
 WINIT  CS:47f5 load_sounds               # SOUNDnn.SND for records 0..n-1
 WINIT  CS:48ee load_music                # one sound into slot 14
@@ -209,20 +437,40 @@ WINIT  CS:4f12 wait_enter
 WINIT  CS:4f57 title                     # game_state 1
 WINIT  CS:535a graveyard                 # game_state 8
 WINIT  CS:54a7 setup_screen              # game_state 2
+WMAZE  CS:45a6 load_maze
+WMAZE  CS:4655 idle_noise
+WMAZE  CS:467b pick_monster              # by chance, from encounter group a
+WMAZE  CS:46e8 pick_group                # of a region
+WMAZE  CS:4735 fill_lair                 # set or clear the lair around a square
+WMAZE  CS:4937 enter_map
 WMAZE  CS:4ac7 gauge
 WMAZE  CS:4ba8 draw_member
+WMAZE  CS:4e89 init_view
 WMAZE  CS:4ee7 member_name
 WMAZE  CS:4f2c choose_member
+WMAZE  CS:533b anim_pause
+WMAZE  CS:53b8 prompt_text
+WMAZE  CS:53e5 prompt_msg
+WMAZE  CS:5404 party_dies
+WMAZE  CS:548e wall_at
 WMAZE  CS:5534 get_choice
+WMAZE  CS:55b7 age_effects
+WMAZE  CS:55ef move_party
 WMAZE  CS:5651 save_pos
+WMAZE  CS:567c bump
 WMAZE  CS:56a9 restore_pos
 WMAZE  CS:56f4 step
+WMAZE  CS:5949 try_move
 WMAZE  CS:5a9d draw_menu_item
 WMAZE  CS:5ad8 menu
+WMAZE  CS:5fa1 swap_order
 WMAZE  CS:606f reorder
+WMAZE  CS:61f8 recover
 WMAZE  CS:63f4 rest
 WMAZE  CS:65ea can_act
+WMAZE  CS:6631 error_text
 WMAZE  CS:664f save_game
+WMAZE  CS:6bcd disk_menu
 WMAZE  CS:6cf8 camp_menu
 WMAZE  CS:6f30 put_2x2
 WMAZE  CS:6fa3 put_4x2
@@ -230,6 +478,8 @@ WMAZE  CS:7020 maze_loop
 WMAZE  CS:75d7 move_to
 WMAZE  CS:7601 flee_step
 WMAZE  CS:77a8 flee_ahead
+WMAZE  CS:77ea glance_back
+WMAZE  CS:7859 say_running
 WMAZE  CS:7868 flee
 WMAZE  CS:7ade in_region
 WMAZE  CS:7b1b locate
@@ -260,6 +510,7 @@ WMAZE  CS:9a24 skill_up
 WMAZE  CS:9a66 get_key
 WMAZE  CS:9aae read_line
 WMAZE  CS:9c19 wait_enter
+WMAZE  CS:9cde end_page
 WMAZE  CS:9d0c print_text
 WMAZE  CS:9e51 show_text
 WMAZE  CS:9ef6 roll
@@ -269,10 +520,12 @@ WMAZE  CS:9f8c spinner
 WMAZE  CS:a1bc set_flag
 WMAZE  CS:a22c teleport
 WMAZE  CS:a311 warp_ev
+WMAZE  CS:a385 ev18_none
 WMAZE  CS:a386 fight_ev
 WMAZE  CS:a421 notice
 WMAZE  CS:a4f5 search
 WMAZE  CS:a5cd wall_ev
+WMAZE  CS:a68d ev17_none
 WMAZE  CS:a68e field2
 WMAZE  CS:a6a8 walls_ev
 WMAZE  CS:a88c switch_ev
@@ -286,6 +539,7 @@ WMAZE  CS:b1c6 encounter_ev
 WMAZE  CS:b252 npc_ev
 WMAZE  CS:b2c6 set_door
 WMAZE  CS:b3ac anim_door
+WMAZE  CS:b500 anim_sounds
 WMAZE  CS:b53d door_ev
 WMAZE  CS:b9a2 random_ev
 WMAZE  CS:baed feature_ev
@@ -310,6 +564,15 @@ WMAZE  CS:d3b3 force_lock
 WMAZE  CS:d8a9 lock_menu
 WMAZE  CS:da96 fight_here
 WMAZE  CS:db1e open_ev
+WMAZE  DS:501e maze_keys
+WMAZE  DS:5028 list_keys
+WMAZE  DS:5032 need_view                 # show_maze is due
+WMAZE  DS:5034 has_moved
+WMAZE  DS:5036 idle_count
+WMAZE  DS:5038 skipped                   # a key or click cut the pause short
+WMAZE  DS:503a bump_msg
+WMAZE  DS:503c need_redraw
+WMAZE  DS:503e need_clear                # of the prompt
 WMAZE  DS:5040 vdepth
 WMAZE  DS:5042 view_a
 WMAZE  DS:504e view_b
@@ -327,6 +590,12 @@ WMAZE  DS:5222 vk_left
 WMAZE  DS:5224 vk_right
 WMAZE  DS:5226 vk_sidel
 WMAZE  DS:5228 vk_sider
+WMAZE  DS:522a text_win
+WMAZE  DS:522c text_row
+WMAZE  DS:522e text_col
+WMAZE  DS:5230 text_shown
+WMAZE  DS:5232 ev_next                   # 1 = go on with the next event
+WMAZE  DS:5234 tumblers
 WMELE  CS:45a6 anim_delay
 WMELE  CS:45f1 load_music
 WMELE  CS:46cd load_pic
@@ -387,6 +656,12 @@ WMELE  CS:895d occl_ar
 WMELE  CS:898a draw_icons
 WMELE  CS:8a4c draw_maze
 WMELE  CS:92dc show_maze
+WMELE  DS:500e say_approach
+WMELE  DS:5010 npc_fight
+WMELE  DS:5012 no_advance
+WMELE  DS:5014 name_buf
+WMELE  DS:5064 text_buf
+WMELE  DS:50b4 sliding
 WMELE  DS:5118 vdepth
 WMELE  DS:511a view_a
 WMELE  DS:5126 view_b
@@ -496,6 +771,16 @@ WMEXE  CS:e937 occl_ar
 WMEXE  CS:e964 draw_icons
 WMEXE  CS:ea26 draw_maze
 WMEXE  CS:f2b6 show_maze
+WMEXE  DS:500a say_lines
+WMEXE  DS:500c who_buf
+WMEXE  DS:505c what_buf
+WMEXE  DS:50ac verb_buf
+WMEXE  DS:50fc backfired
+WMEXE  DS:50fe puff_step
+WMEXE  DS:5112 puff_sound
+WMEXE  DS:5114 bolt_sound
+WMEXE  DS:5116 has_paused
+WMEXE  DS:5118 fizzled
 WMEXE  DS:511a vdepth
 WMEXE  DS:511c view_a
 WMEXE  DS:5128 view_b
@@ -533,9 +818,11 @@ WMNPC  CS:5690 anim_cycle
 WMNPC  CS:56a1 slide_npc
 WMNPC  CS:578c get_key
 WMNPC  CS:57ac read_line
+WMNPC  CS:591a flip_draw
 WMNPC  CS:5994 get_choice
 WMNPC  CS:5a1e anim_delay
 WMNPC  CS:5a69 wait_enter
+WMNPC  CS:5af3 end_page
 WMNPC  CS:5b21 print_text
 WMNPC  CS:5c61 show_text
 WMNPC  CS:5d0c notice
@@ -656,6 +943,12 @@ WMNPC  DS:5144 text_margin
 WMNPC  DS:5146 npc                       # struct npc
 WMNPC  DS:51d4 msg_buf
 WMNPC  DS:5224 npc_sound                 # 0 = none
+WMNPC  DS:5226 flip_y
+WMNPC  DS:5228 flip_x
+WMNPC  DS:522a flip_win
+WMNPC  DS:522c flip_now
+WMNPC  DS:522e flip_color
+WMNPC  DS:5232 flip_text
 WMNPC  DS:5262 text_bottom               # last line of the text window
 WMNPC  DS:5264 text_win                  # 0 = not open
 WMNPC  DS:5266 text_row
@@ -797,8 +1090,10 @@ WPCMK  CS:99c0 view_char
 WPCMK  CS:99d1 roster_lines
 WPCMK  CS:9c04 pick_char
 WPCMK  CS:9f44 char_menu
+WPCMK  DS:541e menu_keys
 WPCMK  DS:546e sheet
 WPCMK  DS:5470 newpc
+WPCMK  DS:5620 title_buf
 WPCMK  DS:5670 skill_ok
 WPCMK  DS:56ac bonus
 WPCMK  DS:56ae class_ok
@@ -989,6 +1284,13 @@ WPOPS  CS:a0da occl_ar
 WPOPS  CS:a107 draw_icons
 WPOPS  CS:a1c9 draw_maze
 WPOPS  CS:aa59 show_maze
+WPOPS  DS:5010 flip_y
+WPOPS  DS:5012 flip_x
+WPOPS  DS:5014 flip_win
+WPOPS  DS:5016 flip_now
+WPOPS  DS:5018 flip_color
+WPOPS  DS:501c flip_text
+WPOPS  DS:504c targeted
 WPOPS  DS:507a vdepth
 WPOPS  DS:507c view_a
 WPOPS  DS:5088 view_b
@@ -1006,13 +1308,16 @@ WPOPS  DS:525c vk_left
 WPOPS  DS:525e vk_right
 WPOPS  DS:5260 vk_sidel
 WPOPS  DS:5262 vk_sider
+WTREA  CS:45b8 idle_noise
 WTREA  CS:45de draw_puff
 WTREA  CS:4695 show_trap
 WTREA  CS:4811 show_chest
 WTREA  CS:48df pause
 WTREA  CS:4950 wait_enter
+WTREA  CS:4a03 end_page
 WTREA  CS:4a31 print_text
 WTREA  CS:4b36 show_text
+WTREA  CS:4bb5 flip_draw
 WTREA  CS:4c2f get_choice
 WTREA  CS:4cd5 gauge
 WTREA  CS:4db6 draw_member
@@ -1087,6 +1392,7 @@ WTREA  CS:b104 occl_ar
 WTREA  CS:b131 draw_icons
 WTREA  CS:b1f3 draw_maze
 WTREA  CS:ba83 show_maze
+WTREA  DS:501c flip_now
 WTREA  DS:501e chest_open                # 1: the lid is open
 WTREA  DS:5020 puff_step                 # of the opening puff, -1 = none
 WTREA  DS:5022 trap_step                 # of the trap picture, -1 = none
@@ -1094,9 +1400,22 @@ WTREA  DS:5024 chest_pic                 # 0, 1 or -1 = no chest
 WTREA  DS:5026 chest_frame
 WTREA  DS:5028 trap_pic
 WTREA  DS:502a victim                    # party member the trap picture strikes
+WTREA  DS:502c idle_count
+WTREA  DS:502e text_win
+WTREA  DS:5030 text_row
+WTREA  DS:5032 text_col
+WTREA  DS:5034 flip_y
+WTREA  DS:5036 flip_x
+WTREA  DS:5038 flip_win
+WTREA  DS:503a flip_color
+WTREA  DS:503e flip_text
+WTREA  DS:506e text_buf
+WTREA  DS:50be menu_keys
 WTREA  DS:50c8 msg_row                   # row of the message window for the next line
 WTREA  DS:50ca trap_name
 WTREA  DS:50de trap_left                 # its letters not found yet, $ = found
+WTREA  DS:50f2 verb_buf
+WTREA  DS:5142 what_buf
 WTREA  DS:5192 trap
 WTREA  DS:5194 letter_ok                 # 1: the letter belongs to the trap's name
 WTREA  DS:51bc letters                   # seen while inspecting

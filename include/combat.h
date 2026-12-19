@@ -62,20 +62,20 @@ struct monster {		/* MONSTERS database record (db_io 4) */
 	unsigned char regen;	/* +d7: hp per round */
 	unsigned char breath;	/* +d8 */
 	unsigned char special;	/* +d9: special hit: 3 tires, b drains hp */
-	unsigned char kill_bit, fdb;	/* +da: in dat_3498 */
+	unsigned char kill_bit, fdb;	/* +da: in killed */
 	unsigned char flags;	/* +dc: 1 note the kill, 4 leaves after cond[6] */
 	unsigned char fdd;
 };				/* 0xde bytes */
 
-extern struct group *dat_43a8[];
+extern struct group *groups[];
 extern int grid[][5];			/* DS:4362: group at row, col */
-extern char dat_4376[];
-extern int dat_4360, dat_4356, dat_4358;
+extern char fight_keys[];
+extern int ngroups, fight_over, draw_step;
 
-extern struct monster *dat_43b6[];	/* record of each group */
+extern struct monster *mon_recs[];	/* record of each group */
 
 struct frame { unsigned char anim, cel, ticks; };	/* ticks: time left */
-extern struct frame dat_3648[][10];
+extern struct frame anim_state[][10];
 
 struct sprite {			/* draw list entry, 0x18 bytes */
 	int x, y;
@@ -86,8 +86,8 @@ struct sprite {			/* draw list entry, 0x18 bytes */
 };
 extern int nsprites;			/* DS:438e */
 extern struct sprite *sprites[];	/* DS:4390 */
-extern unsigned char dat_4348[][5], dat_433e[][5];
-extern int dat_433c;
-extern unsigned char dat_00b0[][5];
+extern unsigned char mon_dx[][5], mon_dy[][5];
+extern int back_row;
+extern unsigned char draw_key[][5];
 extern int anim_frame;			/* DS:3646 */
-extern struct window *dat_438a, *dat_438c;
+extern struct window *order_win, *foes_win;

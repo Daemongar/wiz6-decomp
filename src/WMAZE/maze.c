@@ -4,73 +4,73 @@
 #include "maze.h"
 
 char *malloc();
-extern int dat_3304, dat_3306;
-extern long dat_07d2[], dat_080a[];
-extern char dat_4eeb, dat_4eea;
-extern int dat_4f9c, dat_4f9e, dat_4fa0, dat_4fa2, dat_4fa4;
-extern unsigned char dat_4e08[], dat_4e68[];
+extern int map_size, events_size;
+extern long map_store[], event_store[];
+extern char map_old, events_old;
+extern int cur_region, cur_ly, cur_lx, cur_y, cur_x;
+extern unsigned char lairs[], has_event[];
 extern char scen_hdr[][10];
-extern int dat_4fce, dat_4f8a, dat_4ee8, dat_4eca;
+extern int next_state, event_side, cur_event;
 
 ovmain()
 {
 	if (game_state == 0x17)
 		flee(rnd(10) + 4);
 	if (game_state == 6)
-		sub_4937(game_state_arg);
+		enter_map(game_state_arg);
 	if (game_state == 5)
 		maze_loop();
 	return 0;
 }
 
-sub_45a6()
+load_maze()
 {
-	if (dat_4faa == 0) {
-		dat_4faa = (struct maze *)malloc(dat_3304);
-		dat_4eeb = 1;
+	if (maze == 0) {
+		maze = (struct maze *)malloc(map_size);
+		map_old = 1;
 	}
-	if (dat_4fa8 == 0) {
-		dat_4fa8 = (struct mevents *)malloc(dat_3306);
-		dat_4eea = 1;
+	if (events == 0) {
+		events = (struct mevents *)malloc(events_size);
+		events_old = 1;
 	}
-	if (dat_4eeb == 1)
-		far_move(dat_07d2[game_state_arg], (char far *)dat_4faa, dat_3304);
-	if (dat_4eea == 1)
-		far_move(dat_080a[game_state_arg], (char far *)dat_4fa8, dat_3306);
-	dat_4eeb = 0;
-	dat_4eea = 0;
-	dat_4fa4 = dat_4faa->ox[dat_4f9c] + dat_4fa0;
-	dat_4fa2 = dat_4faa->oy[dat_4f9c] + dat_4f9e;
+	if (map_old == 1)
+		far_move(map_store[game_state_arg], (char far *)maze, map_size);
+	if (events_old == 1)
+		far_move(event_store[game_state_arg], (char far *)events, events_size);
+	map_old = 0;
+	events_old = 0;
+	cur_x = maze->ox[cur_region] + cur_lx;
+	cur_y = maze->oy[cur_region] + cur_ly;
 }
 
-sub_4655()
+idle_noise()
 {
 	if (rnd(40) > 0) {
-		sub_2858();
-		sub_2858();
+		wait_short();
+		wait_short();
 	} else
 		play_sound(rnd(3) + 10);
 }
 
-sub_467b(a)
+pick_monster(a)
 {
 	int i, r, k;
 
 	i = rnd(100) % 4;
 	r = rnd(100);
 	k = r < 74 ? 0 : r < 92 ? 1 : 2;
-	return dat_4faa->mons[a * 12 + i * 3 + k];
+	return maze->mons[a * 12 + i * 3 + k];
 }
 
-sub_46e8(a)
+pick_group(a)
 {
 	int k;
 
-	k = rnd(100) < dat_4faa->group_pct[a] ? 0 : 1;
-	return sub_2925(dat_4faa->groups, a * 2 + k, 4);
+	k = rnd(100) < maze->group_pct[a] ? 0 : 1;
+	return get_field(maze->groups, a * 2 + k, 4);
 }
 
-sub_4735(z, x, y, v)
+fill_lair(z, x, y, v)
 {
 	register int i, cell;
 	int a, b;
@@ -78,30 +78,30 @@ sub_4735(z, x, y, v)
 	x = (x + 8) % 8;
 	y = (y + 8) % 8;
 	cell = z * 64 + y * 8 + x;
-	if (sub_28af(dat_4e08, cell) == v)
+	if (get_bit(lairs, cell) == v)
 		return;
-	sub_2881(dat_4e08, cell, v);
+	set_bit(lairs, cell, v);
 	if (v == 0) {
 		for (i = 0; i < 5; i++) {
-			a = sub_2925(dat_4faa->lair_x, z * 5 + i, 3);
-			b = sub_2925(dat_4faa->lair_y, z * 5 + i, 3);
+			a = get_field(maze->lair_x, z * 5 + i, 3);
+			b = get_field(maze->lair_y, z * 5 + i, 3);
 			if (a == x && b == y) {
-				sub_28da(dat_4faa->lair_x, z * 5 + i, 3, 0);
-				sub_28da(dat_4faa->lair_y, z * 5 + i, 3, 0);
+				set_field(maze->lair_x, z * 5 + i, 3, 0);
+				set_field(maze->lair_y, z * 5 + i, 3, 0);
 			}
 		}
 	}
-	if (sub_2925(dat_4faa->north, cell, 2) == 0 && y < 7)
-		sub_4735(z, x, y + 1, v);
-	if (sub_2925(dat_4faa->east, cell, 2) == 0 && x < 7)
-		sub_4735(z, x + 1, y, v);
-	if (y > 0 && sub_2925(dat_4faa->north, z * 64 + y * 8 + x - 8, 2) == 0)
-		sub_4735(z, x, y - 1, v);
-	if (x > 0 && sub_2925(dat_4faa->east, z * 64 + y * 8 + x - 1, 2) == 0)
-		sub_4735(z, x - 1, y, v);
+	if (get_field(maze->north, cell, 2) == 0 && y < 7)
+		fill_lair(z, x, y + 1, v);
+	if (get_field(maze->east, cell, 2) == 0 && x < 7)
+		fill_lair(z, x + 1, y, v);
+	if (y > 0 && get_field(maze->north, z * 64 + y * 8 + x - 8, 2) == 0)
+		fill_lair(z, x, y - 1, v);
+	if (x > 0 && get_field(maze->east, z * 64 + y * 8 + x - 1, 2) == 0)
+		fill_lair(z, x - 1, y, v);
 }
 
-sub_4937(n)
+enter_map(n)
 {
 	register int i, j;
 	int a, b, c, d;
@@ -111,32 +111,32 @@ sub_4937(n)
 		game_state = 7;
 		return;
 	}
-	dat_4eeb = 1;
-	dat_4eea = 1;
-	sub_45a6();
-	movmem(scen_hdr[game_state_arg], dat_4eec[game_state_arg], 10);
-	dat_4fce = 5;
-	dat_4f8a = -1;
-	setmem(dat_4e68, 0x60, 0);
-	dat_4ee8 = dat_4fa8->first[dat_4f9c];
+	map_old = 1;
+	events_old = 1;
+	load_maze();
+	movmem(scen_hdr[game_state_arg], event_bits[game_state_arg], 10);
+	next_state = 5;
+	event_side = -1;
+	setmem(has_event, 0x60, 0);
+	cur_event = events->first[cur_region];
 	for (i = 0; i < 12; i++) {
-		j = dat_4fa8->first[i];
-		while (j < 0x90 && dat_4fa8->z[j] == i) {
-			if (dat_4fa8->kind[j] > 0)
-				sub_2881(dat_4e68, i * 64 + dat_4fa8->y[j] * 8 + dat_4fa8->x[j], 1);
+		j = events->first[i];
+		while (j < 0x90 && events->z[j] == i) {
+			if (events->kind[j] > 0)
+				set_bit(has_event, i * 64 + events->y[j] * 8 + events->x[j], 1);
 			j++;
 		}
 	}
-	setmem(dat_4e08, 0x60, 0);
+	setmem(lairs, 0x60, 0);
 	for (j = 0; j < 5; j++)
 		for (i = 0; i < 12; i++) {
-			a = sub_2925(dat_4faa->lair_x, i * 5 + j, 3);
-			b = sub_2925(dat_4faa->lair_y, i * 5 + j, 3);
+			a = get_field(maze->lair_x, i * 5 + j, 3);
+			b = get_field(maze->lair_y, i * 5 + j, 3);
 			if (a + b > 0)
-				sub_4735(i, a, b, 1);
+				fill_lair(i, a, b, 1);
 		}
 	if (game_state_arg != 8)
-		dat_4eca = 0;
+		effects[DIRECTION].power = 0;
 	game_state = 5;
 }
 
@@ -171,12 +171,12 @@ int x, y, cur, max, base;
 	}
 	for (n = 0; n < 3; n++) {
 		set_cursor(win, x, y + n);
-		sub_23e3(win, g[n], 1);
+		putc_font(win, g[n], 1);
 	}
 }
 
-extern struct window *dat_4fb8, *dat_4fba;
-extern int dat_0526[], dat_0532[], dat_43d0[];
+extern struct window *right_win, *left_win;
+extern int status_icon[], cond_icon[], face_slot[];
 
 /* Draw party member n's panel. */
 draw_member(n)
@@ -188,63 +188,63 @@ int n;
 	int pic;
 	register int k, m;
 
-	win = n % 2 == 0 ? dat_4fba : dat_4fb8;
+	win = n % 2 == 0 ? left_win : right_win;
 	x = 0;
 	y = n / 2 * 4;
 	set_cursor(win, x, y);
-	sub_251d(win, party[n].name, 3);
+	puts_font(win, party[n].name, 3);
 	for (k = strlen(party[n].name); k < 7; k++)
-		sub_23e3(win, ' ', 3);
-	pic = dat_43d0[n] * 9 + 0x48;
+		putc_font(win, ' ', 3);
+	pic = face_slot[n] * 9 + 0x48;
 	for (k = 0; k < 3; k++) {
 		set_cursor(win, x, y + k + 1);
 		for (m = 0; m < 3; m++)
-			sub_23e3(win, (unsigned char)(k * 3 + pic + m), 2);
+			putc_font(win, (unsigned char)(k * 3 + pic + m), 2);
 	}
-	status = dat_0526[party[n].status];
+	status = status_icon[party[n].status];
 	status = status == 0 && party[n].cond[2] > 0 ? 1 : status;
 	status = status < 2 && party[n].cond[3] > 0 ? 2 : status;
 	set_cursor(win, x + 3, y + 3);
-	sub_23e3(win, (unsigned char)(status + 0x25), 1);
+	putc_font(win, (unsigned char)(status + 0x25), 1);
 	status = -1;
 	for (k = 0; k < 10; k++)
-		if (party[n].cond[k] > 0 && dat_0532[k] > status)
-			status = dat_0532[k];
+		if (party[n].cond[k] > 0 && cond_icon[k] > status)
+			status = cond_icon[k];
 	if (status != -1)
-		sub_23e3(win, (unsigned char)(status + 0x25), 1);
+		putc_font(win, (unsigned char)(status + 0x25), 1);
 	else
-		sub_23e3(win, ' ', 3);
+		putc_font(win, ' ', 3);
 	set_cursor(win, x + 3, y + 2);
 	for (k = 0; k < 2; k++)
-		sub_23e3(win, (unsigned char)(party[n].klass * 2 + k + 0x3a), 1);
+		putc_font(win, (unsigned char)(party[n].klass * 2 + k + 0x3a), 1);
 	set_cursor(win, x + 3, y + 1);
 	for (k = 0; k < 2; k++) {
 		if (party[n].equip[k] != 0xff &&
 		    party[n].items[party[n].equip[k]].id > 0)
-			sub_23e3(win, (unsigned char)(party[n].items[party[n].equip[k]].glyph + 1), 4);
+			putc_font(win, (unsigned char)(party[n].items[party[n].equip[k]].glyph + 1), 4);
 		else
-			sub_23e3(win, (unsigned char)(k + 0x25), 4);
+			putc_font(win, (unsigned char)(k + 0x25), 4);
 	}
 	gauge(win, x + 5, y + 1, party[n].hp, party[n].maxhp, 0x56);
 	gauge(win, x + 6, y + 1, party[n].sp, party[n].maxsp, 0x63);
 }
 
-extern char dat_501e[], dat_5028[];
-extern int dat_5032, dat_5034, dat_5036, dat_5038, anim_frame, dat_363e;
+extern char maze_keys[], list_keys[];
+extern int need_view, has_moved, idle_count, skipped, anim_frame, door_frame;
 
-sub_4e89()
+init_view()
 {
 	int i;
 
-	get_message(0x7d0, dat_501e);
-	get_message(0x7d1, dat_5028);
+	get_message(0x7d0, maze_keys);
+	get_message(0x7d1, list_keys);
 	for (i = 0; i < nparty; i++)
 		draw_member(i);
-	dat_5032 = 1;
-	dat_5034 = 1;
-	dat_5036 = 0;
+	need_view = 1;
+	has_moved = 1;
+	idle_count = 0;
 	anim_frame = 0;
-	dat_363e = 0;
+	door_frame = 0;
 }
 
 /* Member n's name in the chooser grid, normal colour. */
@@ -253,14 +253,14 @@ struct window *win;
 int n;
 {
 	set_cursor(win, n % 2 * 9 + 2, n / 2 + 1);
-	sub_251d(win, party[n].name, 3);
+	puts_font(win, party[n].name, 3);
 }
 
 extern struct window *active_window;
 struct window *open_window();
-extern int dat_4fc4, dat_0846;
+extern int by_mouse, mouse_on;
 struct rect { unsigned char x1, y1, x2, y2; };
-extern struct rect dat_3598[];
+extern struct rect click_rects[];
 
 /* Prompt with message msg and pick a member; with cancel == 1 the
    choice may also be "cancel" (-1). */
@@ -279,21 +279,21 @@ int msg, cancel;
 	if (nparty < 2)
 		return 0;
 	win = open_window(0, 0x13, 0x13, 5, 0x19, -4, 0, 0);
-	sub_32be(win, 0x20, 3, 0);
-	sub_09fb(active_window, 0);
-	sub_0a42(active_window, 0);
-	sub_2a63();
+	win_fill(win, 0x20, 3, 0);
+	win_pattern(active_window, 0);
+	win_ornament(active_window, 0);
+	redraw_all();
 	get_message(msg, prompt);
 	set_cursor(active_window, 10 - (strlen(prompt) + (cancel == 1 ? 5 : 0) + 1) / 2, 0);
-	sub_251d(active_window, prompt, 3);
+	puts_font(active_window, prompt, 3);
 	if (cancel == 1) {
 		active_window->cx++;
 		px = active_window->cx;
 		py = active_window->cy;
 		get_message(0x7eb, lbl1);
 		get_message(0x7ec, lbl2);
-		if (dat_0846 == 1)
-			sub_251d(active_window, lbl1, 3);
+		if (mouse_on == 1)
+			puts_font(active_window, lbl1, 3);
 		else
 			win_puts(active_window, lbl2, -5);
 	}
@@ -301,19 +301,19 @@ int msg, cancel;
 		x = i % 2 * 9 + 2;
 		y = i / 2 + 1;
 		set_cursor(win, x, y);
-		sub_251d(win, party[i].name, 3);
-		sub_0c16(i, win->x + x, win->y + y,
+		puts_font(win, party[i].name, 3);
+		set_rect(i, win->x + x, win->y + y,
 		    strlen(party[i].name) + win->x + x - 1, win->y + y);
 	}
-	sub_0c16(nparty, 0xff, 0, 0, 0);
+	set_rect(nparty, 0xff, 0, 0, 0);
 	if (cancel == 1) {
-		sub_0c16(nparty, active_window->x + px, active_window->y + py,
+		set_rect(nparty, active_window->x + px, active_window->y + py,
 		    strlen(lbl2) + active_window->x + px - 1, active_window->y + py);
-		sub_0c16(nparty + 1, 0xff, 0, 0, 0);
+		set_rect(nparty + 1, 0xff, 0, 0, 0);
 	}
 	sel = cancel == 1 ? -1 : 0;
 	do {
-		if (dat_0846 == 0) {
+		if (mouse_on == 0) {
 			if (sel == -1) {
 				set_cursor(active_window, px, py);
 				win_puts(active_window, lbl2, -5);
@@ -322,8 +322,8 @@ int msg, cancel;
 				win_puts(win, party[sel].name, -5);
 			}
 		}
-		c = get_choice(dat_5028, dat_3598);
-		if (dat_4fc4 == 1) {
+		c = get_choice(list_keys, click_rects);
+		if (by_mouse == 1) {
 			sel = c < nparty ? c : -1;
 			c = 5;
 		} else
@@ -354,7 +354,7 @@ int msg, cancel;
 			case 4:
 				if (sel == -1) {
 					set_cursor(active_window, px, py);
-					sub_251d(active_window, lbl1, 3);
+					puts_font(active_window, lbl1, 3);
 					sel = 0;
 				} else if (sel + 2 < nparty) {
 					member_name(win, sel);
@@ -363,62 +363,62 @@ int msg, cancel;
 				break;
 			}
 	} while (c != 5);
-	sub_09fb(active_window, 0);
+	win_pattern(active_window, 0);
 	close_window(win, 0);
 	return sel;
 }
 
-/* Wait n/2 seconds or so, animating; a key or click sets dat_5038. */
-sub_533b(n)
+/* Wait n/2 seconds or so, animating; a key or click sets skipped. */
+anim_pause(n)
 {
-	sub_280c();
+	flush_keys();
 	n *= 5;
 	while (n > 0) {
-		if (sub_0c42()) {
-			dat_5038 = 1;
+		if (any_click()) {
+			skipped = 1;
 			return;
 		}
-		if (sub_2643(1) && sub_2724(1) == 13) {
-			dat_5038 = 1;
+		if (key_ready(1) && read_key(1) == 13) {
+			skipped = 1;
 			return;
 		}
-		if (dat_5036 == 0) {
+		if (idle_count == 0) {
 			anim_frame = (anim_frame + 1) % 2;
 			show_maze();
 		} else
-			sub_4655();
-		dat_5036 = (dat_5036 + 1) % 10;
+			idle_noise();
+		idle_count = (idle_count + 1) % 10;
 		n--;
 	}
 }
 
 /* Show str centred in the prompt window. */
-sub_53b8(str)
+prompt_text(str)
 char *str;
 {
-	sub_09fb(active_window, 1);
+	win_pattern(active_window, 1);
 	center_text(active_window, str, 0, 0x12);
-	sub_280c();
+	flush_keys();
 }
 
 /* Show message msg centred in the prompt window. */
-sub_53e5(msg)
+prompt_msg(msg)
 {
 	char buf[80];
 
 	get_message(msg, buf);
-	sub_53b8(buf);
+	prompt_text(buf);
 }
 
-extern int dat_4fca;
+extern int text_delay;
 
 /* The party dies: message msg, everyone to condition 3. */
-sub_5404(msg)
+party_dies(msg)
 {
 	int i;
 
 	show_maze();
-	sub_53e5(msg);
+	prompt_msg(msg);
 	for (i = 0; i < nparty; i++) {
 		if (party[i].status < 3)
 			play_sound(party[i].sex + 8);
@@ -426,21 +426,21 @@ sub_5404(msg)
 		party[i].hp = 0;
 		party[i].sp = 0;
 		draw_member(i);
-		sub_533b(2);
+		anim_pause(2);
 	}
-	sub_533b(dat_4fca * 2);
-	sub_09fb(active_window, 1);
+	anim_pause(text_delay * 2);
+	win_pattern(active_window, 1);
 	game_state = 8;
 }
 
 /* The wall on side kind (0 north - 3 west) of square x, y in region z. */
-sub_548e(kind, z, x, y, a, b)
+wall_at(kind, z, x, y, a, b)
 {
 	switch (kind) {
 	case 0:
-		return sub_2925(dat_4faa->north, z * 64 + y * 8 + x, 2);
+		return get_field(maze->north, z * 64 + y * 8 + x, 2);
 	case 1:
-		return sub_2925(dat_4faa->east, z * 64 + y * 8 + x, 2);
+		return get_field(maze->east, z * 64 + y * 8 + x, 2);
 	case 2:
 		return south_wall(a, b, x, y, z);
 	case 3:
@@ -448,7 +448,7 @@ sub_548e(kind, z, x, y, a, b)
 	}
 }
 
-extern int dat_3596;
+extern int mouse_click;
 
 /* Wait for a key from keys or a click in rects, animating the view. */
 get_choice(keys, rects)
@@ -457,64 +457,64 @@ struct rect *rects;
 {
 	int r;
 
-	dat_4fc4 = 0;
+	by_mouse = 0;
 	for (;;) {
-		while (sub_2643(1) == 0) {
-			r = sub_0bd8(rects);
-			if (dat_3596 == 1) {
-				dat_4fc4 = 1;
+		while (key_ready(1) == 0) {
+			r = mouse_rect(rects);
+			if (mouse_click == 1) {
+				by_mouse = 1;
 				return r - 1;
 			}
-			if (dat_5036 == 0) {
+			if (idle_count == 0) {
 				anim_frame = (anim_frame + 1) % 2;
 				show_maze();
 			} else
-				sub_4655();
-			dat_5036 = (dat_5036 + 1) % 10;
+				idle_noise();
+			idle_count = (idle_count + 1) % 10;
 		}
-		if ((r = sub_3350(keys, (unsigned char)sub_2724(1))) >= 0)
+		if ((r = find_char(keys, (unsigned char)read_key(1))) >= 0)
 			return r;
 	}
 }
 
-extern struct timed dat_4ec8[];
 
-sub_55b7(n)
+
+age_effects(n)
 {
 	register int i;
 
 	for (i = 0; i < 6; i++) {
-		dat_4ec8[i].time -= n;
-		if (dat_4ec8[i].time <= 0) {
-			dat_4ec8[i].time = 0;
+		effects[i].time -= n;
+		if (effects[i].time <= 0) {
+			effects[i].time = 0;
 			if (i != 0)
-				dat_4ec8[i].power = 0;
+				effects[i].power = 0;
 		}
 	}
 }
 
-extern int dat_4ee0[];
-extern int dat_4f86, dat_4f8c, dat_4f8e, dat_4f90, dat_4f92, dat_4f94, dat_4f96;
-extern int dat_4f98, dat_4f9a, dat_503a;
+extern int side_rule[];
+extern int secret_found, old_facing, old_region, old_ly, old_lx, old_y, old_x;
+extern int last_map, cur_facing, bump_msg;
 
 /* Move n squares in direction dir. */
-sub_55ef(dir, n)
+move_party(dir, n)
 {
-	dat_5034 = 1;
-	setmem(dat_4ee0, 8, 0);
-	dat_4f86 = 0;
+	has_moved = 1;
+	setmem(side_rule, 8, 0);
+	secret_found = 0;
 	switch (dir) {
 	case 0:
-		dat_4fa2 += n;
+		cur_y += n;
 		break;
 	case 1:
-		dat_4fa4 += n;
+		cur_x += n;
 		break;
 	case 2:
-		dat_4fa2 -= n;
+		cur_y -= n;
 		break;
 	case 3:
-		dat_4fa4 -= n;
+		cur_x -= n;
 		break;
 	}
 }
@@ -522,37 +522,37 @@ sub_55ef(dir, n)
 /* Remember the party's position. */
 save_pos()
 {
-	dat_4f96 = dat_4fa4;
-	dat_4f94 = dat_4fa2;
-	dat_4f92 = dat_4fa0;
-	dat_4f90 = dat_4f9e;
-	dat_4f8e = dat_4f9c;
-	dat_4f98 = game_state_arg;
-	dat_4f8c = dat_4f9a;
+	old_x = cur_x;
+	old_y = cur_y;
+	old_lx = cur_lx;
+	old_ly = cur_ly;
+	old_region = cur_region;
+	last_map = game_state_arg;
+	old_facing = cur_facing;
 }
 
 /* Message msg, sound snd, pause t. */
-sub_567c(msg, snd, t)
+bump(msg, snd, t)
 {
-	sub_53e5(msg);
-	sub_280c();
+	prompt_msg(msg);
+	flush_keys();
 	play_sound(snd);
-	sub_533b(t);
-	sub_09fb(active_window, 1);
+	anim_pause(t);
+	win_pattern(active_window, 1);
 }
 
 /* Go back to the position save_pos remembered. */
 restore_pos()
 {
-	dat_4fa4 = dat_4f96;
-	dat_4fa2 = dat_4f94;
-	dat_4fa0 = dat_4f92;
-	dat_4f9e = dat_4f90;
-	dat_4f9c = dat_4f8e;
-	dat_4f9a = dat_4f8c;
-	locate(&dat_4fa0, &dat_4f9e, &dat_4f9c, dat_4fa4, dat_4fa2);
-	dat_503a = 0x805;
-	dat_5034 = 0;
+	cur_x = old_x;
+	cur_y = old_y;
+	cur_lx = old_lx;
+	cur_ly = old_ly;
+	cur_region = old_region;
+	cur_facing = old_facing;
+	locate(&cur_lx, &cur_ly, &cur_region, cur_x, cur_y);
+	bump_msg = 0x805;
+	has_moved = 0;
 }
 
 /* Step one square in direction dir; 1 if the party died. */
@@ -563,25 +563,25 @@ int dir;
 	register int cell;
 
 	save_pos();
-	cell = dat_4f9c * 64 + dat_4f9e * 8 + dat_4fa0;
-	dat_5032 = 1;
-	c = sub_2925(dat_4faa->feature, cell, 4);
-	if ((c == 1 || c == 2) && sub_2925(dat_4faa->facing, cell, 2) == dir)
-		dat_5032 = 0;
-	sub_55ef(dir, 1);
-	if (locate(&dat_4fa0, &dat_4f9e, &dat_4f9c, dat_4fa4, dat_4fa2)) {
+	cell = cur_region * 64 + cur_ly * 8 + cur_lx;
+	need_view = 1;
+	c = get_field(maze->feature, cell, 4);
+	if ((c == 1 || c == 2) && get_field(maze->facing, cell, 2) == dir)
+		need_view = 0;
+	move_party(dir, 1);
+	if (locate(&cur_lx, &cur_ly, &cur_region, cur_x, cur_y)) {
 		if (game_state_arg == 10 || game_state_arg == 12) {
 			restore_pos();
 			return 0;
 		}
-		sub_5404(0x7e6, 4);
+		party_dies(0x7e6, 4);
 		return 1;
 	}
-	cell = dat_4f9c * 64 + dat_4f9e * 8 + dat_4fa0;
-	a = sub_28af(dat_4faa->pit, cell);
-	b = sub_28af(dat_4faa->noceil, cell);
-	if (dat_4eca == 1 && a == 0)
-		dat_4eca = 0;
+	cell = cur_region * 64 + cur_ly * 8 + cur_lx;
+	a = get_bit(maze->pit, cell);
+	b = get_bit(maze->noceil, cell);
+	if (effects[DIRECTION].power == 1 && a == 0)
+		effects[DIRECTION].power = 0;
 	if (a == 1) {
 		switch (game_state_arg) {
 		case 0:
@@ -590,29 +590,29 @@ int dir;
 		case 4:
 		case 6:
 		case 11:
-			sub_5404(10000, 4);
+			party_dies(10000, 4);
 			return 1;
 		case 1:
-			if (dat_4f9c == 10) {
+			if (cur_region == 10) {
 				show_maze();
 				play_sound(8);
-				if (dat_4fa0 < 4) {
-					dat_4f9c = 4;
-					dat_4fa0 += 4;
-					dat_4f9e += 3;
+				if (cur_lx < 4) {
+					cur_region = 4;
+					cur_lx += 4;
+					cur_ly += 3;
 				} else {
-					dat_4f9c = 5;
-					dat_4fa0 -= 4;
-					dat_4f9e += 3;
+					cur_region = 5;
+					cur_lx -= 4;
+					cur_ly += 3;
 				}
-				dat_4fa4 = dat_4faa->ox[dat_4f9c] + dat_4fa0;
-				dat_4fa2 = dat_4faa->oy[dat_4f9c] + dat_4f9e;
-				locate(&dat_4fa0, &dat_4f9e, &dat_4f9c, dat_4fa4, dat_4fa2);
+				cur_x = maze->ox[cur_region] + cur_lx;
+				cur_y = maze->oy[cur_region] + cur_ly;
+				locate(&cur_lx, &cur_ly, &cur_region, cur_x, cur_y);
 				a = 0;
 				b = 0;
 				save_pos();
 			} else {
-				sub_5404(10000, 4);
+				party_dies(10000, 4);
 				return 1;
 			}
 			break;
@@ -621,7 +621,7 @@ int dir;
 		case 8:
 		case 10:
 		case 12:
-			if ((game_state_arg != 12 || dat_4f9c < 9) && dat_4eca == 0) {
+			if ((game_state_arg != 12 || cur_region < 9) && effects[DIRECTION].power == 0) {
 				restore_pos();
 				return 0;
 			}
@@ -631,57 +631,57 @@ int dir;
 	if (b == 1) {
 		switch (game_state_arg) {
 		case 2:
-			sub_5404(0x7e6, 4);
+			party_dies(0x7e6, 4);
 			return 1;
 		}
 	}
-	dat_4ee8 = dat_4fa8->first[dat_4f9c];
+	cur_event = events->first[cur_region];
 	return 0;
 }
 
 /* Try to move in direction rel (relative to facing). */
-sub_5949(rel)
+try_move(rel)
 int rel;
 {
 	int k, dir;
 
-	dat_503a = 0x7e4;
-	dir = (dat_4f9a + rel + 4) % 4;
-	k = sub_548e(dir, dat_4f9c, dat_4fa0, dat_4f9e, dat_4fa4, dat_4fa2);
-	switch (dat_4ee0[dir]) {
+	bump_msg = 0x7e4;
+	dir = (cur_facing + rel + 4) % 4;
+	k = wall_at(dir, cur_region, cur_lx, cur_ly, cur_x, cur_y);
+	switch (side_rule[dir]) {
 	case 0:
 		if (k < 2) {
 			if (step(dir))
 				return;
-		} else if (k == 3 && dir == dat_4f9a) {
+		} else if (k == 3 && dir == cur_facing) {
 			play_sound(4);
-			dat_363e = 1;
+			door_frame = 1;
 			show_maze();
 			play_sound(13);
 			delay(2);
-			dat_363e = 2;
+			door_frame = 2;
 			show_maze();
 			delay(2);
-			dat_363e = 0;
+			door_frame = 0;
 			if (step(dir))
 				return;
 		}
-		if (dat_5034 == 0)
-			sub_567c(dat_503a, dat_503a == 0x7e4 ? 2 : 0, 2);
+		if (has_moved == 0)
+			bump(bump_msg, bump_msg == 0x7e4 ? 2 : 0, 2);
 		break;
 	case 1:
 	case 2:
-		if (k == 3 && dir == dat_4f9a)
-			sub_567c(0x7e5, 2, dat_4fca / 2);
+		if (k == 3 && dir == cur_facing)
+			bump(0x7e5, 2, text_delay / 2);
 		else
-			sub_567c(dat_503a, 2, 2);
+			bump(bump_msg, 2, 2);
 		break;
 	case 3:
 		if (k == 2) {
 			if (step(dir))
 				return;
 		} else
-			sub_567c(dat_503a, 2, 2);
+			bump(bump_msg, 2, 2);
 		break;
 	}
 }
@@ -693,7 +693,7 @@ int i, colw, rows, x0, y0;
 char *str;
 {
 	set_cursor(win, i / rows * colw + x0, i % rows + y0);
-	sub_251d(win, str, 3);
+	puts_font(win, str, 3);
 }
 
 /*
@@ -717,8 +717,8 @@ int first, *avail, x0, y0, colw, rows, hilite, cancel;
 		py = active_window->cy;
 		get_message(0x7eb, lbl1);
 		get_message(0x7ec, lbl2);
-		if (dat_0846 == 1)
-			sub_251d(active_window, lbl1, 3);
+		if (mouse_on == 1)
+			puts_font(active_window, lbl1, 3);
 		else
 			win_puts(active_window, lbl2, 0 - hilite);
 	}
@@ -730,26 +730,26 @@ int first, *avail, x0, y0, colw, rows, hilite, cancel;
 			cy = n % rows + y0;
 			set_cursor(win, cx, cy);
 			get_message(first + i, text[n]);
-			if (dat_0846 == 0 && cancel == 0 && n == 0)
+			if (mouse_on == 0 && cancel == 0 && n == 0)
 				win_puts(win, text[n], 0 - hilite);
 			else
-				sub_251d(win, text[n], 3);
+				puts_font(win, text[n], 3);
 			map[n] = i;
-			sub_0c16(n, win->x + cx, win->y + cy,
+			set_rect(n, win->x + cx, win->y + cy,
 			    strlen(text[n]) + win->x + cx - 1, win->y + cy);
 			n++;
 		}
 		i++;
 	}
-	sub_0c16(n, 0xff, 0, 0, 0);
+	set_rect(n, 0xff, 0, 0, 0);
 	if (cancel == 1) {
-		sub_0c16(n, active_window->x + px, active_window->y + py,
+		set_rect(n, active_window->x + px, active_window->y + py,
 		    strlen(lbl2) + active_window->x + px - 1, active_window->y + py);
-		sub_0c16(n + 1, 0xff, 0, 0, 0);
+		set_rect(n + 1, 0xff, 0, 0, 0);
 	}
 	sel = cancel == 1 ? -1 : 0;
 	do {
-		if (dat_0846 == 0) {
+		if (mouse_on == 0) {
 			if (sel == -1) {
 				set_cursor(active_window, px, py);
 				win_puts(active_window, lbl2, 0 - hilite);
@@ -758,8 +758,8 @@ int first, *avail, x0, y0, colw, rows, hilite, cancel;
 				win_puts(win, text[sel], 0 - hilite);
 			}
 		}
-		i = get_choice(dat_5028, dat_3598);
-		if (dat_4fc4 == 1) {
+		i = get_choice(list_keys, click_rects);
+		if (by_mouse == 1) {
 			sel = i < n ? i : -1;
 			i = 5;
 		} else
@@ -790,7 +790,7 @@ int first, *avail, x0, y0, colw, rows, hilite, cancel;
 			case 4:
 				if (sel == -1) {
 					set_cursor(active_window, px, py);
-					sub_251d(active_window, lbl1, 3);
+					puts_font(active_window, lbl1, 3);
 					sel = 0;
 				} else if (sel % rows < rows - 1 && sel + 1 < n) {
 					draw_menu_item(win, sel, colw, rows, x0, y0, text[sel]);
@@ -805,7 +805,7 @@ int first, *avail, x0, y0, colw, rows, hilite, cancel;
 }
 
 /* Swap order[a] and order[b] and redraw both names in the grid. */
-sub_5fa1(win, a, b, order)
+swap_order(win, a, b, order)
 struct window *win;
 int a, b, *order;
 {
@@ -815,12 +815,12 @@ int a, b, *order;
 	order[a] = order[b];
 	order[b] = t;
 	set_cursor(win, a % 2 * 9 + 2, a / 2 + 1);
-	sub_251d(win, party[order[a]].name, 3);
+	puts_font(win, party[order[a]].name, 3);
 	set_cursor(win, b % 2 * 9 + 2, b / 2 + 1);
-	sub_251d(win, party[order[b]].name, 3);
+	puts_font(win, party[order[b]].name, 3);
 }
 
-extern int cur_member, dat_43dc[];
+extern int cur_member, roster_id[];
 
 /* Pick the members one by one to put the party in a new order. */
 reorder()
@@ -834,30 +834,30 @@ reorder()
 	for (i = 0; i < n - 1; i++) {
 		cur_member = choose_member(0x7f5, 0);
 		tmp[i] = party[cur_member];
-		a[i] = dat_43dc[cur_member];
-		b[i] = dat_43d0[cur_member];
+		a[i] = roster_id[cur_member];
+		b[i] = face_slot[cur_member];
 		nparty--;
 		for (j = cur_member; j < nparty; j++) {
 			party[j] = party[j + 1];
-			dat_43dc[j] = dat_43dc[j + 1];
-			dat_43d0[j] = dat_43d0[j + 1];
+			roster_id[j] = roster_id[j + 1];
+			face_slot[j] = face_slot[j + 1];
 		}
 	}
 	tmp[n - 1] = party[0];
-	a[n - 1] = dat_43dc[0];
-	b[n - 1] = dat_43d0[0];
+	a[n - 1] = roster_id[0];
+	b[n - 1] = face_slot[0];
 	nparty = n;
 	for (j = 0; j < nparty; j++) {
 		party[j] = tmp[j];
-		dat_43dc[j] = a[j];
-		dat_43d0[j] = b[j];
+		roster_id[j] = a[j];
+		face_slot[j] = b[j];
 		draw_member(j);
 	}
 }
 
 /* Member n recovers: hp by rnd(r) and the heal, drain and poison rates times d, sp by
    s percent, conditions wear off by d, and with k > 0 mana. */
-sub_61f8(n, r, s, d, k)
+recover(n, r, s, d, k)
 int n, r, s, d, k;
 {
 	int x, i, t;
@@ -909,48 +909,48 @@ int n, r, s, d, k;
 	}
 }
 
-extern long dat_4f78, dat_4f7c, dat_4f80;
-extern unsigned char dat_3593;
+extern long rested, last_rest, game_time;
+extern unsigned char difficulty;
 
 /* Rest up to 8 hours; 1 if something interrupts. */
 rest()
 {
 	int i, x1, x2, left, t, k, chance;
 
-	sub_53e5(0x7f4);
-	dat_5038 = 0;
+	prompt_msg(0x7f4);
+	skipped = 0;
 	left = 8;
-	dat_4f78 += dat_4f80 - dat_4f7c;
-	t = dat_4f78 / 60;
+	rested += game_time - last_rest;
+	t = rested / 60;
 	k = 0;
 	while (t >= 4) {
 		k++;
 		t -= 4;
-		dat_4f78 -= 240;
+		rested -= 240;
 	}
-	dat_4f7c = dat_4f80;
-	while (left > 0 && dat_5038 == 0 && game_state == 5) {
+	last_rest = game_time;
+	while (left > 0 && skipped == 0 && game_state == 5) {
 		for (i = 0; i < nparty; i++) {
 			party[i].cond[2] = 10;
 			draw_member(i);
 		}
-		sub_533b(10);
+		anim_pause(10);
 		left--;
-		dat_4f80 += 60;
-		sub_55b7(60);
+		game_time += 60;
+		age_effects(60);
 		for (i = 0; i < nparty; i++) {
-			sub_61f8(i, k > 0 ? party[i].rest_hp + 1 : 0, party[i].rest_sp, 6, 1);
+			recover(i, k > 0 ? party[i].rest_hp + 1 : 0, party[i].rest_sp, 6, 1);
 			party[i].cond[2] = rnd(5);
 			if (party[i].poison > 0)
 				party[i].poison--;
 		}
 		k--;
 		party[rnd(nparty)].cond[2] = 0;
-		chance = dat_3593 == 1 ? 0x3de : 0x3cf;
+		chance = difficulty == 1 ? 0x3de : 0x3cf;
 		if (rnd(1000) >= chance)
 			return 1;
-		if (sub_2643(1) && sub_2724(1) == 13)
-			dat_5038 = 1;
+		if (key_ready(1) && read_key(1) == 13)
+			skipped = 1;
 	}
 	for (i = 0; i < nparty; i++) {
 		if (party[i].sp > (long)party[i].maxsp * 3 / 4)
@@ -977,19 +977,19 @@ int n;
 }
 
 /* Error message str with a beep. */
-sub_6631(str)
+error_text(str)
 char *str;
 {
-	sub_53b8(str);
+	prompt_text(str);
 	play_sound(0);
-	sub_533b(dat_4fca);
+	anim_pause(text_delay);
 }
 
-extern int dat_3318, disk_id;
-extern struct window *dat_4fb0, *dat_4fb2;
+extern int map_count, disk_id;
+extern struct window *cmd_win, *bottom_win;
 
 #define SAVE_FAILED { \
-	sub_6631(errmsg); \
+	error_text(errmsg); \
 	close(fd); \
 	if (swapped) \
 		insert_disk(dir0, disk, reopen, 1); \
@@ -1016,22 +1016,22 @@ save_game()
 
 	swapped = 0;
 	disk = disk_id;
-	disk = dat_3592 == 5 && disk > 0 ? disk + 2 : disk;
+	disk = cfg_layout == 5 && disk > 0 ? disk + 2 : disk;
 	get_message(0x8d1, msg);
 	get_message(0x8d2, errmsg);
-	sub_09fb(active_window, 0);
-	sub_3640();
+	win_pattern(active_window, 0);
+	stop_sound();
 	copy_thru(dir0, data_dirs[0], ':');
 	copy_thru(dir3, data_dirs[3], ':');
 	reopen = 1;
 	strcpy(path, dir0);
 	if (strlen(dir3) > 0) {
-		if (strcmp(dir0, dir3) == 0 || dat_3592 == 5)
+		if (strcmp(dir0, dir3) == 0 || cfg_layout == 5)
 			swapped = 1;
 		insert_disk(dir3, -1, swapped, 0);
 		reopen = swapped != 0 ? 0 : 1;
 		strcpy(path, data_dirs[3]);
-	} else if (dat_3592 > 1) {
+	} else if (cfg_layout > 1) {
 		swapped = 1;
 		insert_disk(dir0, -1, swapped, 0);
 		reopen = swapped != 0 ? 0 : 1;
@@ -1039,56 +1039,56 @@ save_game()
 	} else if (strlen(data_dirs[3]) > 0)
 		strcpy(path, data_dirs[3]);
 	strcat(path, "SAVEGAME.DBS");
-	sub_0a42(dat_4fb2, 0);
-	sub_31d1(dat_4fb0);
-	sub_2a63();
+	win_ornament(bottom_win, 0);
+	win_show(cmd_win);
+	redraw_all();
 	if ((fd = open(path, 0x301)) == -1) {
-		sub_6631(errmsg);
+		error_text(errmsg);
 		if (swapped)
 			insert_disk(dir0, disk, reopen, 1);
 		return -1;
 	}
 	lseek(fd, 0L, 0);
-	sub_53b8(msg);
-	far_move((char far *)dat_4faa, dat_07d2[game_state_arg], dat_3304);
-	far_move((char far *)dat_4fa8, dat_080a[game_state_arg], dat_3306);
-	movmem(dat_4eec[game_state_arg], scen_hdr[game_state_arg], 10);
+	prompt_text(msg);
+	far_move((char far *)maze, map_store[game_state_arg], map_size);
+	far_move((char far *)events, event_store[game_state_arg], events_size);
+	movmem(event_bits[game_state_arg], scen_hdr[game_state_arg], 10);
 	if ((n = write(fd, scen_hdr, 0x19e)) <= 0)
 		SAVE_FAILED;
-	for (j = 0; j < dat_3318; j++) {
+	for (j = 0; j < map_count; j++) {
 		if (j < 14) {
-			far_move(dat_07d2[j], (char far *)buf1, dat_3304);
-			far_move(dat_080a[j], (char far *)buf2, dat_3306);
+			far_move(map_store[j], (char far *)buf1, map_size);
+			far_move(event_store[j], (char far *)buf2, events_size);
 		} else {
 			setmem(buf1, 0x542, 0);
 			setmem(buf2, 0x6cc, 0);
 		}
-		if ((n = write(fd, buf1, dat_3304)) <= 0)
+		if ((n = write(fd, buf1, map_size)) <= 0)
 			SAVE_FAILED;
-		if ((n = write(fd, buf2, dat_3306)) <= 0)
+		if ((n = write(fd, buf2, events_size)) <= 0)
 			SAVE_FAILED;
 	}
-	st.x = dat_4fa4;
-	st.y = dat_4fa2;
-	st.lx = dat_4fa0;
-	st.ly = dat_4f9e;
-	st.region = dat_4f9c;
-	st.facing = dat_4f9a;
+	st.x = cur_x;
+	st.y = cur_y;
+	st.lx = cur_lx;
+	st.ly = cur_ly;
+	st.region = cur_region;
+	st.facing = cur_facing;
 	st.map = game_state_arg;
-	st.old_x = dat_4f96;
-	st.old_y = dat_4f94;
-	st.old_lx = dat_4f92;
-	st.old_ly = dat_4f90;
-	st.old_region = dat_4f8e;
-	st.old_facing = dat_4f8c;
-	st.last_map = dat_4f98;
+	st.old_x = old_x;
+	st.old_y = old_y;
+	st.old_lx = old_lx;
+	st.old_ly = old_ly;
+	st.old_region = old_region;
+	st.old_facing = old_facing;
+	st.last_map = last_map;
 	for (i = 0; i < 6; i++) {
-		st.effects[i].time = dat_4ec8[i].time;
-		st.effects[i].power = dat_4ec8[i].power;
+		st.effects[i].time = effects[i].time;
+		st.effects[i].power = effects[i].power;
 	}
-	st.clock = dat_4f80;
-	st.last_rest = dat_4f7c;
-	st.rested = dat_4f78;
+	st.clock = game_time;
+	st.last_rest = last_rest;
+	st.rested = rested;
 	st.nparty = nparty;
 	if ((n = write(fd, &st, 0x42)) <= 0)
 		SAVE_FAILED;
@@ -1103,22 +1103,22 @@ save_game()
 	return 0;
 }
 
-extern int dat_503c;
+extern int need_redraw;
 
 /* The disk options menu. */
-sub_6bcd()
+disk_menu()
 {
 	int a, b, i;
 	int avail[15];
 	struct window *win;
 
 	win = open_window(0, 0x13, 0x28, 5, 0x14, -1, 0, 0);
-	sub_32be(win, 0x20, 3, 0);
-	sub_09fb(active_window, 0);
-	sub_09fb(dat_4fb2, 0);
-	sub_2a63();
-	dat_503c = 1;
-	sub_53e5(0x898);
+	win_fill(win, 0x20, 3, 0);
+	win_pattern(active_window, 0);
+	win_pattern(bottom_win, 0);
+	redraw_all();
+	need_redraw = 1;
+	prompt_msg(0x898);
 	for (i = 0; i <= 5; i++)
 		avail[i] = 1;
 	avail[3] = 0;
@@ -1140,15 +1140,15 @@ sub_6bcd()
 		break;
 	case 4:
 		game_state = 0x18;
-		dat_4fce = 0x19;
+		next_state = 0x19;
 		break;
 	case 5:
 		break;
 	}
-	sub_0a42(dat_4fb2, 0);
+	win_ornament(bottom_win, 0);
 }
 
-extern int *dat_4f84, dat_4338, dat_4354;
+extern int *fight_ptr, in_lair, no_escape;
 
 /* The camp menu. */
 camp_menu()
@@ -1158,13 +1158,13 @@ camp_menu()
 	struct window *win;
 	char unused[20];
 
-	sub_3118(dat_4fb0);
+	win_hide(cmd_win);
 	win = open_window(0, 0x13, 0x13, 5, 0x14, -4, 0, 0);
-	sub_32be(win, 0x20, 3, 0);
-	sub_09fb(active_window, 0);
-	sub_0a42(active_window, 0);
-	sub_2a63();
-	dat_503c = 1;
+	win_fill(win, 0x20, 3, 0);
+	win_pattern(active_window, 0);
+	win_ornament(active_window, 0);
+	redraw_all();
+	need_redraw = 1;
 	set_cursor(active_window, 3, 0);
 	print_message(0x7d2, active_window, 0x12);
 	active_window->cx++;
@@ -1177,54 +1177,54 @@ camp_menu()
 	close_window(win, 0);
 	switch (i) {
 	case 0:
-		sub_ccd2();
-		sub_55b7(1);
+		use_wall();
+		age_effects(1);
 		break;
 	case 1:
 		if ((cur_member = choose_member(0x7ea, 1)) != -1) {
-			sub_55b7(1);
+			age_effects(1);
 			game_state = 0x11;
-			dat_4fce = 5;
+			next_state = 5;
 		}
 		break;
 	case 2:
 		if ((cur_member = choose_member(0x7ed, 1)) != -1 && can_act(cur_member)) {
-			sub_55b7(1);
+			age_effects(1);
 			game_state = 0x13;
-			dat_4fce = 5;
+			next_state = 5;
 		}
 		break;
 	case 3:
 		if ((cur_member = choose_member(0x7ef, 1)) != -1 && can_act(cur_member)
 		    && party[cur_member].nitems > 0) {
-			sub_55b7(1);
+			age_effects(1);
 			game_state = 0x14;
-			dat_4fce = 5;
+			next_state = 5;
 		}
 		break;
 	case 4:
-		sub_db1e();
-		sub_55b7(1);
+		open_ev();
+		age_effects(1);
 		break;
 	case 5:
 		reorder();
 		break;
 	case 6:
 		if (rest() == 1) {
-			*dat_4f84 = sub_467b(sub_46e8(dat_4f9c));
-			dat_4338 = 0;
-			dat_4354 = 0;
+			*fight_ptr = pick_monster(pick_group(cur_region));
+			in_lair = 0;
+			no_escape = 0;
 			game_state = 10;
 		}
 		break;
 	case 7:
-		sub_6bcd();
+		disk_menu();
 		break;
 	case 8:
 		break;
 	}
-	sub_31d1(dat_4fb0);
-	sub_09fb(active_window, 0);
+	win_show(cmd_win);
+	win_pattern(active_window, 0);
 }
 
 /* Four glyphs as a 2x2 block. */
@@ -1234,11 +1234,11 @@ int x, y;
 unsigned char a, b, c, d;
 {
 	set_cursor(win, x, y);
-	sub_23e3(win, a, 2);
-	sub_23e3(win, b, 2);
+	putc_font(win, a, 2);
+	putc_font(win, b, 2);
 	set_cursor(win, x, y + 1);
-	sub_23e3(win, c, 2);
-	sub_23e3(win, d, 2);
+	putc_font(win, c, 2);
+	putc_font(win, d, 2);
 }
 
 /* Glyphs base..base+7 as a 4x2 block. */
@@ -1251,56 +1251,56 @@ unsigned char base;
 
 	set_cursor(win, x, y);
 	for (i = 0; i < 4; i++)
-		sub_23e3(win, (unsigned char)(base + i), 2);
+		putc_font(win, (unsigned char)(base + i), 2);
 	set_cursor(win, x, y + 1);
 	for (i = 0; i < 4; i++)
-		sub_23e3(win, (unsigned char)(base + i + 4), 2);
+		putc_font(win, (unsigned char)(base + i + 4), 2);
 }
 
-extern int dat_503e, dat_4f88;
+extern int need_clear, sidestep;
 
 /* Walk the maze until something changes game_state. */
 maze_loop()
 {
 	int c, i, u, t, hit, alive, out;
 
-	if (dat_4ee8 >= 0 && dat_4fa8->first[dat_4f9c] > dat_4ee8)
-		dat_4ee8 = dat_4fa8->first[dat_4f9c];
-	if (dat_4fce != 0x17)
-		sub_4735(dat_4f9c, dat_4fa0, dat_4f9e, 0);
-	sub_4e89();
-	sub_2a63();
-	dat_4fce = 5;
+	if (cur_event >= 0 && events->first[cur_region] > cur_event)
+		cur_event = events->first[cur_region];
+	if (next_state != 0x17)
+		fill_lair(cur_region, cur_lx, cur_ly, 0);
+	init_view();
+	redraw_all();
+	next_state = 5;
 	game_state = 5;
-	dat_503e = 1;
+	need_clear = 1;
 	do {
-		if (dat_5032 == 1)
+		if (need_view == 1)
 			show_maze();
-		hit = sub_28af(dat_4e08, dat_4f9c * 64 + dat_4f9e * 8 + dat_4fa0);
+		hit = get_bit(lairs, cur_region * 64 + cur_ly * 8 + cur_lx);
 		if (hit == 1) {
-			*dat_4f84 = sub_467b(sub_46e8(dat_4f9c));
-			dat_4338 = hit;
-			dat_4354 = 0;
+			*fight_ptr = pick_monster(pick_group(cur_region));
+			in_lair = hit;
+			no_escape = 0;
 			game_state = 10;
 			return;
 		}
-		if (sub_28af(dat_4e68, dat_4f9c * 64 + dat_4f9e * 8 + dat_4fa0) == 1
-		    && dat_5034 == 1) {
-			sub_c8eb();
+		if (get_bit(has_event, cur_region * 64 + cur_ly * 8 + cur_lx) == 1
+		    && has_moved == 1) {
+			run_events();
 			if (game_state != 5)
 				return;
 		}
-		dat_4f80++;
-		if (dat_4f80 % 10 == 5) {
+		game_time++;
+		if (game_time % 10 == 5) {
 			for (i = 0; i < nparty; i++) {
 				if (party[i].status < 3) {
-					t = dat_4f80 % 60 / 10 == i ? 1 : 0;
+					t = game_time % 60 / 10 == i ? 1 : 0;
 					if (t) {
 						party[i].sp -= party[i].tiring + 1;
 						if (party[i].sp < 0)
 							party[i].sp = 0;
 					}
-					sub_61f8(i, 0, 0, 1, t);
+					recover(i, 0, 0, 1, t);
 				}
 			}
 		}
@@ -1317,84 +1317,84 @@ maze_loop()
 			return;
 		}
 		if (out == nparty && rest() == 1) {
-			*dat_4f84 = sub_467b(sub_46e8(dat_4f9c));
-			dat_4338 = 0;
-			dat_4354 = 0;
+			*fight_ptr = pick_monster(pick_group(cur_region));
+			in_lair = 0;
+			no_escape = 0;
 			game_state = 10;
 			return;
 		}
-		dat_5032 = 0;
-		dat_5034 = 0;
+		need_view = 0;
+		has_moved = 0;
 		if (rnd(1000) >= 995) {
-			*dat_4f84 = sub_467b(sub_46e8(dat_4f9c));
-			dat_4338 = 0;
-			dat_4354 = 0;
+			*fight_ptr = pick_monster(pick_group(cur_region));
+			in_lair = 0;
+			no_escape = 0;
 			game_state = 10;
 			return;
 		}
-		if (dat_503c == 1) {
-			sub_2a63();
-			dat_503c = 0;
+		if (need_redraw == 1) {
+			redraw_all();
+			need_redraw = 0;
 		}
-		if ((game_state_arg == 5 || game_state_arg == 12 && dat_4f9c > 8)
-		    && sub_28af(dat_4faa->pit, dat_4f9c * 64 + dat_4f9e * 8 + dat_4fa0) == 1) {
-			sub_09fb(active_window, 1);
-			sub_282f();
-			sub_53e5(0x7e7);
-			dat_503e = 1;
-		} else if (game_state_arg == 8 && dat_4eca == 1) {
-			sub_09fb(active_window, 1);
-			sub_282f();
-			sub_53e5(0x806);
-			dat_503e = 1;
-		} else if (dat_503e == 1) {
-			sub_09fb(active_window, 1);
-			dat_503e = 0;
+		if ((game_state_arg == 5 || game_state_arg == 12 && cur_region > 8)
+		    && get_bit(maze->pit, cur_region * 64 + cur_ly * 8 + cur_lx) == 1) {
+			win_pattern(active_window, 1);
+			wait_tenth();
+			prompt_msg(0x7e7);
+			need_clear = 1;
+		} else if (game_state_arg == 8 && effects[DIRECTION].power == 1) {
+			win_pattern(active_window, 1);
+			wait_tenth();
+			prompt_msg(0x806);
+			need_clear = 1;
+		} else if (need_clear == 1) {
+			win_pattern(active_window, 1);
+			need_clear = 0;
 		}
-		sub_0c16(0, 0x21, 0x14, 0x22, 0x15);
-		sub_0c16(1, 0x24, 0x16, 0x25, 0x17);
-		sub_0c16(2, 0x20, 0x16, 0x23, 0x17);
-		sub_0c16(3, 0x1e, 0x16, 0x1f, 0x17);
-		sub_0c16(4, 0x15, 0x14, 0x1b, 0x17);
-		sub_0c16(5, 0xff, 0, 0, 0);
-		c = get_choice(dat_501e, dat_3598);
+		set_rect(0, 0x21, 0x14, 0x22, 0x15);
+		set_rect(1, 0x24, 0x16, 0x25, 0x17);
+		set_rect(2, 0x20, 0x16, 0x23, 0x17);
+		set_rect(3, 0x1e, 0x16, 0x1f, 0x17);
+		set_rect(4, 0x15, 0x14, 0x1b, 0x17);
+		set_rect(5, 0xff, 0, 0, 0);
+		c = get_choice(maze_keys, click_rects);
 		switch (c) {
 		case 0:
-			dat_5036 = 0;
-			sub_5949(0);
-			sub_55b7(1);
+			idle_count = 0;
+			try_move(0);
+			age_effects(1);
 			break;
 		case 1:
 		case 3:
-			dat_5036 = 0;
-			if (dat_4f88 == 0) {
-				dat_4f9a = (dat_4f9a + c) % 4;
-				dat_5032 = 1;
-				if (dat_4f9a == dat_4f8a) {
-					dat_5034 = 1;
-					dat_4ee8 = dat_4fa8->first[dat_4f9c];
+			idle_count = 0;
+			if (sidestep == 0) {
+				cur_facing = (cur_facing + c) % 4;
+				need_view = 1;
+				if (cur_facing == event_side) {
+					has_moved = 1;
+					cur_event = events->first[cur_region];
 				}
 			} else
-				sub_5949(c == 3 ? -1 : 1);
-			sub_55b7(1);
+				try_move(c == 3 ? -1 : 1);
+			age_effects(1);
 			break;
 		case 2:
-			dat_4f88 = (dat_4f88 + 1) % 2;
-			sub_3118(dat_4fb0);
-			if (dat_4f88 == 0) {
-				put_2x2(dat_4fb0, 0xd, 1, 5, 6, 7, 8);
-				put_2x2(dat_4fb0, 0xa, 3, 1, 0xd, 3, 0xe);
-				put_4x2(dat_4fb0, 0xc, 3, 0x11);
-				put_2x2(dat_4fb0, 0x10, 3, 0xf, 0xa, 0x10, 0xc);
+			sidestep = (sidestep + 1) % 2;
+			win_hide(cmd_win);
+			if (sidestep == 0) {
+				put_2x2(cmd_win, 0xd, 1, 5, 6, 7, 8);
+				put_2x2(cmd_win, 0xa, 3, 1, 0xd, 3, 0xe);
+				put_4x2(cmd_win, 0xc, 3, 0x11);
+				put_2x2(cmd_win, 0x10, 3, 0xf, 0xa, 0x10, 0xc);
 			} else {
-				put_2x2(dat_4fb0, 0xd, 1, 5, 6, 7, 8);
-				put_2x2(dat_4fb0, 0xa, 3, 1, 2, 3, 4);
-				put_4x2(dat_4fb0, 0xc, 3, 0x19);
-				put_2x2(dat_4fb0, 0x10, 3, 9, 0xa, 0xb, 0xc);
+				put_2x2(cmd_win, 0xd, 1, 5, 6, 7, 8);
+				put_2x2(cmd_win, 0xa, 3, 1, 2, 3, 4);
+				put_4x2(cmd_win, 0xc, 3, 0x19);
+				put_2x2(cmd_win, 0x10, 3, 9, 0xa, 0xb, 0xc);
 			}
-			sub_31d1(dat_4fb0);
-			sub_2b19(dat_4fb0);
-			dat_5032 = 1;
+			win_show(cmd_win);
+			win_draw(cmd_win);
+			need_view = 1;
 			break;
 		case 4:
 			camp_menu();
@@ -1406,9 +1406,9 @@ maze_loop()
 /* Put the party at x, y. */
 move_to(x, y)
 {
-	dat_4fa4 = x;
-	dat_4fa2 = y;
-	locate(&dat_4fa0, &dat_4f9e, &dat_4f9c, dat_4fa4, dat_4fa2);
+	cur_x = x;
+	cur_y = y;
+	locate(&cur_lx, &cur_ly, &cur_region, cur_x, cur_y);
 }
 
 /* Flee one square in direction dir, avoiding squares set in visited;
@@ -1420,24 +1420,24 @@ char *visited;
 	int a, b, c, ox, oy;
 	register int cell;
 
-	cell = dat_4f9c * 64 + dat_4f9e * 8 + dat_4fa0;
-	c = sub_2925(dat_4faa->feature, cell, 4);
-	if ((c == 1 || c == 2) && sub_2925(dat_4faa->facing, cell, 2) == dir)
+	cell = cur_region * 64 + cur_ly * 8 + cur_lx;
+	c = get_field(maze->feature, cell, 4);
+	if ((c == 1 || c == 2) && get_field(maze->facing, cell, 2) == dir)
 		return 1;
-	ox = dat_4fa4;
-	oy = dat_4fa2;
-	sub_55ef(dir, 1);
-	if (locate(&dat_4fa0, &dat_4f9e, &dat_4f9c, dat_4fa4, dat_4fa2)) {
+	ox = cur_x;
+	oy = cur_y;
+	move_party(dir, 1);
+	if (locate(&cur_lx, &cur_ly, &cur_region, cur_x, cur_y)) {
 		move_to(ox, oy);
 		return 1;
 	}
-	cell = dat_4f9c * 64 + dat_4f9e * 8 + dat_4fa0;
-	if (sub_28af(visited, cell) == 1 || sub_28af(dat_4e08, cell) == 1) {
+	cell = cur_region * 64 + cur_ly * 8 + cur_lx;
+	if (get_bit(visited, cell) == 1 || get_bit(lairs, cell) == 1) {
 		move_to(ox, oy);
 		return 1;
 	}
-	a = sub_28af(dat_4faa->pit, cell);
-	b = sub_28af(dat_4faa->noceil, cell);
+	a = get_bit(maze->pit, cell);
+	b = get_bit(maze->noceil, cell);
 	if (a == 1) {
 		switch (game_state_arg) {
 		case 0:
@@ -1449,7 +1449,7 @@ char *visited;
 		case 8:
 		case 10:
 		case 12:
-			if (game_state_arg != 12 || dat_4f9c < 9) {
+			if (game_state_arg != 12 || cur_region < 9) {
 				move_to(ox, oy);
 				return 1;
 			}
@@ -1463,7 +1463,7 @@ char *visited;
 			return 1;
 		}
 	}
-	dat_4ee8 = dat_4fa8->first[dat_4f9c];
+	cur_event = events->first[cur_region];
 	return 0;
 }
 
@@ -1473,40 +1473,40 @@ char *visited;
 {
 	int k;
 
-	k = sub_548e(dat_4f9a, dat_4f9c, dat_4fa0, dat_4f9e, dat_4fa4, dat_4fa2);
+	k = wall_at(cur_facing, cur_region, cur_lx, cur_ly, cur_x, cur_y);
 	if (k < 2)
-		return flee_step(dat_4f9a, visited);
+		return flee_step(cur_facing, visited);
 	return 1;
 }
 
 /* Show the view from the remembered position for a moment. */
-sub_77ea()
+glance_back()
 {
 	int x, y, a, b, c;
 
-	x = dat_4fa4;
-	y = dat_4fa2;
-	a = dat_4fa0;
-	b = dat_4f9e;
-	c = dat_4f9c;
-	dat_4fa4 = dat_4f96;
-	dat_4fa2 = dat_4f94;
-	dat_4fa0 = dat_4f92;
-	dat_4f9e = dat_4f90;
-	dat_4f9c = dat_4f8e;
+	x = cur_x;
+	y = cur_y;
+	a = cur_lx;
+	b = cur_ly;
+	c = cur_region;
+	cur_x = old_x;
+	cur_y = old_y;
+	cur_lx = old_lx;
+	cur_ly = old_ly;
+	cur_region = old_region;
 	show_maze();
-	sub_533b(2);
-	dat_4fa4 = x;
-	dat_4fa2 = y;
-	dat_4fa0 = a;
-	dat_4f9e = b;
-	dat_4f9c = c;
+	anim_pause(2);
+	cur_x = x;
+	cur_y = y;
+	cur_lx = a;
+	cur_ly = b;
+	cur_region = c;
 }
 
-sub_7859()
+say_running()
 {
-	sub_2a63();
-	sub_53e5(0x7f9);
+	redraw_all();
+	prompt_msg(0x7f9);
 	return 1;
 }
 
@@ -1518,68 +1518,68 @@ int n;
 	char visited[0x60];
 
 	setmem(visited, 0x60, 0);
-	dat_4fce = 0x17;
+	next_state = 0x17;
 	game_state = 5;
-	sub_09fb(active_window, 0);
+	win_pattern(active_window, 0);
 	shown = 0;
-	sub_2881(visited, dat_4f9c * 64 + dat_4f9e * 8 + dat_4fa0, 1);
-	back = dat_4f9a;
-	if (game_state_arg == dat_4f98)
-		back = (dat_4f8c + 2) % 4;
-	turn = (dat_4f9a + 3) % 4 == back ? 3 : 1;
-	while (dat_4f9a != back) {
-		dat_4f9a = (dat_4f9a + turn) % 4;
+	set_bit(visited, cur_region * 64 + cur_ly * 8 + cur_lx, 1);
+	back = cur_facing;
+	if (game_state_arg == last_map)
+		back = (old_facing + 2) % 4;
+	turn = (cur_facing + 3) % 4 == back ? 3 : 1;
+	while (cur_facing != back) {
+		cur_facing = (cur_facing + turn) % 4;
 		show_maze();
 		if (shown == 0)
-			shown = sub_7859();
-		sub_533b(2);
+			shown = say_running();
+		anim_pause(2);
 	}
 	dir = -1;
 	do {
 		moved = 0;
 		save_pos();
 		if (dir != -1 && rnd(4) == 0) {
-			dat_4f9a = (dat_4f9a + dir) % 4;
+			cur_facing = (cur_facing + dir) % 4;
 			if (flee_ahead(visited) == 0) {
 				if (shown == 0)
-					shown = sub_7859();
-				sub_77ea();
+					shown = say_running();
+				glance_back();
 				moved = 1;
 			} else {
-				dat_4f9a = (dat_4f9a + 2) % 4;
+				cur_facing = (cur_facing + 2) % 4;
 				if (flee_ahead(visited) == 0) {
 					if (shown == 0)
-						shown = sub_7859();
-					sub_77ea();
+						shown = say_running();
+					glance_back();
 					moved = 1;
 				} else
-					dat_4f9a = dat_4f8c;
+					cur_facing = old_facing;
 			}
 		}
 		if (moved == 0 && flee_ahead(visited) == 1) {
-			dat_4f9a = ((rnd(2) == 0 ? 1 : 3) + dat_4f9a) % 4;
+			cur_facing = ((rnd(2) == 0 ? 1 : 3) + cur_facing) % 4;
 			if (flee_ahead(visited) == 0)
-				sub_77ea();
+				glance_back();
 			else {
-				dat_4f9a = (dat_4f9a + 2) % 4;
+				cur_facing = (cur_facing + 2) % 4;
 				if (flee_ahead(visited) == 0)
-					sub_77ea();
+					glance_back();
 				else {
-					dat_4f9a = dat_4f8c;
-					sub_09fb(active_window, 1);
+					cur_facing = old_facing;
+					win_pattern(active_window, 1);
 					return;
 				}
 			}
 		}
-		sub_2881(visited, dat_4f9c * 64 + dat_4f9e * 8 + dat_4fa0, 1);
+		set_bit(visited, cur_region * 64 + cur_ly * 8 + cur_lx, 1);
 		show_maze();
 		if (shown == 0)
-			shown = sub_7859();
-		sub_533b(2);
+			shown = say_running();
+		anim_pause(2);
 		dir = rnd(2) ? 1 : 3;
 		n--;
-	} while (n > 0 && find_event(dat_4fa0, dat_4f9e, dat_4f9c, dat_4ee8) == -1);
-	sub_55b7(2);
-	sub_533b(dat_4fca / 4);
-	sub_09fb(active_window, 1);
+	} while (n > 0 && find_event(cur_lx, cur_ly, cur_region, cur_event) == -1);
+	age_effects(2);
+	anim_pause(text_delay / 4);
+	win_pattern(active_window, 1);
 }

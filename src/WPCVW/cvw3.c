@@ -6,7 +6,7 @@
 #undef msg_buf
 
 extern unsigned char msg_buf[];
-extern struct window *dat_4fb8, *dat_4fba;
+extern struct window *right_win, *left_win;
 
 /* Same as set_cell, msg_at, msg_puts and glyph4_at in the first part: these two
    parts were separate files with their own copies. */
@@ -48,7 +48,7 @@ int x, y;
 unsigned char c;
 {
 	set_cursor(win, x, y);
-	sub_23e3(win, c, 4);
+	putc_font(win, c, 4);
 }
 
 /* Armor and first item list of member n, on the right half of the sheet. */
@@ -79,16 +79,16 @@ int n;
 	win_putc(win, ')', 0xf);
 	set_cursor(win, 0x15, 6);
 	for (i = 0; i < 6; i++) {
-		sub_23e3(win, ' ', 3);
+		putc_font(win, ' ', 3);
 		if (party[n].equip[i + 2] != 0xff)
 			c = party[n].items[party[n].equip[i + 2]].glyph;
 		else
 			c = i == 0 ? 0x78 : i + 0x78;
-		sub_23e3(win, (unsigned char)(c + 1), 4);
+		putc_font(win, (unsigned char)(c + 1), 4);
 		if (i < 5)
-			sub_23e3(win, 0x1c, 1);
+			putc_font(win, 0x1c, 1);
 		else
-			sub_23e3(win, ' ', 3);
+			putc_font(win, ' ', 3);
 	}
 	color = 0xb;
 	for (i = 0; i < 6; i++) {
@@ -114,19 +114,19 @@ int n;
 		item_color[i] = color;
 		win_puts(win, list_names[i], color);
 		pad_to(win, 0x22, 0);
-		if (dat_00cc[party[n].items[i].kind] == 1) {
+		if (has_charges[party[n].items[i].kind] == 1) {
 			set_cursor(win, 0x22, i + 9);
 			print_int(win, party[n].items[i].charges, 3, 1);
 		} else
 			pad_to(win, 0x25, 0);
 		set_cursor(win, 0x26, i + 9);
-		sub_23e3(win, (unsigned char)(party[n].items[i].glyph + 1), 4);
+		putc_font(win, (unsigned char)(party[n].items[i].glyph + 1), 4);
 	}
 	if (party[n].nitems < 10)
 		clear_lines(win, 0x15, party[n].nitems + 9, 0x24, 0x12);
 	for (i = party[n].nitems; i < 10; i++) {
 		set_cursor(win, 0x26, i + 9);
-		sub_23e3(win, ' ', 3);
+		putc_font(win, ' ', 3);
 	}
 	items_drawn = 1;
 }
@@ -166,7 +166,7 @@ int n, k, power;
 
 	db_io(1, &rec, party[n].items[k].id, 0);
 	box = open_window(0x14, 8, 0x14, 0xc, 0x19, -1, 0, 0);
-	sub_32be(box, 0, 1, 0);
+	win_fill(box, 0, 1, 0);
 	cell_set(box, 0, 0, 0x15);
 	cell_set(box, 0x13, 0, 8);
 	cell_set(box, 0, 0xb, 0xb);
@@ -186,14 +186,14 @@ int n, k, power;
 	cell_set(box, 0, 7, 0xf);
 	cell_set(box, 0, 9, 0xf);
 	cell_set(box, 0, 1, 5);
-	sub_3118(box);
+	win_hide(box);
 	set_cursor(box, 1, 1);
 	for (i = 1; i < 0x14; i++)
-		sub_23e3(box, ' ', 3);
+		putc_font(box, ' ', 3);
 	icon4_at(box, 1, 1, rec.glyph + 1);
 	icon4_at(box, 0x12, 1, rec.glyph + 1);
 	set_cursor(box, 10 - (strlen(&rec) + 1) / 2, 1);
-	sub_251d(box, &rec, 3);
+	puts_font(box, &rec, 3);
 	hand = 0;
 	missile = 0;
 	armor = 0;
@@ -274,15 +274,15 @@ int n, k, power;
 			set_cursor(box, 3, 4);
 			get_message(0x1c6, msg_buf);
 			for (i = 0; i < 11; i++)
-				win_putc(box, msg_buf[i], sub_28af(rec.races, i) == 1 ? 6 : 0xb);
+				win_putc(box, msg_buf[i], get_bit(rec.races, i) == 1 ? 6 : 0xb);
 			box->cx++;
 			get_message(0x1c7, msg_buf);
 			for (i = 0; i < 2; i++)
-				win_putc(box, msg_buf[i], sub_28af(&rec.sexes, i) == 1 ? 6 : 0xb);
+				win_putc(box, msg_buf[i], get_bit(&rec.sexes, i) == 1 ? 6 : 0xb);
 			set_cursor(box, 3, 5);
 			get_message(0x1c8, msg_buf);
 			for (i = 0; i < 14; i++)
-				win_putc(box, msg_buf[i], sub_28af(rec.classes, i) == 1 ? 6 : 0xb);
+				win_putc(box, msg_buf[i], get_bit(rec.classes, i) == 1 ? 6 : 0xb);
 		} else if (magic && rec.spell != 0) {
 			spell = rec.spell % 256;
 			get_message(spell + 0xfa0, msg_buf);
@@ -346,9 +346,9 @@ int n, k, power;
 				type = 5;
 				break;
 			}
-			if (sub_28af(rec.races, party[n].race) != 1 ||
-			    sub_28af(rec.classes, party[n].klass) != 1 ||
-			    sub_28af(&rec.sexes, party[n].sex) != 1) {
+			if (get_bit(rec.races, party[n].race) != 1 ||
+			    get_bit(rec.classes, party[n].klass) != 1 ||
+			    get_bit(&rec.sexes, party[n].sex) != 1) {
 				get_message(0x61f, msg_buf);
 				i = 9;
 			} else {
@@ -366,7 +366,7 @@ int n, k, power;
 			} else {
 				m = 0;
 				for (i = 0; i < 8; i++)
-					if (sub_28af(&rec.ways, i) == 1) {
+					if (get_bit(&rec.ways, i) == 1) {
 						set_cursor(box, m / 3 * 8 + 3, m % 3 + 7);
 						get_message(i + 0xbea, msg_buf);
 						win_puts(box, msg_buf, 5);
@@ -491,10 +491,10 @@ int n, k, power;
 				res[i] = res[i] > 99 ? 99 : res[i];
 				set_cursor(box, i / 3 * 9 + 1, i % 3 + y);
 				get_message(i + 0xf6e, msg_buf);
-				win_puts(box, msg_buf, dat_0004[i]);
+				win_puts(box, msg_buf, school_colors[i]);
 				set_cursor(box, i / 3 * 9 + 7, i % 3 + y);
 				print_int(box, res[i], 2, 1);
-				win_putc(box, '%', dat_0004[i]);
+				win_putc(box, '%', school_colors[i]);
 			}
 		}
 	} else {
@@ -502,20 +502,20 @@ int n, k, power;
 		set_cursor(box, 10 - (strlen(msg_buf) + 1) / 2, 4);
 		win_puts(box, msg_buf, 1);
 	}
-	sub_31d1(box);
-	sub_32be(win, 0x20, 3, 0);
-	sub_3118(win);
+	win_show(box);
+	win_fill(win, 0x20, 3, 0);
+	win_hide(win);
 	get_message(0x261, msg_buf);
 	set_cursor(win, 20 - (strlen(msg_buf) + 1) / 2, 1);
-	sub_251d(win, msg_buf, 3);
-	sub_31d1(win);
-	sub_2b19(box);
-	sub_2b19(win);
+	puts_font(win, msg_buf, 3);
+	win_show(win);
+	win_draw(box);
+	win_draw(win);
 	spin = 1;
 	do {
-		if (sub_0c42())
+		if (any_click())
 			spin = 0;
-		if (sub_2643(1) == 1 && (unsigned char)sub_2724(1) == '\r')
+		if (key_ready(1) == 1 && (unsigned char)read_key(1) == '\r')
 			spin = 0;
 	} while (spin);
 	close_window(box, 0);
@@ -633,9 +633,9 @@ int n, slot, *list;
 				s = -1;
 		if (s == slot) {
 			db_io(1, &rec, party[n].items[i].id, 0);
-			if (sub_28af(rec.classes, party[n].klass) == 1 &&
-			    sub_28af(rec.races, party[n].race) == 1 &&
-			    sub_28af(&rec.sexes, party[n].sex) == 1) {
+			if (get_bit(rec.classes, party[n].klass) == 1 &&
+			    get_bit(rec.races, party[n].race) == 1 &&
+			    get_bit(&rec.sexes, party[n].sex) == 1) {
 				list[cnt] = i;
 				cnt++;
 			}
@@ -899,42 +899,42 @@ int n;
 	party[n].drain = 0;
 	for (slot = 0; slot < 14; slot++)
 		party[n].resist[slot] = 0;
-	pwin = n % 2 == 0 ? dat_4fba : dat_4fb8;
+	pwin = n % 2 == 0 ? left_win : right_win;
 	set_cursor(pwin, 3, n / 2 * 4 + 1);
-	sub_23e3(pwin, 0x25, 4);
-	sub_23e3(pwin, 0x26, 4);
+	putc_font(pwin, 0x25, 4);
+	putc_font(pwin, 0x26, 4);
 	init_combat(n);
 	show_items(win, n);
 	get_message(0x167, none);
 	for (slot = 0; slot < 8; slot++) {
 		if ((cnt = can_equip(n, slot, list)) > 0) {
-			sub_32be(win2, 0x20, 3, 0);
-			sub_2b19(win2);
+			win_fill(win2, 0x20, 3, 0);
+			win_draw(win2);
 			get_message(0x15e, buf);
 			get_message(slot + 0x15f, part);
 			str_subst(buf, part, '$');
 			set_cursor(win2, 2, 1);
-			sub_251d(win2, buf, 3);
+			puts_font(win2, buf, 3);
 			win2->cx++;
 			px = win2->cx;
 			py = win2->cy;
-			if (dat_0846 == 1)
-				sub_251d(win2, none, 3);
+			if (mouse_on == 1)
+				puts_font(win2, none, 3);
 			else
 				win_puts(win2, none, -5);
 			for (i = 0; i < cnt; i++) {
 				set_cursor(win, 0x15, list[i] + 9);
 				win_putc(win, 'd', 5);
 				win_puts(win, list_names[list[i]], 4);
-				sub_0c16(i, win->x + 0x15, win->y + list[i] + 9,
+				set_rect(i, win->x + 0x15, win->y + list[i] + 9,
 				    win->x + 0x24, win->y + list[i] + 9);
 			}
-			sub_0c16(cnt, win2->x + px, win2->y + py,
+			set_rect(cnt, win2->x + px, win2->y + py,
 			    strlen(none) + win2->x + px - 1, win2->y + py);
-			sub_0c16(cnt + 1, 0xff, 0, 0, 0);
+			set_rect(cnt + 1, 0xff, 0, 0, 0);
 			sel = -1;
 			do {
-				if (dat_0846 == 0) {
+				if (mouse_on == 0) {
 					if (sel == -1) {
 						set_cursor(win2, px, py);
 						win_puts(win2, none, -5);
@@ -943,8 +943,8 @@ int n;
 						win_puts(win, list_names[list[sel]], -5);
 					}
 				}
-				c = get_choice(menu_keys, dat_3598);
-				if (dat_4fc4 == 1) {
+				c = get_choice(menu_keys, click_rects);
+				if (by_mouse == 1) {
 					sel = c < cnt ? c : -1;
 					c = 5;
 				} else
@@ -952,7 +952,7 @@ int n;
 					case 2:
 						if (sel == -1) {
 							set_cursor(win2, px, py);
-							sub_251d(win2, none, 3);
+							puts_font(win2, none, 3);
 							sel = 0;
 						} else {
 							show_name(win, list[sel], 4, 0);
@@ -965,7 +965,7 @@ int n;
 					case 4:
 						if (sel == -1) {
 							set_cursor(win2, px, py);
-							sub_251d(win2, none, 3);
+							puts_font(win2, none, 3);
 							sel = 0;
 						} else {
 							show_name(win, list[sel], 4, 0);
@@ -1001,7 +1001,7 @@ int n;
 					party[n].slots[slot].dmg = rec.dmg;
 					party[n].slots[slot].ways = rec.ways;
 					set_cursor(pwin, slot + 3, n / 2 * 4 + 1);
-					sub_23e3(pwin, (unsigned char)(party[n].items[k].glyph + 1), 4);
+					putc_font(pwin, (unsigned char)(party[n].items[k].glyph + 1), 4);
 				} else
 					party[n].ac[slot] -= rec.ac;
 				for (i = 1; i < 14; i++)
@@ -1017,15 +1017,15 @@ int n;
 	}
 	for (slot = 0; slot < 8; slot++)
 		if (gift[slot] > 0) {
-			sub_32be(win2, 0x20, 3, 0);
-			sub_2b19(win2);
+			win_fill(win2, 0x20, 3, 0);
+			win_draw(win2);
 			get_message(0x17c, msg_buf);
 			set_cursor(win2, 20 - (strlen(msg_buf) + 1) / 2, 1);
-			sub_251d(win2, msg_buf, 3);
+			puts_font(win2, msg_buf, 3);
 			set_cursor(win2, 20 - (strlen(list_names[party[n].equip[slot]]) + 11) / 2, 2);
-			sub_251d(win2, list_names[party[n].equip[slot]], 3);
+			puts_font(win2, list_names[party[n].equip[slot]], 3);
 			win2->cx++;
-			sub_23e3(win2, '?', 3);
+			putc_font(win2, '?', 3);
 			win2->cx += 2;
 			flags[0] = 1;
 			flags[1] = 1;

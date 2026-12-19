@@ -2,11 +2,11 @@
 
 extern int msg_fd, db_fd;
 extern char *active_window;
-extern unsigned char dat_3592;	/* install layout: 0-5 */
+extern unsigned char cfg_layout;	/* install layout: 0-5 */
 extern char data_dirs[][20];
 extern int disk_id;		/* DS:3044, first word of DISK.HDR (700 bytes) */
 char *open_window(), *make_path();
-char sub_2724();
+char read_key();
 
 /*
  * Ask for disk `disk` (<0: the savegame disk) in drive `drive` until the
@@ -24,7 +24,7 @@ int disk, closefiles, reopen;
 	char tmp[40];
 	int fd, nread, col, found, next, want, first;
 
-	sub_3640();
+	stop_sound();
 	first = disk;
 	strcpy(drv, drive);
 	if (closefiles) {
@@ -32,10 +32,10 @@ int disk, closefiles, reopen;
 		close(db_fd);
 	}
 	if (active_window)
-		sub_09fb(active_window, 0);
+		win_pattern(active_window, 0);
 	win = open_window(0, 0x13, 0x28, 6, 0x1f, -1, 0, 0);
 	next = -2;
-	if (dat_3592 == 5) {
+	if (cfg_layout == 5) {
 		if (disk == 0)
 			next = 1;
 		else if (disk > 2) {
@@ -51,8 +51,8 @@ int disk, closefiles, reopen;
 	do {
 		found = 0;
 		do {
-			sub_3118(win);
-			sub_32be(win, 0x20, 3, 0);
+			win_hide(win);
+			win_fill(win, 0x20, 3, 0);
 			if (disk < 0)
 				strcpy(msg, "INSERT SAVEGAME DISK");
 			else {
@@ -63,29 +63,29 @@ int disk, closefiles, reopen;
 			}
 			col = 20 - (strlen(msg) + 1) / 2;
 			set_cursor(win, col, 1);
-			sub_251d(win, msg, 3);
+			puts_font(win, msg, 3);
 			strcpy(msg, "INTO DRIVE ^");
 			str_subst(msg, drv, '^');
 			set_cursor(win, col, 2);
-			sub_251d(win, msg, 3);
+			puts_font(win, msg, 3);
 			strcpy(msg, "PRESS X");
 			msg[6] = 0x15;
 			set_cursor(win, 20 - (strlen(msg) + 1) / 2, 4);
-			sub_251d(win, msg, 3);
-			sub_31d1(win);
-			sub_2a63();
-			sub_280c();
+			puts_font(win, msg, 3);
+			win_show(win);
+			redraw_all();
+			flush_keys();
 			waiting = 1;
 			do {
-				if (sub_0c42())
+				if (any_click())
 					waiting = 0;
-				if (sub_2643(1) == 1 && sub_2724(1) == '\r')
+				if (key_ready(1) == 1 && read_key(1) == '\r')
 					waiting = 0;
 			} while (waiting);
-			sub_32be(win, 0x20, 3, 0);
-			sub_2b19(win);
+			win_fill(win, 0x20, 3, 0);
+			win_draw(win);
 			strcpy(tmp, drv);
-			if (dat_3592 == 5 && (disk == 1 || disk == 2)) {
+			if (cfg_layout == 5 && (disk == 1 || disk == 2)) {
 				switch (disk) {
 				case 1:
 					strcat(tmp, "CREDITS.PIC");
@@ -108,7 +108,7 @@ int disk, closefiles, reopen;
 						close(fd);
 				} else if (fd != -1) {
 					nread = read(fd, &disk_id, 700);
-					want = dat_3592 == 5 && disk > 0 ? disk - 2 : disk;
+					want = cfg_layout == 5 && disk > 0 ? disk - 2 : disk;
 					if (nread > 0 && want == disk_id)
 						found = 1;
 					close(fd);
@@ -119,7 +119,7 @@ int disk, closefiles, reopen;
 		next = -2;
 		strcpy(drv, data_dirs[1]);
 	} while (disk != -2);
-	sub_280c();
+	flush_keys();
 	close_window(win, 0);
 	if (reopen) {
 		if ((msg_fd = open(make_path("MSG.DBS", 0), 0)) == -1)
@@ -131,7 +131,7 @@ int disk, closefiles, reopen;
 
 /*
  * Make sure the disk holding `what` (kind 0/2; kinds 1/3 are always on
- * disk 0) is in the drive, given the install layout in dat_3592.
+ * disk 0) is in the drive, given the install layout in cfg_layout.
  */
 need_disk(kind, what)
 int kind, what;
@@ -140,7 +140,7 @@ int kind, what;
 	int disk, want;
 
 	disk = 0;
-	switch (dat_3592) {
+	switch (cfg_layout) {
 	case 0:
 	case 1:
 		disk = 0;
@@ -203,10 +203,10 @@ int kind, what;
 		}
 		break;
 	}
-	want = dat_3592 == 5 && disk > 0 ? disk - 2 : disk;
+	want = cfg_layout == 5 && disk > 0 ? disk - 2 : disk;
 	if (want != disk_id) {
 		copy_thru(path, data_dirs[0], ':');
 		insert_disk(path, disk, 1, 1);
-		sub_2a63();
+		redraw_all();
 	}
 }

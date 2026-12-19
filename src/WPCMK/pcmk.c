@@ -2,15 +2,15 @@
 #include "wiz.h"
 #include "save.h"
 
-extern int dat_4fc4, dat_3596, dat_0846;
+extern int by_mouse, mouse_click, mouse_on;
 struct rect { unsigned char x1, y1, x2, y2; };
-extern struct rect dat_3598[];
-extern char dat_541e[];
-extern int dat_4fc6;			/* video mode bits */
+extern struct rect click_rects[];
+extern char menu_keys[];
+extern int hardware;			/* video mode bits */
 struct window *open_window();
 extern struct window *prompt_win, *menu_win;	/* DS:56ca, 56cc */
 extern unsigned char pc_status[];	/* DS:4fd8, per PCFILE record */
-extern int dat_4fca;
+extern int text_delay;
 extern int cheat;			/* DS:56ce: 21 bonus points; always 0 */
 extern char roster_name[][8];		/* DS:56d0 */
 extern int roster_sex[], roster_race[], roster_class[], roster_slot[];
@@ -18,8 +18,8 @@ extern int bonus;			/* DS:56ac: stat points to place */
 extern int class_ok[];			/* DS:56ae */
 extern struct window *sheet;		/* DS:546e */
 extern struct pc newpc;			/* DS:5470 */
-extern int dat_0004[];
-extern char dat_5620[];
+extern int school_colors[];
+extern char title_buf[];
 extern int skill_ok[];			/* DS:5670, 30 skills */
 
 ovmain()
@@ -38,7 +38,7 @@ int index, mode;
 {
 	int fd;
 
-	sub_3640();
+	stop_sound();
 	fd = open(make_path("PCFILE.DBS", 0), 2);
 	lseek(fd, index * pcfile.recsize + pcfile.base, 0);
 	if (mode == 0)
@@ -48,24 +48,24 @@ int index, mode;
 	close(fd);
 }
 
-/* Wait for a key that sub_3350 accepts from `keys`, or a click in `rects`. */
+/* Wait for a key that find_char accepts from `keys`, or a click in `rects`. */
 choose_key(keys, rects)
 char *keys;
 struct rect *rects;
 {
 	int r;
 
-	dat_4fc4 = 0;
+	by_mouse = 0;
 	while (1) {
-		if (sub_2643(1) == 0) {
-			r = sub_0bd8(rects);
-			if (dat_3596 == 1) {
-				dat_4fc4 = 1;
+		if (key_ready(1) == 0) {
+			r = mouse_rect(rects);
+			if (mouse_click == 1) {
+				by_mouse = 1;
 				return r - 1;
 			}
 			continue;
 		}
-		if ((r = sub_3350(keys, (unsigned char)sub_2724(1))) >= 0)
+		if ((r = find_char(keys, (unsigned char)read_key(1))) >= 0)
 			return r;
 	}
 }
@@ -83,7 +83,7 @@ int max, color, mode;
 	len = 0;
 	buf[0] = 0;
 	win_putc(win, 'a', 1);
-	while ((c = (unsigned char)sub_2724(1)) != '\r') {
+	while ((c = (unsigned char)read_key(1)) != '\r') {
 		set_cursor(win, x, y);
 		win_putc(win, ' ', 1);
 		set_cursor(win, x, y);
@@ -149,53 +149,53 @@ int msg, *flags, x0, y0, colw, rows, color, sel;
 			y = n % rows + y0;
 			set_cursor(win, x, y);
 			get_message(msg + i, names[n]);
-			if (dat_0846 == 0 && sel == n)
+			if (mouse_on == 0 && sel == n)
 				win_puts(win, names[n], 0 - color);
 			else
-				sub_251d(win, names[n], 3);
+				puts_font(win, names[n], 3);
 			map[n] = i;
-			sub_0c16(n, win->x + x, win->y + y,
+			set_rect(n, win->x + x, win->y + y,
 			    strlen(names[n]) + win->x + x - 1, win->y + y);
 			n++;
 		}
 		i++;
 	}
-	sub_0c16(n, 0xff, 0, 0, 0);
+	set_rect(n, 0xff, 0, 0, 0);
 	do {
-		if (dat_0846 == 0) {
+		if (mouse_on == 0) {
 			set_cursor(win, sel / rows * colw + x0, sel % rows + y0);
 			win_puts(win, names[sel], 0 - color);
 		}
-		i = choose_key(dat_541e, dat_3598);
-		if (dat_4fc4 == 1) {
+		i = choose_key(menu_keys, click_rects);
+		if (by_mouse == 1) {
 			sel = i;
 			i = 5;
 		} else switch (i) {
 		case 1:
 			if (sel - rows >= 0) {
 				set_cursor(win, sel / rows * colw + x0, sel % rows + y0);
-				sub_251d(win, names[sel], 3);
+				puts_font(win, names[sel], 3);
 				sel -= rows;
 			}
 			break;
 		case 2:
 			if (sel % rows > 0) {
 				set_cursor(win, sel / rows * colw + x0, sel % rows + y0);
-				sub_251d(win, names[sel], 3);
+				puts_font(win, names[sel], 3);
 				sel--;
 			}
 			break;
 		case 3:
 			if (sel + rows < n) {
 				set_cursor(win, sel / rows * colw + x0, sel % rows + y0);
-				sub_251d(win, names[sel], 3);
+				puts_font(win, names[sel], 3);
 				sel += rows;
 			}
 			break;
 		case 4:
 			if (sel % rows < rows - 1 && sel + 1 < n) {
 				set_cursor(win, sel / rows * colw + x0, sel % rows + y0);
-				sub_251d(win, names[sel], 3);
+				puts_font(win, names[sel], 3);
 				sel++;
 			}
 			break;
@@ -209,7 +209,7 @@ clear_status()
 {
 	set_cursor(sheet, 0x15, 5);
 	do
-		sub_23e3(sheet, ' ', 3);
+		putc_font(sheet, ' ', 3);
 	while (sheet->cx < 0x27);
 }
 
@@ -222,7 +222,7 @@ int msg;
 	clear_status();
 	get_message(msg, buf);
 	set_cursor(sheet, 30 - (strlen(buf) + 1) / 2, 5);
-	sub_251d(sheet, buf, 3);
+	puts_font(sheet, buf, 3);
 }
 
 /* Put frame glyph c in the window's cell (x, y). */
@@ -334,7 +334,7 @@ int x, y;
 unsigned char c;
 {
 	set_cursor(win, x, y);
-	sub_23e3(win, c, 2);
+	putc_font(win, c, 2);
 }
 
 glyph4_at(win, x, y, c)
@@ -343,7 +343,7 @@ int x, y;
 unsigned char c;
 {
 	set_cursor(win, x, y);
-	sub_23e3(win, c, 4);
+	putc_font(win, c, 4);
 }
 
 /* The six pools, cur/max. */
@@ -353,9 +353,9 @@ show_pools()
 
 	for (i = 0; i < 6; i++) {
 		set_cursor(sheet, i < 3 ? 3 : 0xd, i % 3 * 2 + 0xe);
-		print_int(sheet, newpc.mana[i].cur, 3, dat_0004[i]);
+		print_int(sheet, newpc.mana[i].cur, 3, school_colors[i]);
 		win_putc(sheet, '/', 9);
-		print_int(sheet, newpc.mana[i].max, 3, dat_0004[i]);
+		print_int(sheet, newpc.mana[i].max, 3, school_colors[i]);
 	}
 }
 
@@ -368,17 +368,17 @@ int x, y;
 
 	c = 0x48;
 	set_cursor(win, x, y);
-	sub_23e3(win, (unsigned char)c, 2);
-	sub_23e3(win, (unsigned char)(c + 1), 2);
-	sub_23e3(win, (unsigned char)(c + 2), 2);
+	putc_font(win, (unsigned char)c, 2);
+	putc_font(win, (unsigned char)(c + 1), 2);
+	putc_font(win, (unsigned char)(c + 2), 2);
 	set_cursor(win, x, y + 1);
-	sub_23e3(win, (unsigned char)(c + 3), 2);
-	sub_23e3(win, (unsigned char)(c + 4), 2);
-	sub_23e3(win, (unsigned char)(c + 5), 2);
+	putc_font(win, (unsigned char)(c + 3), 2);
+	putc_font(win, (unsigned char)(c + 4), 2);
+	putc_font(win, (unsigned char)(c + 5), 2);
 	set_cursor(win, x, y + 2);
-	sub_23e3(win, (unsigned char)(c + 6), 2);
-	sub_23e3(win, (unsigned char)(c + 7), 2);
-	sub_23e3(win, (unsigned char)(c + 8), 2);
+	putc_font(win, (unsigned char)(c + 6), 2);
+	putc_font(win, (unsigned char)(c + 7), 2);
+	putc_font(win, (unsigned char)(c + 8), 2);
 }
 
 clear_face()
@@ -387,7 +387,7 @@ clear_face()
 
 	for (i = 0; i < 3; i++) {
 		set_cursor(sheet, 1, i + 1);
-		sub_251d(sheet, "   ", 3);
+		puts_font(sheet, "   ", 3);
 	}
 }
 
@@ -422,9 +422,9 @@ show_sheet()
 	sheet->cx++;
 	print_int(sheet, newpc.level, 3, 9);
 	msg_at(0xc9, sheet, 0x19, 1, 0xb);
-	get_message(newpc.klass * 10 + newpc.title + 0x320, dat_5620);
-	set_cursor(sheet, 0x27 - strlen(dat_5620), 1);
-	win_puts(sheet, dat_5620, 3);
+	get_message(newpc.klass * 10 + newpc.title + 0x320, title_buf);
+	set_cursor(sheet, 0x27 - strlen(title_buf), 1);
+	win_puts(sheet, title_buf, 3);
 	msg_at(0xca, sheet, 0x19, 2, 0xe);
 	sheet->cx++;
 	print_long(sheet, newpc.exp, 10, 6);
@@ -472,8 +472,8 @@ int unused, *idx, n;
 	int key, sel, added[10], points, col;
 
 	points = newpc.points;
-	sub_32be(win, 0x20, 3, 0);
-	sub_2b19(win);
+	win_fill(win, 0x20, 3, 0);
+	win_draw(win);
 	set_cursor(win, 7, 1);
 	print_message(0x262, win, 0x12);
 	set_cursor(win, 2, 2);
@@ -483,21 +483,21 @@ int unused, *idx, n;
 	for (sel = 0; sel < 10; sel++)
 		added[sel] = 0;
 	sel = 0;
-	sub_0c16(0, win->x + 2, win->y + 2, win->x + 2, win->y + 2);
-	sub_0c16(1, win->x + 3, win->y + 2, win->x + 3, win->y + 2);
-	sub_0c16(2, win->x + 0x16, win->y + 2, win->x + 0x16, win->y + 2);
-	sub_0c16(3, win->x + 0x17, win->y + 2, win->x + 0x17, win->y + 2);
-	sub_0c16(4, win->x + 0xd, win->y + 3, win->x + 0xd, win->y + 3);
-	sub_0c16(5, 0xff, 0, 0, 0);
+	set_rect(0, win->x + 2, win->y + 2, win->x + 2, win->y + 2);
+	set_rect(1, win->x + 3, win->y + 2, win->x + 3, win->y + 2);
+	set_rect(2, win->x + 0x16, win->y + 2, win->x + 0x16, win->y + 2);
+	set_rect(3, win->x + 0x17, win->y + 2, win->x + 0x17, win->y + 2);
+	set_rect(4, win->x + 0xd, win->y + 3, win->x + 0xd, win->y + 3);
+	set_rect(5, 0xff, 0, 0, 0);
 	set_cursor(win2, 0xf, sel + 3);
 	win_putc(win2, 'd', 4);
 	do {
 		set_cursor(win, 7, 3);
 		print_message(points > 0 ? 0x260 : 0x261, win, 0x12);
 		col = points > 0 ? 0xd : 0x12;
-		sub_0c16(4, win->x + col, win->y + 3, win->x + col, win->y + 3);
-		key = choose_key(dat_541e, dat_3598);
-		if (dat_4fc4 == 1)
+		set_rect(4, win->x + col, win->y + 3, win->x + col, win->y + 3);
+		key = choose_key(menu_keys, click_rects);
+		if (by_mouse == 1)
 			switch (key) {
 			case 0:
 				key = 1;
@@ -616,7 +616,7 @@ int unused, group, *idx;
 		skill_flags("1111111111", "0100111", "00000", "11110001");
 		break;
 	}
-	sub_32be(win, 0, 1, 0);
+	win_fill(win, 0, 1, 0);
 	set_cell(win, 0, 0, 0xe);
 	set_cell(win, 0x13, 0, 0xa);
 	set_cell(win, 0, 0xf, 0xb);
@@ -637,11 +637,11 @@ int unused, group, *idx;
 	set_cell(win, 0, 0xd, 0x10);
 	set_cell(win, 0x13, 2, 0xa);
 	set_cell(win, 0x13, 0xd, 0xa);
-	sub_3118(win);
+	win_hide(win);
 	set_cursor(win, 1, 1);
-	setmem(dat_5620, 0x14, ' ');
-	dat_5620[0x12] = 0;
-	sub_251d(win, dat_5620, 3);
+	setmem(title_buf, 0x14, ' ');
+	title_buf[0x12] = 0;
+	puts_font(win, title_buf, 3);
 	set_cursor(win, 6, 1);
 	print_message(group + 0x258, win, 0x12);
 	switch (group) {
@@ -691,8 +691,8 @@ int unused, group, *idx;
 	print_message(0x159a, win, 9);
 	set_cursor(win, 0x10, 0xe);
 	print_int(win, newpc.points, 3, 1);
-	sub_31d1(win);
-	sub_2b19(win);
+	win_show(win);
+	win_draw(win);
 	return n;
 }
 
@@ -704,8 +704,8 @@ struct window *win;
 	struct window *win2;
 	int n, idx[10], group, acad;
 
-	sub_32be(win, 0x20, 3, 0);
-	sub_2b19(win);
+	win_fill(win, 0x20, 3, 0);
+	win_draw(win);
 	win2 = open_window(0x14, 4, 0x14, 0x10, 0x19, -1, 0, 0);
 	acad = 0;
 	for (i = 0x11; i < 0x16; i++)
@@ -749,15 +749,15 @@ int show;
 {
 	register int i;
 
-	sub_32be(win, 0x20, 3, 0);
-	sub_3118(win);
+	win_fill(win, 0x20, 3, 0);
+	win_hide(win);
 	glyph2_at(win, 0, 0, 0x45);
 	for (i = 1; i < 6; i++)
 		glyph2_at(win, 0, i, 0x47);
 	glyph2_at(win, 0, 6, 0x46);
-	sub_31d1(win);
+	win_show(win);
 	if (show)
-		sub_2b19(win);
+		win_draw(win);
 }
 
 /* The frame of the portrait and stat window. */
@@ -766,8 +766,8 @@ struct window *win;
 {
 	register int i;
 
-	sub_3118(win);
-	sub_32be(win, 0, 1, 0);
+	win_hide(win);
+	win_fill(win, 0, 1, 0);
 	set_cell(win, 0, 0, 14);
 	set_cell(win, 19, 0, 10);
 	set_cell(win, 0, 2, 21);
@@ -830,15 +830,15 @@ struct window *win;
 	print_message(3957, win, 18);
 	set_cursor(win, 10, 14);
 	for (i = 0; i < 10; i++)
-		sub_23e3(win, ' ', 3);
+		putc_font(win, ' ', 3);
 	set_cursor(win, 1, 15);
 	for (i = 0; i < 4; i++)
-		sub_23e3(win, ' ', 3);
+		putc_font(win, ' ', 3);
 	set_cursor(win, 10, 15);
 	for (i = 0; i < 10; i++)
-		sub_23e3(win, ' ', 3);
-	sub_31d1(win);
-	sub_2b19(win);
+		putc_font(win, ' ', 3);
+	win_show(win);
+	win_draw(win);
 }
 
 /* List the spells of a school that the new character knows. */
@@ -850,7 +850,7 @@ int school, *out;
 
 	cnt = 0;
 	for (i = 0; i < 0x52; i++)
-		if (dat_00de[i].school == school && sub_28af(newpc.spells, i) == 1) {
+		if (spells[i].school == school && get_bit(newpc.spells, i) == 1) {
 			out[cnt] = i;
 			cnt++;
 		}
@@ -865,19 +865,19 @@ int school, pos, active, cnt, *list;
 	register int i;
 
 	draw_bar(win, 0);
-	sub_3118(win);
+	win_hide(win);
 	for (i = -3; i <= 3; i++) {
 		if (pos + i >= 0 && pos + i < cnt) {
 			set_cursor(win, 1, i + 3);
 			print_message(list[pos + i] + 0xfa0, win,
-			    active == 1 && i == 0 ? dat_0004[school] : 0x12);
+			    active == 1 && i == 0 ? school_colors[school] : 0x12);
 			if (active == 1 && i == 0)
 				while (win->cx < 0x12)
-					win_putc(win, ' ', dat_0004[school]);
+					win_putc(win, ' ', school_colors[school]);
 		}
 	}
-	sub_31d1(win);
-	sub_2b19(win);
+	win_show(win);
+	win_draw(win);
 }
 
 /* Choose a school, then one of its known spells; -1 if cancelled. */
@@ -890,19 +890,19 @@ struct window *win, *win2;
 
 	w1 = open_window(0x14, 4, 0x14, 0x10, 0x16, -1, 0, 0);
 	w2 = open_window(0x15, 7, 0x13, 8, 0x17, -1, 0, 0);
-	sub_32be(w2, 0x20, 3, 0);
+	win_fill(w2, 0x20, 3, 0);
 	stat_frame(w1);
 	draw_bar(w2, 1);
-	sub_2b19(win2);
+	win_draw(win2);
 	school = 0;
 	for (key = 0; key < 6; key++) {
 		x = key / 3 * 10 + 1;
 		y = key % 3 * 2 + 0xe;
-		sub_0c16(key, win->x + x, win->y + y, win->x + x, win->y + y);
+		set_rect(key, win->x + x, win->y + y, win->x + x, win->y + y);
 	}
-	sub_0c16(6, w1->x + 1, w1->y + 0xc, w1->x + 1, w1->y + 0xc);
+	set_rect(6, w1->x + 1, w1->y + 0xc, w1->x + 1, w1->y + 0xc);
 	do {
-		sub_0c16(7, 0xff, 0, 0, 0);
+		set_rect(7, 0xff, 0, 0, 0);
 		redraw = 1;
 		do {
 			if (redraw == 1) {
@@ -918,15 +918,15 @@ struct window *win, *win2;
 					putc5_at(win, school / 3 * 10 + 1, school % 3 * 2 + 0xe, 'c');
 					clear_lines(w1, 0xb, 0xc, 0x12, 0xc);
 					set_cursor(w1, 0xb, 0xc);
-					print_message(school + 0xf6e, w1, dat_0004[school]);
+					print_message(school + 0xf6e, w1, school_colors[school]);
 					clear_lines(w1, 6, 0xe, 8, 0xe);
 					cnt = known_spells(school, list);
 					spell_lines(w2, school, 0, 0, cnt, list);
 				}
 				redraw = 0;
 			}
-			key = choose_key(dat_541e, dat_3598);
-			if (dat_4fc4 == 1) {
+			key = choose_key(menu_keys, click_rects);
+			if (by_mouse == 1) {
 				if (key == school)
 					key = 5;
 				else {
@@ -987,20 +987,20 @@ struct window *win, *win2;
 		pool_mark(win, w1, school);
 		pos = 0;
 		back = 0;
-		sub_0c16(7, w2->x, w2->y, w2->x, w2->y);
-		sub_0c16(8, w2->x, w2->y + 6, w2->x, w2->y + 6);
-		sub_0c16(9, w2->x + 1, w2->y + 3, w2->x + 0x12, w2->y + 3);
-		sub_0c16(10, 0xff, 0, 0, 0);
+		set_rect(7, w2->x, w2->y, w2->x, w2->y);
+		set_rect(8, w2->x, w2->y + 6, w2->x, w2->y + 6);
+		set_rect(9, w2->x + 1, w2->y + 3, w2->x + 0x12, w2->y + 3);
+		set_rect(10, 0xff, 0, 0, 0);
 		do {
 			spell_lines(w2, school, pos, 1, cnt, list);
-			cost = dat_00de[list[pos]].cost;
+			cost = spells[list[pos]].cost;
 			set_cursor(w1, 6, 0xe);
 			if (newpc.mana[school].cur < cost)
-				win_puts(w1, "***", dat_0004[school]);
+				win_puts(w1, "***", school_colors[school]);
 			else
-				print_int(w1, cost, 3, dat_0004[school]);
-			key = choose_key(dat_541e, dat_3598);
-			if (dat_4fc4 == 1)
+				print_int(w1, cost, 3, school_colors[school]);
+			key = choose_key(menu_keys, click_rects);
+			if (by_mouse == 1)
 				switch (key) {
 				case 0:
 				case 1:
@@ -1078,20 +1078,20 @@ int kind;
 	lvl = 1;
 	n = 0;
 	for (i = 0; i < 0x52; i++)
-		if ((mask & dat_00de[i].casters) && dat_00de[i].lvl <= lvl &&
-		    sub_28af(saved, i) == 0) {
-			sub_2881(newpc.spells, i, 1);
+		if ((mask & spells[i].casters) && spells[i].lvl <= lvl &&
+		    get_bit(saved, i) == 0) {
+			set_bit(newpc.spells, i, 1);
 			n++;
 		}
 	if (n == 0) {
 		movmem(saved, newpc.spells, 12);
 		return;
 	}
-	sub_32be(win2, 0x20, 3, 0);
-	sub_3118(win2);
+	win_fill(win2, 0x20, 3, 0);
+	win_hide(win2);
 	set_cursor(win2, 1, 1);
 	print_message(0x2bf, win2, 0x12);
-	sub_31d1(win2);
+	win_show(win2);
 	for (i = 0; i < 6; i++) {
 		pools[i] = newpc.mana[i].cur;
 		newpc.mana[i].cur = 999;
@@ -1101,11 +1101,11 @@ int kind;
 	movmem(saved, newpc.spells, 12);
 	for (i = 0; i < 6; i++)
 		newpc.mana[i].cur = pools[i];
-	sub_2881(newpc.spells, spell, 1);
-	i = dat_00de[spell].lvl * 2 + 1;
-	n = dat_00de[spell].school;
-	if (dat_00de[spell].cost > newpc.mana[n].max + i)
-		i = dat_00de[spell].cost - newpc.mana[n].max;
+	set_bit(newpc.spells, spell, 1);
+	i = spells[spell].lvl * 2 + 1;
+	n = spells[spell].school;
+	if (spells[spell].cost > newpc.mana[n].max + i)
+		i = spells[spell].cost - newpc.mana[n].max;
 	newpc.mana[n].max += i;
 	newpc.mana[n].cur += i;
 	newpc.picks[kind]--;
@@ -1342,17 +1342,17 @@ pick_race()
 	for (i = 0; i <= 10; i++)
 		flags[i] = 1;
 	flags[11] = -1;
-	sub_32be(prompt_win, 0x20, 3, 0);
-	sub_2b19(prompt_win);
+	win_fill(prompt_win, 0x20, 3, 0);
+	win_draw(prompt_win);
 	set_cursor(prompt_win, 9, 1);
 	print_message(0x450, prompt_win, 0x12);
-	sub_32be(menu_win, 0x20, 3, 0);
-	sub_2b19(menu_win);
+	win_fill(menu_win, 0x20, 3, 0);
+	win_draw(menu_win);
 	show_title(0x45c);
 	r = menu(menu_win, 0x64, flags, 1, 1, 10, 11, 5, 0);
 	clear_status();
-	sub_32be(menu_win, 0x20, 3, 0);
-	sub_2b19(menu_win);
+	win_fill(menu_win, 0x20, 3, 0);
+	win_draw(menu_win);
 	newpc.race = r;
 	set_cursor(sheet, 15, 1);
 	msg_puts(newpc.race + 0x64, sheet, 1);
@@ -1369,17 +1369,17 @@ pick_sex()
 	for (i = 0; i <= 1; i++)
 		flags[i] = 1;
 	flags[2] = -1;
-	sub_32be(prompt_win, 0x20, 3, 0);
-	sub_2b19(prompt_win);
+	win_fill(prompt_win, 0x20, 3, 0);
+	win_draw(prompt_win);
 	set_cursor(prompt_win, 10, 1);
 	print_message(0x451, prompt_win, 0x12);
-	sub_32be(menu_win, 0x20, 3, 0);
-	sub_2b19(menu_win);
+	win_fill(menu_win, 0x20, 3, 0);
+	win_draw(menu_win);
 	show_title(0x45d);
 	r = menu(menu_win, 0x8c, flags, 1, 1, 10, 11, 5, 0);
 	clear_status();
-	sub_32be(menu_win, 0x20, 3, 0);
-	sub_2b19(menu_win);
+	win_fill(menu_win, 0x20, 3, 0);
+	win_draw(menu_win);
 	newpc.sex = r;
 	set_cursor(sheet, 13, 1);
 	get_message(newpc.sex + 0x8c, buf);
@@ -1400,17 +1400,17 @@ pick_class()
 		else
 			flags[i] = 0;
 	flags[14] = -1;
-	sub_32be(prompt_win, 0x20, 3, 0);
-	sub_2b19(prompt_win);
+	win_fill(prompt_win, 0x20, 3, 0);
+	win_draw(prompt_win);
 	set_cursor(prompt_win, 7, 1);
 	print_message(0x452, prompt_win, 0x12);
-	sub_32be(menu_win, 0x20, 3, 0);
-	sub_2b19(menu_win);
+	win_fill(menu_win, 0x20, 3, 0);
+	win_draw(menu_win);
 	show_title(0x45e);
 	k = menu(menu_win, 0x78, flags, 1, 1, 10, 11, 5, 0);
 	clear_status();
-	sub_32be(menu_win, 0x20, 3, 0);
-	sub_2b19(menu_win);
+	win_fill(menu_win, 0x20, 3, 0);
+	win_draw(menu_win);
 	newpc.klass = k;
 	msg_at(newpc.klass + 0x78, sheet, 13, 2, 1);
 	class_stats(k);
@@ -1422,8 +1422,8 @@ place_bonus()
 {
 	int key, i, added[8];
 
-	sub_32be(prompt_win, 0x20, 3, 0);
-	sub_2b19(prompt_win);
+	win_fill(prompt_win, 0x20, 3, 0);
+	win_draw(prompt_win);
 	set_cursor(prompt_win, 7, 1);
 	print_message(0x460, prompt_win, 0x12);
 	set_cursor(prompt_win, 1, 2);
@@ -1434,25 +1434,25 @@ place_bonus()
 	i = 0;
 	set_cursor(sheet, 7, i + 5);
 	win_putc(sheet, 'b', 7);
-	sub_0c16(0, prompt_win->x + 1, prompt_win->y + 2, prompt_win->x + 1, prompt_win->y + 2);
-	sub_0c16(1, prompt_win->x + 2, prompt_win->y + 2, prompt_win->x + 2, prompt_win->y + 2);
-	sub_0c16(2, prompt_win->x + 0x15, prompt_win->y + 2, prompt_win->x + 0x15, prompt_win->y + 2);
-	sub_0c16(3, prompt_win->x + 0x16, prompt_win->y + 2, prompt_win->x + 0x16, prompt_win->y + 2);
-	sub_0c16(4, 0xff, 0, 0, 0);
+	set_rect(0, prompt_win->x + 1, prompt_win->y + 2, prompt_win->x + 1, prompt_win->y + 2);
+	set_rect(1, prompt_win->x + 2, prompt_win->y + 2, prompt_win->x + 2, prompt_win->y + 2);
+	set_rect(2, prompt_win->x + 0x15, prompt_win->y + 2, prompt_win->x + 0x15, prompt_win->y + 2);
+	set_rect(3, prompt_win->x + 0x16, prompt_win->y + 2, prompt_win->x + 0x16, prompt_win->y + 2);
+	set_rect(4, 0xff, 0, 0, 0);
 	do {
 		set_cursor(prompt_win, 12, 3);
 		if (bonus == 0) {
 			print_message(0x456, prompt_win, 0x12);
-			sub_0c16(4, prompt_win->x + 0x12, prompt_win->y + 3,
+			set_rect(4, prompt_win->x + 0x12, prompt_win->y + 3,
 			    prompt_win->x + 0x12, prompt_win->y + 3);
-			sub_0c16(5, 0xff, 0, 0, 0);
+			set_rect(5, 0xff, 0, 0, 0);
 		} else {
 			while (prompt_win->cx < 0x26)
-				sub_23e3(prompt_win, ' ', 3);
-			sub_0c16(4, 0xff, 0, 0, 0);
+				putc_font(prompt_win, ' ', 3);
+			set_rect(4, 0xff, 0, 0, 0);
 		}
-		key = choose_key(dat_541e, dat_3598);
-		if (dat_4fc4 == 1)
+		key = choose_key(menu_keys, click_rects);
+		if (by_mouse == 1)
 			switch (key) {
 			case 0:
 				key = 1;
@@ -1524,8 +1524,8 @@ roll_karma()
 {
 	int spin;
 
-	sub_32be(prompt_win, 0x20, 3, 0);
-	sub_2b19(prompt_win);
+	win_fill(prompt_win, 0x20, 3, 0);
+	win_draw(prompt_win);
 	set_cursor(prompt_win, 9, 1);
 	print_message(0x457, prompt_win, 0x12);
 	spin = 1;
@@ -1535,9 +1535,9 @@ roll_karma()
 			newpc.stats[7]++;
 		set_cursor(sheet, 5, 12);
 		print_int(sheet, newpc.stats[7], 2, 1);
-		if (sub_0c42())
+		if (any_click())
 			spin = 0;
-		if (sub_2643(1) == 1 && (unsigned char)sub_2724(1) == '\r')
+		if (key_ready(1) == 1 && (unsigned char)read_key(1) == '\r')
 			spin = 0;
 	} while (spin);
 	show_stats();
@@ -2110,57 +2110,57 @@ int n;
 	int size;
 	char buf[289];
 
-	if (dat_4fc6 & 1) {
+	if (hardware & 1) {
 		strcpy(name, "WPORT1.EGA");
 		size = 32;
-	} else if (dat_4fc6 & 2) {
+	} else if (hardware & 2) {
 		strcpy(name, "WPORT1.CGA");
 		size = 16;
-	} else if (dat_4fc6 & 4) {
+	} else if (hardware & 4) {
 		strcpy(name, "WPORT1.CGA");
 		size = 16;
-	} else if (dat_4fc6 & 8) {
+	} else if (hardware & 8) {
 		strcpy(name, "WPORT1.T16");
 		size = 32;
 	} else
 		return;
 	name[5] = n / 14 + '1';
 	n = n % 14;
-	sub_3640();
+	stop_sound();
 	if ((fd = open(make_path(name, 0), 0)) == -1)
 		die(14);
 	lseek(fd, (long)(n * size * 9), 0);
 	read(fd, buf, size * 9);
 	close(fd);
-	sub_2256(buf, 2, 0x48, 9);
+	set_glyphs(buf, 2, 0x48, 9);
 }
 
 pick_portrait()
 {
 	int key, old;
 
-	sub_32be(menu_win, 0x20, 3, 0);
-	sub_2b19(menu_win);
-	sub_32be(prompt_win, 0x20, 3, 0);
-	sub_2b19(prompt_win);
+	win_fill(menu_win, 0x20, 3, 0);
+	win_draw(menu_win);
+	win_fill(prompt_win, 0x20, 3, 0);
+	win_draw(prompt_win);
 	set_cursor(prompt_win, 9, 1);
 	print_message(0x458, prompt_win, 0x12);
 	set_cursor(prompt_win, 12, 2);
 	print_message(0x459, prompt_win, 0x12);
 	old = -1;
 	show_title(0x45f);
-	sub_0c16(0, prompt_win->x + 9, prompt_win->y + 1, prompt_win->x + 9, prompt_win->y + 1);
-	sub_0c16(1, prompt_win->x + 10, prompt_win->y + 1, prompt_win->x + 10, prompt_win->y + 1);
-	sub_0c16(2, prompt_win->x + 0x12, prompt_win->y + 2, prompt_win->x + 0x12, prompt_win->y + 2);
-	sub_0c16(3, 0xff, 0, 0, 0);
+	set_rect(0, prompt_win->x + 9, prompt_win->y + 1, prompt_win->x + 9, prompt_win->y + 1);
+	set_rect(1, prompt_win->x + 10, prompt_win->y + 1, prompt_win->x + 10, prompt_win->y + 1);
+	set_rect(2, prompt_win->x + 0x12, prompt_win->y + 2, prompt_win->x + 0x12, prompt_win->y + 2);
+	set_rect(3, 0xff, 0, 0, 0);
 	do {
 		if (newpc.portrait != old) {
 			load_portrait(newpc.portrait);
 			old = newpc.portrait;
 		}
 		draw_face(menu_win, 8, 3);
-		key = choose_key(dat_541e, dat_3598);
-		if (dat_4fc4 == 1)
+		key = choose_key(menu_keys, click_rects);
+		if (by_mouse == 1)
 			switch (key) {
 			case 0:
 				key = 1;
@@ -2182,10 +2182,10 @@ pick_portrait()
 		}
 	} while (key != 5);
 	clear_status();
-	sub_32be(menu_win, 0x20, 3, 0);
-	sub_2b19(menu_win);
-	sub_32be(prompt_win, 0x20, 3, 0);
-	sub_2b19(prompt_win);
+	win_fill(menu_win, 0x20, 3, 0);
+	win_draw(menu_win);
+	win_fill(prompt_win, 0x20, 3, 0);
+	win_draw(prompt_win);
 	draw_face(sheet, 1, 1);
 }
 
@@ -2250,8 +2250,8 @@ int slot;
 	for (i = 0; i < 4; i++)
 		while (newpc.picks[i] > 0)
 			learn_spell(sheet, prompt_win, i);
-	sub_32be(prompt_win, 0x20, 3, 0);
-	sub_2b19(prompt_win);
+	win_fill(prompt_win, 0x20, 3, 0);
+	win_draw(prompt_win);
 	flags[0] = 1;
 	flags[1] = 1;
 	flags[2] = -1;
@@ -2261,7 +2261,7 @@ int slot;
 	if (ans == 0) {
 		pcfile_io(&newpc, slot, 1);
 		pc_status[slot] = 1;
-		sub_3640();
+		stop_sound();
 		fd = open(make_path("PCFILE.DBS", 0), 2);
 		write(fd, &pcfile, 0x18);
 		close(fd);
@@ -2301,20 +2301,20 @@ int msg, x, y;
 	set_cursor(prompt_win, x, y);
 	print_message(msg, prompt_win, 0x12);
 	play_sound(0);
-	delay(dat_4fca);
+	delay(text_delay);
 }
 
 /* An empty character sheet. */
 reset_screen(win, win2)
 struct window *win, *win2;
 {
-	sub_32be(win, 0, 1, 0);
-	sub_32be(win2, 0x20, 3, 0);
-	sub_32be(menu_win, 0x20, 3, 0);
-	sub_3118(win);
+	win_fill(win, 0, 1, 0);
+	win_fill(win2, 0x20, 3, 0);
+	win_fill(menu_win, 0x20, 3, 0);
+	win_hide(win);
 	sheet_frame(win);
-	sub_31d1(win);
-	sub_2a63();
+	win_show(win);
+	redraw_all();
 }
 
 new_char()
@@ -2358,14 +2358,14 @@ int slot;
 /* Wait for Enter or a click. */
 wait_key()
 {
-	sub_32be(prompt_win, 0x20, 3, 0);
-	sub_2b19(prompt_win);
+	win_fill(prompt_win, 0x20, 3, 0);
+	win_draw(prompt_win);
 	set_cursor(prompt_win, 12, 1);
 	print_message(0x456, prompt_win, 0x12);
 	while (1) {
-		if (sub_0c42())
+		if (any_click())
 			return;
-		if (sub_2643(1) == 1 && (unsigned char)sub_2724(1) == '\r')
+		if (key_ready(1) == 1 && (unsigned char)read_key(1) == '\r')
 			return;
 	}
 }
@@ -2384,7 +2384,7 @@ int slot;
 	ans = menu(prompt_win, 0x466, flags, prompt_win->cx + 1, 1, 4, 1, 5, 1);
 	if (ans == 0) {
 		pc_status[slot] = 0;
-		sub_3640();
+		stop_sound();
 		fd = open(make_path("PCFILE.DBS", 0), 2);
 		write(fd, &pcfile, 0x18);
 		close(fd);
@@ -2448,7 +2448,7 @@ int pos, active, cnt;
 	register int i;
 
 	draw_bar(win, 0);
-	sub_3118(win);
+	win_hide(win);
 	for (i = -3; i <= 3; i++) {
 		if (pos + i >= 0 && pos + i < cnt) {
 			set_cursor(win, 1, i + 3);
@@ -2467,24 +2467,24 @@ int pos, active, cnt;
 				buf[3] = 0;
 				win_puts(win, buf, 3);
 			} else {
-				sub_251d(win, roster_name[pos + i], 3);
+				puts_font(win, roster_name[pos + i], 3);
 				while (win->cx < 9)
-					sub_23e3(win, ' ', 3);
+					putc_font(win, ' ', 3);
 				get_message(roster_sex[pos + i] + 0x8c, buf);
-				sub_23e3(win, (unsigned char)buf[0], 3);
-				sub_23e3(win, '-', 3);
+				putc_font(win, (unsigned char)buf[0], 3);
+				putc_font(win, '-', 3);
 				get_message(roster_race[pos + i] + 0x64, buf);
 				buf[3] = 0;
-				sub_251d(win, buf, 3);
+				puts_font(win, buf, 3);
 				win->cx++;
 				get_message(roster_class[pos + i] + 0x78, buf);
 				buf[3] = 0;
-				sub_251d(win, buf, 3);
+				puts_font(win, buf, 3);
 			}
 		}
 	}
-	sub_31d1(win);
-	sub_2b19(win);
+	win_show(win);
+	win_draw(win);
 }
 
 /* Pick a character that is not in the party; -1 to go back. */
@@ -2509,23 +2509,23 @@ int title;
 	if (n < 1)
 		return;
 	cnt = n;
-	sub_32be(win, 0x20, 3, 0);
-	sub_32be(win2, 0x20, 3, 0);
-	sub_3118(win);
-	get_message(title, dat_5620);
-	set_cursor(win, 20 - (strlen(dat_5620) + 1) / 2, 1);
-	sub_251d(win, dat_5620, 3);
-	sub_31d1(win);
+	win_fill(win, 0x20, 3, 0);
+	win_fill(win2, 0x20, 3, 0);
+	win_hide(win);
+	get_message(title, title_buf);
+	set_cursor(win, 20 - (strlen(title_buf) + 1) / 2, 1);
+	puts_font(win, title_buf, 3);
+	win_show(win);
 	draw_bar(win2, 0);
-	sub_2a63();
+	redraw_all();
 	get_message(0x464, back);
 	pos = 0;
 	done = 0;
-	sub_0c16(0, win2->x + 1, win2->y + 3, win2->x + 0x13, win2->y + 3);
-	sub_0c16(1, win2->x, win2->y, win2->x, win2->y);
-	sub_0c16(2, win2->x, win2->y + 6, win2->x, win2->y + 6);
-	sub_0c16(3, win->x + 0x11, win->y + 3, strlen(back) + win->x + 0x10, win->y + 3);
-	sub_0c16(4, 0xff, 0, 0, 0);
+	set_rect(0, win2->x + 1, win2->y + 3, win2->x + 0x13, win2->y + 3);
+	set_rect(1, win2->x, win2->y, win2->x, win2->y);
+	set_rect(2, win2->x, win2->y + 6, win2->x, win2->y + 6);
+	set_rect(3, win->x + 0x11, win->y + 3, strlen(back) + win->x + 0x10, win->y + 3);
+	set_rect(4, 0xff, 0, 0, 0);
 	do {
 		if (done == 1) {
 			set_cursor(win, 0x11, 3);
@@ -2533,11 +2533,11 @@ int title;
 			roster_lines(win2, pos, 0, cnt);
 		} else {
 			set_cursor(win, 0x11, 3);
-			sub_251d(win, back, 3);
+			puts_font(win, back, 3);
 			roster_lines(win2, pos, 1, cnt);
 		}
-		i = choose_key(dat_541e, dat_3598);
-		if (dat_4fc4 == 1)
+		i = choose_key(menu_keys, click_rects);
+		if (by_mouse == 1)
 			switch (i) {
 			case 0:
 				i = 5;
@@ -2586,7 +2586,7 @@ char_menu()
 {
 	int i, any, choice, sel, flags[15];
 
-	get_message(1000, dat_541e);
+	get_message(1000, menu_keys);
 	sheet = open_window(0, 0, 0x28, 0x14, 0x14, -1, 0, 0);
 	prompt_win = open_window(0, 0x14, 0x28, 5, 0x13, -1, 0, 0);
 	menu_win = open_window(0x15, 7, 0x13, 0xd, 0x15, -1, 0, 0);

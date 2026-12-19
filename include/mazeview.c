@@ -3,8 +3,8 @@
    The game links the same object into both overlays; each module's
    view.c includes this file. Its BSS lies 0xd8 lower in WMAZE. */
 
-extern int dat_433c, anim_frame;
-extern char *dat_4fbc;
+extern int back_row, anim_frame;
+extern char *view_win;
 
 #include "maze.h"
 
@@ -12,8 +12,8 @@ extern char *dat_4fbc;
 in_region(i, x, y)
 int i, x, y;
 {
-	if (dat_4faa->ox[i] <= x && dat_4faa->ox[i] + 7 >= x
-	    && dat_4faa->oy[i] <= y && dat_4faa->oy[i] + 7 >= y)
+	if (maze->ox[i] <= x && maze->ox[i] + 7 >= x
+	    && maze->oy[i] <= y && maze->oy[i] + 7 >= y)
 		return i;
 	return -1;
 }
@@ -24,7 +24,7 @@ int *px, *py, *pz, x, y;
 {
 	register int i, r;
 
-	if ((r = in_region(*pz, x, y)) == -1 && (r = in_region(dat_4fa6, x, y)) == -1) {
+	if ((r = in_region(*pz, x, y)) == -1 && (r = in_region(last_region, x, y)) == -1) {
 		i = (*pz + 1) % 12;
 		while ((r = in_region(i, x, y)) == -1) {
 			i = (i + 1) % 12;
@@ -32,10 +32,10 @@ int *px, *py, *pz, x, y;
 				return 1;
 		}
 	}
-	*px = x - dat_4faa->ox[r];
-	*py = y - dat_4faa->oy[r];
+	*px = x - maze->ox[r];
+	*py = y - maze->oy[r];
 	*pz = r;
-	dat_4fa6 = r;
+	last_region = r;
 	return 0;
 }
 
@@ -45,10 +45,10 @@ int x, y, z;
 register int i;
 {
 	for (; i < 0x90; i++) {
-		if (dat_4fa8->z[i] != z)
+		if (events->z[i] != z)
 			return -1;
-		if (dat_4fa8->x[i] == x && dat_4fa8->y[i] == y && dat_4fa8->kind[i] > 0
-		    && sub_28af(dat_4eec[game_state_arg], dat_4fa8->flag[i]) == 0)
+		if (events->x[i] == x && events->y[i] == y && events->kind[i] > 0
+		    && get_bit(event_bits[game_state_arg], events->flag[i]) == 0)
 			return i;
 	}
 	return -1;
@@ -60,7 +60,7 @@ int a, b, x, y, z;
 {
 	if (locate(&x, &y, &z, a, b - 1) != 0)
 		return game_state_arg != 10 && game_state_arg != 12 ? 2 : 0;
-	return sub_2925(dat_4faa->north, z * 64 + y * 8 + x, 2);
+	return get_field(maze->north, z * 64 + y * 8 + x, 2);
 }
 
 /* Wall west of a, b. */
@@ -69,16 +69,16 @@ int a, b, x, y, z;
 {
 	if (locate(&x, &y, &z, a - 1, b) != 0)
 		return game_state_arg != 10 && game_state_arg != 12 ? 2 : 0;
-	return sub_2925(dat_4faa->east, z * 64 + y * 8 + x, 2);
+	return get_field(maze->east, z * 64 + y * 8 + x, 2);
 }
 
-extern int dat_4f9a;			/* facing: 0-3 */
+extern int cur_facing;			/* facing: 0-3 */
 
 /* Move *px, *py by fwd ahead and side to the right, then locate it. */
 step_pos(px, py, x, y, z, fwd, side)
 int *px, *py, *x, *y, *z, fwd, side;
 {
-	switch (dat_4f9a) {
+	switch (cur_facing) {
 	case 0:
 		*px += fwd;
 		*py += side;
@@ -114,7 +114,7 @@ int mx, my, x, y, z, off;
 
 	if (off != 0 && step_pos(&mx, &my, &x, &y, &z, off, 0) != 0) {
 		if (vdepth == 0 && off == 0)
-			dat_433c = 0;
+			back_row = 0;
 		if (game_state_arg == 10 || game_state_arg == 12) {
 			view_a[vdepth][off + 1] = 1;
 			view_b[vdepth][off + 1] = 1;
@@ -123,7 +123,7 @@ int mx, my, x, y, z, off;
 		return 2;
 	}
 	bit = z * 64 + y * 8 + x;
-	if (sub_28af(dat_4faa->pit, bit) == 1) {
+	if (get_bit(maze->pit, bit) == 1) {
 		switch (game_state_arg) {
 		case 0: case 4: case 5: case 12:
 			if (game_state_arg == 12 && z < 9)
@@ -160,7 +160,7 @@ int mx, my, x, y, z, off;
 			break;
 		}
 	}
-	if (sub_28af(dat_4faa->noceil, bit) == 1) {
+	if (get_bit(maze->noceil, bit) == 1) {
 		switch (game_state_arg) {
 		case 0: case 1: case 3: case 4: case 6: case 8:
 		case 10: case 11: case 12: case 13:
@@ -169,12 +169,12 @@ int mx, my, x, y, z, off;
 		}
 	}
 	r = 0;
-	switch (dat_4f9a) {
+	switch (cur_facing) {
 	case 0:
-		r = sub_2925(dat_4faa->north, bit, 2);
+		r = get_field(maze->north, bit, 2);
 		break;
 	case 1:
-		r = sub_2925(dat_4faa->east, bit, 2);
+		r = get_field(maze->east, bit, 2);
 		break;
 	case 2:
 		r = south_wall(mx, my, x, y, z);
@@ -183,9 +183,9 @@ int mx, my, x, y, z, off;
 		r = west_wall(mx, my, x, y, z);
 		break;
 	}
-	f = sub_2925(dat_4faa->feature, bit, 4);
-	d = sub_2925(dat_4faa->facing, bit, 2);
-	if (d == dat_4f9a || f == 6 || f > 12) {
+	f = get_field(maze->feature, bit, 4);
+	d = get_field(maze->facing, bit, 2);
+	if (d == cur_facing || f == 6 || f > 12) {
 		switch (f) {
 		case 1: r = 5; break;
 		case 2: r = 6; break;
@@ -213,7 +213,7 @@ int mx, my, x, y, z, off;
 		}
 	}
 	if (r != 0 && vdepth == 0 && off == 0)
-		dat_433c = 0;
+		back_row = 0;
 	return r;
 }
 
@@ -230,7 +230,7 @@ int mx, my, x, y, z, off;
 		return 2;
 	}
 	bit = z * 64 + y * 8 + x;
-	if (sub_28af(dat_4faa->pit, bit) == 1)
+	if (get_bit(maze->pit, bit) == 1)
 		switch (game_state_arg) {
 		case 0: case 4: case 5: case 12:
 			if (game_state_arg != 12 || z > 8)
@@ -238,23 +238,23 @@ int mx, my, x, y, z, off;
 			break;
 		}
 	r = 0;
-	switch (dat_4f9a) {
+	switch (cur_facing) {
 	case 0:
 		r = west_wall(mx, my, x, y, z);
 		break;
 	case 1:
-		r = sub_2925(dat_4faa->north, bit, 2);
+		r = get_field(maze->north, bit, 2);
 		break;
 	case 2:
-		r = sub_2925(dat_4faa->east, bit, 2);
+		r = get_field(maze->east, bit, 2);
 		break;
 	case 3:
 		r = south_wall(mx, my, x, y, z);
 		break;
 	}
-	f = sub_2925(dat_4faa->feature, bit, 4);
-	d = (sub_2925(dat_4faa->facing, bit, 2) + 1) % 4;
-	if (d == dat_4f9a)
+	f = get_field(maze->feature, bit, 4);
+	d = (get_field(maze->facing, bit, 2) + 1) % 4;
+	if (d == cur_facing)
 		switch (f) {
 		case 1: r = 5; break;
 		case 2: r = 6; break;
@@ -283,7 +283,7 @@ int mx, my, x, y, z, off;
 		return 2;
 	}
 	bit = z * 64 + y * 8 + x;
-	if (sub_28af(dat_4faa->pit, bit) == 1)
+	if (get_bit(maze->pit, bit) == 1)
 		switch (game_state_arg) {
 		case 0: case 4: case 5: case 12:
 			if (game_state_arg != 12 || z > 8)
@@ -291,9 +291,9 @@ int mx, my, x, y, z, off;
 			break;
 		}
 	r = 0;
-	switch (dat_4f9a) {
+	switch (cur_facing) {
 	case 0:
-		r = sub_2925(dat_4faa->east, bit, 2);
+		r = get_field(maze->east, bit, 2);
 		break;
 	case 1:
 		r = south_wall(mx, my, x, y, z);
@@ -302,12 +302,12 @@ int mx, my, x, y, z, off;
 		r = west_wall(mx, my, x, y, z);
 		break;
 	case 3:
-		r = sub_2925(dat_4faa->north, bit, 2);
+		r = get_field(maze->north, bit, 2);
 		break;
 	}
-	f = sub_2925(dat_4faa->feature, bit, 4);
-	d = (sub_2925(dat_4faa->facing, bit, 2) + 3) % 4;
-	if (d == dat_4f9a)
+	f = get_field(maze->feature, bit, 4);
+	d = (get_field(maze->facing, bit, 2) + 3) % 4;
+	if (d == cur_facing)
 		switch (f) {
 		case 1: r = 5; break;
 		case 2: r = 6; break;
@@ -340,8 +340,8 @@ int a, b, c;
 	dq[ndq].x = x;
 	dq[ndq].y = y;
 	if (slot != 0xff) {
-		dq[ndq].x += dat_36de[slot].hdr[6 + g * 2];
-		dq[ndq].y += dat_36de[slot].fy[g];
+		dq[ndq].x += picslots[slot].hdr[6 + g * 2];
+		dq[ndq].y += picslots[slot].fy[g];
 	}
 	dq[ndq].glyph = g;
 	dq[ndq].a = a;
@@ -352,8 +352,8 @@ int a, b, c;
 			play_sound(0);
 }
 
-extern int vparity, vparity2, dat_363e;
-extern int dat_0052[][3];
+extern int vparity, vparity2, door_frame;
+extern int front_x[][3];
 
 /* Draw the walls, doors and specials of the square at depth d, side off. */
 draw_square(d, kind, off, x, y, w0, w1, w2, w3, w4, w5, w6, w7, w8, w9, w10,
@@ -364,69 +364,69 @@ int w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24;
 int w25, w26, w27, w28, w29;
 {
 	if (view_a[d][off] == 0)
-		sub_36ac(vparity ? w1 + d : w0 + d, 1, vparity ? w0 + d : -1);
+		draw_piece(vparity ? w1 + d : w0 + d, 1, vparity ? w0 + d : -1);
 	if (d < 3) {
 		if (kind == 2 || kind >= 7)
-			sub_36ac(vparity2 ? w3 + d : w2 + d, 1, vparity2 ? w2 + d : -1);
+			draw_piece(vparity2 ? w3 + d : w2 + d, 1, vparity2 ? w2 + d : -1);
 		switch (kind) {
 		case 1: case 3: case 4:
 			if (kind == 3) {
 				if (off == 1) {
-					if (d == 0 && dat_363e > 0)
-						queue_glyph(2, 0, 0, dat_363e + 15, x, y, d);
-					else if (d > 0 || dat_363e == 0)
+					if (d == 0 && door_frame > 0)
+						queue_glyph(2, 0, 0, door_frame + 15, x, y, d);
+					else if (d > 0 || door_frame == 0)
 						queue_glyph(0xff, w4 + d, -1, 0, -1, -1, d);
 				} else if (d > 0)
 					queue_glyph(0xff, w4 + d, -1, 0, -1, -1, d);
 			} else if (kind == 4) {
 				if (d > 0 || off == 1)
-					queue_glyph(2, dat_0052[d][off], 0, d + 10, x, y, d);
+					queue_glyph(2, front_x[d][off], 0, d + 10, x, y, d);
 			}
 			queue_glyph(0xff, w5 + d, w7 + d, 0, w6 + d, w8 + d, d);
 			queue_glyph(0xff, w9 + d, w11 + d, 0, w10 + d, w12 + d, d);
 			if (d > 0 || off == 1)
-				queue_glyph(2, dat_0052[d][off], 0, d + 13, x, y, d + 1);
+				queue_glyph(2, front_x[d][off], 0, d + 13, x, y, d + 1);
 			break;
 		case 5:
-			sub_36ac(vparity2 ? w14 + d : w13 + d, 1, vparity2 ? w13 + d : -1);
+			draw_piece(vparity2 ? w14 + d : w13 + d, 1, vparity2 ? w13 + d : -1);
 			break;
 		case 6:
-			sub_36ac(vparity2 ? w16 + d : w15 + d, 1, vparity2 ? w15 + d : -1);
+			draw_piece(vparity2 ? w16 + d : w15 + d, 1, vparity2 ? w15 + d : -1);
 			break;
 		case 7:
-			sub_36ac(vparity2 ? w18 + d : w17 + d, 0, -1);
+			draw_piece(vparity2 ? w18 + d : w17 + d, 0, -1);
 			break;
 		case 8:
 			if (d > 0 || off == 1)
-				queue_glyph(1, dat_0052[d][off], 0,
+				queue_glyph(1, front_x[d][off], 0,
 				    (vparity2 && d < 2 ? 18 : 0) + d * 2 + anim_frame + 1, x, y, d);
 			break;
 		case 9:
 			if (d > 0 || off == 1)
-				queue_glyph(2, dat_0052[d][off], 0, d + 1, x, y, d);
+				queue_glyph(2, front_x[d][off], 0, d + 1, x, y, d);
 			break;
 		case 10: case 11: case 12: case 13:
-			sub_36ac(vparity2 ? w20 + d : w19 + d, 0, vparity2 ? w19 + d : -1);
+			draw_piece(vparity2 ? w20 + d : w19 + d, 0, vparity2 ? w19 + d : -1);
 			if (kind == 11)
-				sub_36ac(vparity2 ? w22 + d : w21 + d, 0, vparity2 ? w21 + d : -1);
+				draw_piece(vparity2 ? w22 + d : w21 + d, 0, vparity2 ? w21 + d : -1);
 			else if (kind == 12)
-				sub_36ac(vparity2 ? w24 + d : w23 + d, 0, vparity2 ? w23 + d : -1);
+				draw_piece(vparity2 ? w24 + d : w23 + d, 0, vparity2 ? w23 + d : -1);
 			else if (kind == 13)
-				sub_36ac(w25 + d, 0, -1);
+				draw_piece(w25 + d, 0, -1);
 			break;
 		case 14:
 			if (d == 0 && off == 1)
-				sub_36ac(0x158, 0, vparity2 ? 0x158 : -1);
+				draw_piece(0x158, 0, vparity2 ? 0x158 : -1);
 			break;
 		}
 	}
 	if (view_d[d][off] == 0) {
 		if (view_b[d][off] == 0) {
-			sub_36ac(vparity ? w27 + d : w26 + d, 1, vparity ? w26 + d : -1);
+			draw_piece(vparity ? w27 + d : w26 + d, 1, vparity ? w26 + d : -1);
 			if (d == 1 && off == 1 && view_e[d][off] == 1)
-				sub_36ac(0x159, 0, vparity ? 0x159 : -1);
+				draw_piece(0x159, 0, vparity ? 0x159 : -1);
 		} else
-			sub_36ac((vparity + anim_frame) % 2 ? w29 + d : w28 + d, 1,
+			draw_piece((vparity + anim_frame) % 2 ? w29 + d : w28 + d, 1,
 			    (vparity + anim_frame) % 2 ? w28 + d : -1);
 	}
 }
@@ -436,21 +436,21 @@ draw_ahead(d, kind, a, b, w0, w1, w2, w3, w4, w5, w6, w7, w8, w9, w10, w11)
 int d, kind, a, b, w0, w1, w2, w3, w4, w5, w6, w7, w8, w9, w10, w11;
 {
 	if (d == 3 && kind != 0 || kind == 2 || kind >= 7)
-		sub_36ac(vparity ? w1 + d : w0 + d, 1, vparity ? w0 + d : -1);
+		draw_piece(vparity ? w1 + d : w0 + d, 1, vparity ? w0 + d : -1);
 	if (d < 3)
 		switch (kind) {
 		case 1: case 3: case 4:
-			sub_36ac(vparity ? w3 + d : w2 + d, 1, vparity ? w2 + d : -1);
+			draw_piece(vparity ? w3 + d : w2 + d, 1, vparity ? w2 + d : -1);
 			if (kind == 3)
-				sub_36ac(w4 + d, d < 3 ? 0 : 1, -1);
+				draw_piece(w4 + d, d < 3 ? 0 : 1, -1);
 			else if (kind == 4)
-				sub_36ac(w5 + d, d < 3 ? 0 : 1, -1);
+				draw_piece(w5 + d, d < 3 ? 0 : 1, -1);
 			break;
 		case 5: case 6:
-			sub_36ac(vparity ? w7 + d : w6 + d, 1, vparity ? w6 + d : -1);
+			draw_piece(vparity ? w7 + d : w6 + d, 1, vparity ? w6 + d : -1);
 			break;
 		case 7:
-			sub_36ac(vparity ? w9 + d : w8 + d, 0, vparity ? w8 + d : -1);
+			draw_piece(vparity ? w9 + d : w8 + d, 0, vparity ? w8 + d : -1);
 			break;
 		case 8:
 			queue_glyph(1, 0, 0, d * 2 + a + anim_frame, 0x48, 0xf8, d);
@@ -459,7 +459,7 @@ int d, kind, a, b, w0, w1, w2, w3, w4, w5, w6, w7, w8, w9, w10, w11;
 			queue_glyph(2, 0, 0, d + b, 0x48, 0xf8, d);
 			break;
 		case 10: case 11: case 12: case 13:
-			sub_36ac(vparity ? w11 + d : w10 + d, 0, vparity ? w10 + d : -1);
+			draw_piece(vparity ? w11 + d : w10 + d, 0, vparity ? w10 + d : -1);
 			break;
 		}
 }
@@ -469,12 +469,12 @@ draw_sidewall(d, off, w0, w1, w2, w3, w4, w5)
 int d, off, w0, w1, w2, w3, w4, w5;
 {
 	if (view_a[d][off] == 0)
-		sub_36ac(vparity ? w1 + d : w0 + d, 1, vparity ? w0 + d : -1);
+		draw_piece(vparity ? w1 + d : w0 + d, 1, vparity ? w0 + d : -1);
 	if (view_d[d][off] == 0) {
 		if (view_b[d][off] == 0)
-			sub_36ac(vparity ? w3 + d : w2 + d, 1, vparity ? w2 + d : -1);
+			draw_piece(vparity ? w3 + d : w2 + d, 1, vparity ? w2 + d : -1);
 		else
-			sub_36ac((vparity + anim_frame) % 2 ? w5 + d : w4 + d, 1,
+			draw_piece((vparity + anim_frame) % 2 ? w5 + d : w4 + d, 1,
 			    (vparity + anim_frame) % 2 ? w4 + d : -1);
 	}
 }
@@ -558,8 +558,8 @@ int d, kind;
 		vis[6][d + 1] = 0;
 }
 
-extern int dat_4ec8[][2], dat_4f86;
-extern char *dat_4fac;
+extern int secret_found;
+extern char *title_win;
 
 /* Draw the active-spell icons. */
 draw_icons()
@@ -582,27 +582,27 @@ draw_icons()
 			break;
 		case 0:
 			g = 0x169;
-			f = dat_4f9a + 1;
+			f = cur_facing + 1;
 			break;
 		case 2:
 			g = 0x163;
-			f = anim_frame * dat_4f86 + 1;
+			f = anim_frame * secret_found + 1;
 			break;
 		case 5:
 			g = 0x166;
 			f = anim_frame + 1;
 			break;
 		}
-		if (dat_4ec8[i][0] > 0)
+		if (effects[i].time > 0)
 			g += f;
-		sub_36ac(g, 0, -1);
+		draw_piece(g, 0, -1);
 	}
-	sub_36a0(dat_4fac);
+	show_rect(title_win);
 }
 
-extern int dat_4fa4, dat_4fa2, dat_4fa0, dat_4f9e, dat_4f9c;	/* party position */
+extern int cur_x, cur_y, cur_lx, cur_ly, cur_region;	/* party position */
 extern int vk_ahead, vk_left, vk_right, vk_sidel, vk_sider;
-extern int dat_0042[], dat_004a[];
+extern int left_clip[], right_clip[];
 
 /* Draw the maze view, far to near. */
 draw_maze()
@@ -612,15 +612,15 @@ draw_maze()
 	char str[2];
 	register int i;
 
-	mx = dat_4fa4;
-	my = dat_4fa2;
-	x = dat_4fa0;
-	y = dat_4f9e;
-	z = dat_4f9c;
-	dat_4fa6 = 0;
-	dat_433c = 1;
-	sub_3694(dat_4fbc, 0);
-	if (sub_28af(dat_4faa->pit, z * 64 + y * 8 + x) == 1)
+	mx = cur_x;
+	my = cur_y;
+	x = cur_lx;
+	y = cur_ly;
+	z = cur_region;
+	last_region = 0;
+	back_row = 1;
+	fill_rect(view_win, 0);
+	if (get_bit(maze->pit, z * 64 + y * 8 + x) == 1)
 		switch (game_state_arg) {
 		case 0: case 4: case 5:
 			draw_icons();
@@ -651,10 +651,10 @@ draw_maze()
 	z2 = z;
 	step_pos(&mx, &my, &x, &y, &z2, 0, -1);
 	vmaxdepth = 4;
-	vparity = (dat_4fa4 + dat_4fa2 + dat_4f9a) % 2;
+	vparity = (cur_x + cur_y + cur_facing) % 2;
 	vdepth = 0;
 	while (vdepth < vmaxdepth) {
-		vparity2 = (dat_4fa4 + dat_4fa2 + dat_4f9a + vdepth) % 2;
+		vparity2 = (cur_x + cur_y + cur_facing + vdepth) % 2;
 		if (step_pos(&mx, &my, &x, &y, &z, 0, 1) != 0) {
 			if (game_state_arg == 10 || game_state_arg == 12) {
 				view_a[vdepth][1] = 1;
@@ -691,25 +691,25 @@ draw_maze()
 		if (vis[2][vdepth] == 1)
 			draw_sidewall(vdepth, 0, 0x7e, 0x92, 0x9a, 0xae, 0xda, 0xee);
 		if (vis[0][vdepth] == 1)
-			draw_square(vdepth, vk_sidel, 0, 0x48, dat_0042[vdepth], 0x82,
+			draw_square(vdepth, vk_sidel, 0, 0x48, left_clip[vdepth], 0x82,
 			    0x8e, 3, 0xc, 0x5e, 0x23, 0x3e, 0x29, 0x44, 0x2f, 0x50, 0x35,
 			    0x4a, 0xb5, 0xbe, 0xca, 0xd3, 0xf5, 0x104, 0x119, 0x122,
 			    0x12e, 0x137, 0x13d, 0x146, 0x14c, 0x9e, 0xaa, 0xde, 0xea);
 		occl_al(vdepth, vk_sidel);
 		if (vis[1][vdepth] == 1)
-			draw_square(vdepth, vk_sidel, 0, dat_0042[vdepth], 0xf8, 0x86,
+			draw_square(vdepth, vk_sidel, 0, left_clip[vdepth], 0xf8, 0x86,
 			    0x8a, 6, 9, 0x61, 0x26, 0x3b, 0x2c, 0x41, 0x32, 0x4d, 0x38,
 			    0x47, 0xb8, 0xbb, 0xcd, 0xd0, 0xf8, 0x107, 0x11c, 0x11f,
 			    0x131, 0x134, 0x140, 0x143, 0x14f, 0xa2, 0xa6, 0xe2, 0xe6);
 		occl_al2(vdepth, vk_sidel);
 		if (vis[4][vdepth] == 1)
-			draw_square(vdepth, vk_sider, 2, 0x48, dat_004a[vdepth], 0x8a,
+			draw_square(vdepth, vk_sider, 2, 0x48, right_clip[vdepth], 0x8a,
 			    0x86, 9, 6, 0x64, 0x3b, 0x26, 0x41, 0x2c, 0x47, 0x38, 0x4d,
 			    0x32, 0xbb, 0xb8, 0xd0, 0xcd, 0xfb, 0x10a, 0x11f, 0x11c,
 			    0x134, 0x131, 0x143, 0x140, 0x152, 0xa6, 0xa2, 0xe6, 0xe2);
 		occl_ar2(vdepth, vk_sider);
 		if (vis[5][vdepth] == 1)
-			draw_square(vdepth, vk_sider, 2, dat_004a[vdepth], 0xf8, 0x8e,
+			draw_square(vdepth, vk_sider, 2, right_clip[vdepth], 0xf8, 0x8e,
 			    0x82, 0xc, 3, 0x67, 0x3e, 0x23, 0x44, 0x29, 0x4a, 0x35, 0x50,
 			    0x2f, 0xbe, 0xb5, 0xd3, 0xca, 0xfe, 0x10d, 0x122, 0x119,
 			    0x137, 0x12e, 0x146, 0x13d, 0x155, 0xaa, 0x9e, 0xea, 0xde);
@@ -721,21 +721,21 @@ draw_maze()
 	for (vdepth = vmaxdepth; vdepth >= 0; vdepth--) {
 		for (i = ndq - 1; i >= 0; i--) {
 			p = &dq[i];
-			vparity2 = (p->c + dat_4fa4 + dat_4fa2 + dat_4f9a) % 2;
+			vparity2 = (p->c + cur_x + cur_y + cur_facing) % 2;
 			if (p->c == vdepth && p->slot == 0xff) {
 				if (p->x != -1) {
 					if (p->a != -1)
-						sub_36ac(vparity2 ? p->a : p->x, p->glyph,
+						draw_piece(vparity2 ? p->a : p->x, p->glyph,
 						    vparity2 ? p->x : -1);
 					else
-						sub_36ac(p->x, p->glyph, -1);
+						draw_piece(p->x, p->glyph, -1);
 				}
 				if (p->y != -1) {
 					if (p->b != -1)
-						sub_36ac(vparity2 ? p->b : p->y, p->glyph,
+						draw_piece(vparity2 ? p->b : p->y, p->glyph,
 						    vparity2 ? p->y : -1);
 					else
-						sub_36ac(p->y, p->glyph, -1);
+						draw_piece(p->y, p->glyph, -1);
 				}
 			}
 		}
@@ -744,7 +744,7 @@ draw_maze()
 			if (p->c == vdepth && p->slot != 0xff) {
 				str[0] = p->glyph;
 				str[1] = 0;
-				sub_3670(p->slot, p->x, p->y, p->a, p->b, 0, 0, str);
+				put_frames(p->slot, p->x, p->y, p->a, p->b, 0, 0, str);
 			}
 		}
 	}
@@ -755,5 +755,5 @@ draw_maze()
 show_maze()
 {
 	draw_maze();
-	sub_36a0(dat_4fbc);
+	show_rect(view_win);
 }

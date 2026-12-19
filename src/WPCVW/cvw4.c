@@ -37,8 +37,8 @@ int n, unused, *idx, cnt;
 	int key, sel, added[10], points, col;
 
 	points = party[n].points;
-	sub_32be(win, 0x20, 3, 0);
-	sub_2b19(win);
+	win_fill(win, 0x20, 3, 0);
+	win_draw(win);
 	set_cursor(win, 2, 1);
 	print_message(0x25e, win, 0x12);
 	win->cx += 3;
@@ -46,21 +46,21 @@ int n, unused, *idx, cnt;
 	for (sel = 0; sel < 10; sel++)
 		added[sel] = 0;
 	sel = 0;
-	sub_0c16(0, win->x + 2, win->y + 1, win->x + 2, win->y + 1);
-	sub_0c16(1, win->x + 3, win->y + 1, win->x + 3, win->y + 1);
-	sub_0c16(2, win->x + 0x16, win->y + 1, win->x + 0x16, win->y + 1);
-	sub_0c16(3, win->x + 0x17, win->y + 1, win->x + 0x17, win->y + 1);
-	sub_0c16(4, win->x + 0xd, win->y + 2, win->x + 0xd, win->y + 2);
-	sub_0c16(5, 0xff, 0, 0, 0);
+	set_rect(0, win->x + 2, win->y + 1, win->x + 2, win->y + 1);
+	set_rect(1, win->x + 3, win->y + 1, win->x + 3, win->y + 1);
+	set_rect(2, win->x + 0x16, win->y + 1, win->x + 0x16, win->y + 1);
+	set_rect(3, win->x + 0x17, win->y + 1, win->x + 0x17, win->y + 1);
+	set_rect(4, win->x + 0xd, win->y + 2, win->x + 0xd, win->y + 2);
+	set_rect(5, 0xff, 0, 0, 0);
 	set_cursor(win2, 0xf, sel + 3);
 	win_putc(win2, 'd', 4);
 	do {
 		set_cursor(win, 7, 2);
 		print_message(points > 0 ? 0x260 : 0x261, win, 0x12);
 		col = points > 0 ? 0xd : 0x12;
-		sub_0c16(4, win->x + col, win->y + 2, win->x + col, win->y + 2);
-		key = get_choice(menu_keys, dat_3598);
-		if (dat_4fc4 == 1)
+		set_rect(4, win->x + col, win->y + 2, win->x + col, win->y + 2);
+		key = get_choice(menu_keys, click_rects);
+		if (by_mouse == 1)
 			switch (key) {
 			case 0:
 				key = 1;
@@ -179,7 +179,7 @@ int n, group, *idx;
 		skill_flags(n, "1111111111", "0100111", "00000", "11110001");
 		break;
 	}
-	sub_32be(win, 0, 1, 0);
+	win_fill(win, 0, 1, 0);
 	cell_set(win, 0, 0, 0xe);
 	cell_set(win, 0x13, 0, 0xa);
 	cell_set(win, 0, 0xf, 0xb);
@@ -200,11 +200,11 @@ int n, group, *idx;
 	cell_set(win, 0, 0xd, 0x10);
 	cell_set(win, 0x13, 2, 0xa);
 	cell_set(win, 0x13, 0xd, 0xa);
-	sub_3118(win);
+	win_hide(win);
 	set_cursor(win, 1, 1);
 	setmem(msg_buf, 0x14, ' ');
 	msg_buf[0x12] = 0;
-	sub_251d(win, msg_buf, 3);
+	puts_font(win, msg_buf, 3);
 	set_cursor(win, 6, 1);
 	print_message(group + 0x258, win, 0x12);
 	switch (group) {
@@ -254,8 +254,8 @@ int n, group, *idx;
 	print_message(0x159a, win, 9);
 	set_cursor(win, 0x10, 0xe);
 	print_int(win, party[n].points, 3, 1);
-	sub_31d1(win);
-	sub_2b19(win);
+	win_show(win);
+	win_draw(win);
 	return cnt;
 }
 
@@ -265,13 +265,13 @@ struct window *win;
 char *s;
 int beep;
 {
-	sub_32be(win, 0x20, 3, 0);
-	sub_2b19(win);
+	win_fill(win, 0x20, 3, 0);
+	win_draw(win);
 	set_cursor(win, 20 - (strlen(s) + 1) / 2, 1);
-	sub_251d(win, s, 3);
+	puts_font(win, s, 3);
 	if (beep > 0)
 		play_sound(0);
-	delay(dat_4fca);
+	delay(text_delay);
 }
 
 /* Member n spends the skill points, one group of skills after another. */
@@ -283,8 +283,8 @@ int n;
 	struct window *win2;
 	int cnt, idx[10], group, acad;
 
-	sub_32be(win, 0x20, 3, 0);
-	sub_2b19(win);
+	win_fill(win, 0x20, 3, 0);
+	win_draw(win);
 	get_message(0x25d, msg_buf);
 	say_line(win, msg_buf, 1);
 	win2 = open_window(0x14, 4, 0x14, 0x10, 0x19, -1, 0, 0);
@@ -628,8 +628,8 @@ int n;
 			cnt = 0;
 			if (party[n].mana[i].max > 0)
 				for (intl = 0; intl < 0x52; intl++)
-					if (dat_00de[intl].school == i &&
-					    sub_28af(party[n].spells, intl) == 1)
+					if (spells[intl].school == i &&
+					    get_bit(party[n].spells, intl) == 1)
 						cnt++;
 			if (cnt > 0) {
 				bonus = 0;
@@ -679,7 +679,7 @@ int n;
 	} while (rnd(2) != 0);
 }
 
-/* Title of member n (f1a0) by level. */
+/* Title of member n by level. */
 rank_up(n)
 int n;
 {
@@ -728,8 +728,8 @@ int n;
 		party[n].old_level = 0;
 	rank_up(n);
 	reset_screen(win, win2, n);
-	sub_32be(win2, 0x20, 3, 0);
-	sub_2b19(win2);
+	win_fill(win2, 0x20, 3, 0);
+	win_draw(win2);
 	get_message(0x1392, msg_buf);
 	str_subst(msg_buf, party[n].name, '^');
 	get_message(party[n].klass + 0x78, num_buf);
@@ -757,8 +757,8 @@ int n;
 
 	win = open_window(0, 0, 0x28, 0x14, 0x14, -1, 0, 0);
 	win2 = open_window(0, 0x14, 0x28, 4, 0xf, -1, 0, 0);
-	sub_31d1(dat_4fb2);
-	sub_09fb(dat_4fb2, 0);
+	win_show(bottom_win);
+	win_pattern(bottom_win, 0);
 	db_io(0, table, party[n].klass, 0);
 	items_drawn = 0;
 	while (1) {
@@ -783,21 +783,21 @@ level_check()
 {
 	int i, j;
 
-	dat_4fce = 5;
+	next_state = 5;
 	game_state = 5;
 	get_message(0x12c, menu_keys);
 	for (i = 0; i < nparty; i++)
 		check_level(i);
-	sub_31d1(dat_4fb0);
-	sub_31d1(active_window);
-	sub_31d1(dat_4fb2);
-	sub_09fb(active_window, 0);
-	sub_32be(dat_4fb6, 0x1a, 3, 0);
-	sub_3118(dat_4fb6);
+	win_show(cmd_win);
+	win_show(active_window);
+	win_show(bottom_win);
+	win_pattern(active_window, 0);
+	win_fill(msg_win, 0x1a, 3, 0);
+	win_hide(msg_win);
 	for (j = 0; j < 5; j++) {
-		set_cursor(dat_4fb6, 0x13, j);
-		sub_23e3(dat_4fb6, 0x1b, 3);
+		set_cursor(msg_win, 0x13, j);
+		putc_font(msg_win, 0x1b, 3);
 	}
-	sub_31d1(dat_4fb6);
-	sub_0a42(dat_4fb2, 0);
+	win_show(msg_win);
+	win_ornament(bottom_win, 0);
 }
