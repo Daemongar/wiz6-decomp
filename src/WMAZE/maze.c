@@ -219,7 +219,7 @@ int n;
 	set_cursor(win, x + 3, y + 1);
 	for (k = 0; k < 2; k++) {
 		if (party[n].equip[k] != 0xff &&
-		    party[n].items[party[n].equip[k]].count > 0)
+		    party[n].items[party[n].equip[k]].id > 0)
 			sub_23e3(win, (unsigned char)(party[n].items[party[n].equip[k]].glyph + 1), 4);
 		else
 			sub_23e3(win, (unsigned char)(k + 0x25), 4);

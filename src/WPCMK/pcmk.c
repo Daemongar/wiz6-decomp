@@ -5,8 +5,14 @@ extern int dat_4fc4, dat_3596, dat_0846;
 struct rect { unsigned char a, b, c, d; };
 extern struct rect dat_3598[];
 extern char dat_541e[];
+extern int dat_4fc6;			/* video mode bits */
 struct window *open_window();
 extern struct window *prompt_win, *menu_win;	/* DS:56ca, 56cc */
+extern unsigned char pc_status[];	/* DS:4fd8, per PCFILE record */
+extern int dat_4fca;
+extern int cheat;			/* DS:56ce: 21 bonus points; always 0 */
+extern char roster_name[][8];		/* DS:56d0 */
+extern int roster_sex[], roster_race[], roster_class[], roster_slot[];
 extern int bonus;			/* DS:56ac: stat points to place */
 extern int class_ok[];			/* DS:56ae */
 extern struct window *sheet;		/* DS:546e */
@@ -17,7 +23,7 @@ extern int skill_ok[];			/* DS:5670, 30 skills */
 
 ovmain()
 {
-	sub_9f44();
+	char_menu();
 	game_state = 4;
 	return 0;
 }
@@ -1589,4 +1595,1061 @@ init_react()
 	set_react(29, 9);
 	set_react(30, 9);
 	set_react(31, 9);
+}
+
+struct dice { int base; unsigned char n, sides; };	/* base + n d sides */
+
+struct itemrec {			/* item database record, 0x4a bytes */
+	char name[0x14];
+	struct dice charges;		/* +14 */
+	char f18[6];
+	int weight;			/* +1e */
+	char f20[0x1b];
+	unsigned char flags;		/* +3b */
+	unsigned char kind, glyph;	/* +3c */
+	char f3e[0xc];
+};
+
+/* Add database item id to the new character's pack. */
+give_item(id)
+int id;
+{
+	int i;
+	struct itemrec rec;
+	struct item *it;
+	int n;
+
+	db_io(1, &rec, id, 0);
+	it = &newpc.items[newpc.f1ac];
+	newpc.f1ac++;
+	it->f6[0] = rec.charges.n * rec.charges.sides + rec.charges.base;
+	it->id = id;
+	it->kind = rec.kind;
+	it->glyph = rec.glyph;
+	it->weight = rec.weight;
+	it->f6[1] = 0;
+	if (rec.flags & 8)
+		it->f6[1] |= 4;
+	if (rec.flags & 4)
+		it->f6[1] |= 8;
+	if (rec.flags & 0x10)
+		it->f6[1] |= 0x10;
+	if (rec.flags & 0x20)
+		it->f6[1] |= 0x20;
+	if (rec.flags & 2)
+		it->f6[1] |= 0x40;
+	newpc.f20 = 0;
+	for (i = 0; i < newpc.f1ac; i++) {
+		n = newpc.items[i].f6[0];
+		if (n < 1)
+			n = 1;
+		newpc.f20 += newpc.items[i].weight * n;
+	}
+}
+
+item_set(a, b, c, d, e)
+int a, b, c, d, e;
+{
+	int i, list[5];
+
+	list[0] = a;
+	list[1] = b;
+	list[2] = c;
+	list[3] = d;
+	list[4] = e;
+	for (i = 0; i < 5; i++)
+		if (list[i] > 0)
+			give_item(list[i]);
+}
+
+/* The class's starting equipment. */
+start_items()
+{
+	char unused[8];
+
+	switch (newpc.klass) {
+	case 0:
+		item_set(0x8, 0x87, 0x84, 0x82, 0x8d);
+		break;
+	case 1:
+		item_set(0x12, 0x7a, 0x7b, 0x82, 0x14f);
+		break;
+	case 2:
+		item_set(0x18, 0x7a, 0x7b, 0x82, 0x13c);
+		break;
+	case 3:
+		item_set(0x6, 0x78, 0x79, 0x83, 0x1b);
+		break;
+	case 4:
+		item_set(0x1f, 0x21, 0x7e, 0x7f, 0x83);
+		break;
+	case 5:
+		item_set(0x12, 0x7a, 0x7b, 0x82, 0x146);
+		break;
+	case 6:
+		item_set(0x1d, 0x1e, 0x78, 0x79, 0x37);
+		break;
+	case 7:
+		item_set(0x1, 0x7a, 0x7b, 0x82, 0xf1);
+		break;
+	case 8:
+		item_set(0x16, 0x7c, 0x7d, 0x82, 0x8a);
+		break;
+	case 9:
+		item_set(0x18, 0x7a, 0x7b, 0x82, 0xa3);
+		break;
+	case 10:
+		item_set(0x9, 0x85, 0x86, 0x83, 0x8f);
+		break;
+	case 11:
+		item_set(0xa, 0x4, 0x7a, 0x7b, 0x82);
+		break;
+	case 12:
+		item_set(0x19, 0x2f, 0x7a, 0x7b, 0x82);
+		break;
+	case 13:
+		item_set(0x2f, 0xa0, 0x9e, 0x9f, 0xa1);
+		break;
+	}
+}
+
+/* Change resistance i by n, within 0-125. */
+add_resist(i, n)
+int i, n;
+{
+	int v;
+
+	v = newpc.resist[i] + n;
+	v = v >= 0 ? (v > 125 ? 125 : v) : 0;
+	newpc.resist[i] = v;
+}
+
+class_resist(tab)
+char *tab;
+{
+	int i;
+
+	for (i = 0; i < 14; i++) {
+		newpc.resist[i] = 0;
+		add_resist(i, (tab[i] - 'A') * 4);
+	}
+}
+
+/* Resistances, bare-handed attacks and natural armor class. */
+init_combat()
+{
+	int i, j;
+
+	switch (newpc.klass) {
+	case 0:
+		class_resist("ACBCBCCCCHCHBA");
+		break;
+	case 4:
+	case 8:
+		class_resist("ACCCCDCCCHHKDA");
+		break;
+	case 10:
+		class_resist("ACCCCDCCCIFKEA");
+		break;
+	case 11:
+		class_resist("ACHCHDCCCHFIDA");
+		break;
+	case 13:
+		class_resist("ACKCHHGCCIECBA");
+		break;
+	case 1:
+	case 5:
+		class_resist("ACBCCDECCEEEGA");
+		break;
+	case 7:
+		class_resist("ACICIBHCCFKFFA");
+		break;
+	case 2:
+	case 9:
+		class_resist("ACECCEGCCIFKFA");
+		break;
+	case 12:
+		class_resist("ACKCGDHCCFKIDA");
+		break;
+	case 3:
+	case 6:
+		class_resist("ACHCHHGCCCECHA");
+		break;
+	}
+	switch (newpc.race) {
+	case 0:
+		add_resist(11, 20);
+		break;
+	case 2:
+	case 4:
+		add_resist(6, newpc.stats[3] / 5 * 5);
+		/* fall through */
+	case 3:
+		add_resist(12, newpc.stats[3] / 5 * 5);
+		break;
+	case 1:
+		add_resist(9, 20);
+		break;
+	case 5:
+		add_resist(12, 25);
+		add_resist(4, 25);
+		add_resist(7, 25);
+		add_resist(10, 25);
+		add_resist(11, 25);
+		break;
+	case 6:
+	case 7:
+		add_resist(10, 25);
+		add_resist(8, 10);
+		add_resist(3, -20);
+		break;
+	case 8:
+		add_resist(7, 15);
+		add_resist(4, 20);
+		/* fall through */
+	case 9:
+		add_resist(3, 20);
+		break;
+	case 10:
+		add_resist(12, 25);
+		add_resist(3, 15);
+		break;
+	}
+	if (newpc.stats[3] > 15) {
+		add_resist(6, 5);
+		add_resist(11, 5);
+	}
+	if (newpc.stats[1] > 15)
+		add_resist(9, 5);
+	if (newpc.stats[5] > 15) {
+		add_resist(7, 5);
+		add_resist(4, 5);
+	}
+	for (i = 0; i < 2; i++) {
+		newpc.slots[i].fd = 0;
+		newpc.slots[i].fc = 0;
+		for (j = 0; j < 8; j++)
+			newpc.slots[i].f4[j] = 0;
+		newpc.slots[i].fe = 0;
+		newpc.slots[i].f2 = 2;
+		newpc.slots[i].f3 = 2;
+		newpc.slots[i].f0 = 0;
+		newpc.slots[i].ff = 0x20;
+	}
+	i = newpc.skill[9] / 5;
+	j = newpc.skill[0x1d] / 5;
+	if (newpc.klass == 13 || newpc.klass == 12) {
+		newpc.slots[0].f3 = i / 3 + 2;
+		newpc.slots[0].ff |= 0x40;
+		newpc.slots[0].f4[6] = j + 5;
+	} else {
+		if (i > 0) {
+			newpc.slots[0].f3 = i / 4 + 1;
+			newpc.slots[0].ff |= 0x40;
+		}
+		if (j > 0)
+			newpc.slots[0].f4[6] = j;
+	}
+	if (newpc.stats[0] > 15)
+		newpc.slots[0].f0++;
+	if (newpc.stats[0] > 17)
+		newpc.slots[0].f0++;
+	if (newpc.stats[4] > 15)
+		newpc.slots[0].fe -= 5;
+	if (newpc.stats[4] > 17) {
+		newpc.slots[0].fe -= 5;
+		newpc.slots[1].fe -= 5;
+	}
+	newpc.ac[0] = 10;
+	if (newpc.stats[5] > 15)
+		newpc.ac[0]--;
+	if (newpc.stats[5] > 17)
+		newpc.ac[0]--;
+	if (newpc.race == 5)
+		newpc.ac[0] -= 2;
+	newpc.ac[2] = 0;
+	for (i = 3; i < 8; i++)
+		newpc.ac[i] = newpc.ac[0];
+}
+
+/* Roll the skill points; the class puts some in its own skills. */
+class_skills(a, b, c)
+int a, b, c;			/* unused */
+{
+	int intl, pie, dex, spd, vit, n;
+
+	intl = newpc.stats[1];
+	pie = newpc.stats[2];
+	vit = newpc.stats[3];
+	dex = newpc.stats[4];
+	spd = newpc.stats[5];
+	newpc.points = rnd(9) + 10;
+	n = 0;
+	switch (newpc.klass) {
+	case 1:
+		n = rnd(4) + intl / 3 + 3;
+		newpc.skill[28] = n;
+		break;
+	case 2:
+		n = rnd(4) + pie / 3 + 3;
+		newpc.skill[26] = n;
+		break;
+	case 3:
+		n = rnd(4) + (intl + dex) / 2 / 3 + 3;
+		newpc.skill[15] = n;
+		break;
+	case 4:
+		n = rnd(3) + (intl + vit) / 2 / 5 + 2;
+		newpc.skill[11] = n;
+		newpc.points = newpc.points - n;
+		n = rnd(3) + (dex + spd) / 2 / 5 + 2;
+		newpc.skill[7] = n;
+		break;
+	case 6:
+		n = rnd(4) + (intl + dex) / 2 / 3 + 3;
+		newpc.skill[12] = n;
+		break;
+	case 5:
+		n = rnd(4) + intl / 3 + 3;
+		newpc.skill[25] = n;
+		break;
+	case 7:
+		n = rnd(4) + (intl + pie) / 2 / 3 + 3;
+		newpc.skill[27] = n;
+		break;
+	case 9:
+		n = rnd(3) + intl / 5 + 2;
+		newpc.skill[28] = n;
+		newpc.points = newpc.points - n;
+		n = rnd(3) + pie / 5 + 2;
+		newpc.skill[26] = n;
+		break;
+	case 8:
+		n = rnd(4) + (dex + spd) / 2 / 3 + 3;
+		newpc.skill[4] = n;
+		break;
+	case 10:
+	case 11:
+		n = rnd(4) + (dex + spd) / 2 / 3 + 3;
+		newpc.skill[1] = n;
+		break;
+	case 12:
+		n = rnd(3) + (dex + spd) / 2 / 5 + 2;
+		newpc.skill[9] = n;
+		newpc.points = newpc.points - n;
+		n = rnd(3) + (intl + pie) / 2 / 5 + 2;
+		newpc.skill[27] = n;
+		break;
+	case 13:
+		n = rnd(3) + (dex + spd) / 2 / 5 + 2;
+		newpc.skill[9] = n;
+		newpc.points = newpc.points - n;
+		n = rnd(3) + (dex + spd) / 2 / 5 + 2;
+		newpc.skill[16] = n;
+		break;
+	}
+	if (newpc.points > n)
+		newpc.points = newpc.points - n;
+	else
+		newpc.points = 0;
+}
+
+/* Age, hit points, stamina and carrying capacity. */
+roll_vitals()
+{
+	int hp, sta, load, str, vit;
+
+	newpc.f1a6 = 1;
+	newpc.f1a7 = 10;
+	newpc.age = rnd(1000) + 6570;
+	str = newpc.stats[0];
+	vit = newpc.stats[3];
+	switch (newpc.klass) {
+	case 0:
+		hp = rnd(5) + 6;
+		class_skills(4, 0, 0);
+		break;
+	case 1:
+		hp = rnd(3) + 2;
+		class_skills(1, 0, 3);
+		break;
+	case 2:
+		hp = rnd(4) + 4;
+		class_skills(1, 0, 3);
+		break;
+	case 3:
+		hp = rnd(4) + 3;
+		class_skills(1, 2, 1);
+		break;
+	case 4:
+		hp = rnd(4) + rnd(4) + 6;
+		class_skills(2, 2, 0);
+		break;
+	case 5:
+		hp = rnd(4) + 3;
+		class_skills(0, 1, 3);
+		break;
+	case 6:
+		hp = rnd(4) + 2;
+		class_skills(1, 2, 1);
+		break;
+	case 7:
+		hp = rnd(3) + 3;
+		class_skills(0, 1, 3);
+		break;
+	case 8:
+		hp = rnd(5) + 5;
+		class_skills(3, 1, 0);
+		break;
+	case 9:
+		hp = rnd(4) + 3;
+		class_skills(0, 0, 4);
+		break;
+	case 10:
+		hp = rnd(7) + 8;
+		class_skills(2, 1, 2);
+		break;
+	case 11:
+		hp = rnd(4) + rnd(4) + 6;
+		class_skills(2, 1, 1);
+		break;
+	case 12:
+		hp = rnd(4) + 4;
+		class_skills(1, 2, 1);
+		break;
+	case 13:
+		hp = rnd(5) + 4;
+		class_skills(2, 2, 1);
+		break;
+	}
+	sta = (vit * 2 + str) * 3;
+	load = (str * 2 + vit) * 3;
+	if (vit < 8)
+		hp--;
+	if (vit > 15) {
+		hp++;
+		sta += vit;
+	}
+	if (vit > 17) {
+		hp++;
+		sta += vit;
+	}
+	if (str > 15)
+		load += str;
+	if (str > 17)
+		load += str;
+	newpc.hp = hp;
+	newpc.maxhp = hp;
+	newpc.sp = sta;
+	newpc.maxsp = sta;
+	newpc.f20 = 0;
+	newpc.f22 = load * 15;
+	if (newpc.race == 5)
+		newpc.f22 = newpc.f22 * 2 / 3;
+}
+
+set_pools(a, b, c, d, e, f)
+int a, b, c, d, e, f;
+{
+	newpc.f11c[0] = a < 1 ? 1 : a;
+	newpc.f11c[1] = b < 1 ? 1 : b;
+	newpc.f11c[2] = c < 1 ? 1 : c;
+	newpc.f11c[3] = d < 1 ? 1 : d;
+	newpc.f11c[4] = e < 1 ? 1 : e;
+	newpc.f11c[5] = f < 1 ? 1 : f;
+}
+
+/* Spells to pick and how fast each pool recovers. */
+init_magic()
+{
+	int vit, b;
+
+	vit = newpc.stats[3];
+	b = 0;
+	if (vit > 15)
+		b++;
+	if (newpc.race == 5)
+		b++;
+	if (newpc.race == 6)
+		b--;
+	switch (newpc.klass) {
+	case 0:
+	case 3:
+		set_pools(b + 1, b + 1, b + 1, b + 1, b + 1, b + 1);
+		break;
+	case 1:
+		newpc.f118[0] = 2;
+		set_pools(b + 3, b + 3, b + 2, b + 2, b + 2, b + 3);
+		break;
+	case 2:
+		newpc.f118[1] = 2;
+		set_pools(b + 2, b + 2, b + 3, b + 3, b + 2, b + 3);
+		break;
+	case 4:
+		set_pools(b + 1, b + 1, b + 1, b + 1, b + 1, b + 1);
+		break;
+	case 5:
+		newpc.f118[2] = 2;
+		set_pools(b + 3, b + 2, b + 3, b + 3, b + 2, b + 2);
+		break;
+	case 6:
+		set_pools(b + 1, b + 1, b + 1, b + 1, b + 1, b + 1);
+		break;
+	case 7:
+		newpc.f118[3] = 2;
+		set_pools(b + 2, b + 2, b + 2, b + 2, b + 4, b + 2);
+		break;
+	case 8:
+		set_pools(b + 1, b + 1, b + 1, b + 1, b + 1, b + 1);
+		break;
+	case 9:
+		newpc.f118[0] = 1;
+		newpc.f118[1] = 1;
+		set_pools(b + 1, b + 1, b + 1, b + 1, b + 3, b + 3);
+		break;
+	case 10:
+		set_pools(b + 1, b + 1, b + 1, b + 1, b + 1, b + 1);
+		break;
+	case 11:
+		set_pools(b + 1, b + 1, b + 1, b + 1, b + 1, b + 1);
+		break;
+	case 12:
+		set_pools(b + 1, b + 1, b + 1, b + 1, b + 1, b + 1);
+		break;
+	case 13:
+		set_pools(b + 1, b + 1, b + 1, b + 1, b + 1, b + 1);
+		break;
+	}
+}
+
+/* Load portrait n (14 per file) into characters 0x48-0x50. */
+load_portrait(n)
+int n;
+{
+	int fd;
+	char name[20];
+	int size;
+	char buf[289];
+
+	if (dat_4fc6 & 1) {
+		strcpy(name, "WPORT1.EGA");
+		size = 32;
+	} else if (dat_4fc6 & 2) {
+		strcpy(name, "WPORT1.CGA");
+		size = 16;
+	} else if (dat_4fc6 & 4) {
+		strcpy(name, "WPORT1.CGA");
+		size = 16;
+	} else if (dat_4fc6 & 8) {
+		strcpy(name, "WPORT1.T16");
+		size = 32;
+	} else
+		return;
+	name[5] = n / 14 + '1';
+	n = n % 14;
+	sub_3640();
+	if ((fd = open(make_path(name, 0), 0)) == -1)
+		die(14);
+	lseek(fd, (long)(n * size * 9), 0);
+	read(fd, buf, size * 9);
+	close(fd);
+	sub_2256(buf, 2, 0x48, 9);
+}
+
+pick_portrait()
+{
+	int key, old;
+
+	sub_32be(menu_win, 0x20, 3, 0);
+	sub_2b19(menu_win);
+	sub_32be(prompt_win, 0x20, 3, 0);
+	sub_2b19(prompt_win);
+	set_cursor(prompt_win, 9, 1);
+	print_message(0x458, prompt_win, 0x12);
+	set_cursor(prompt_win, 12, 2);
+	print_message(0x459, prompt_win, 0x12);
+	old = -1;
+	show_title(0x45f);
+	sub_0c16(0, prompt_win->x + 9, prompt_win->y + 1, prompt_win->x + 9, prompt_win->y + 1);
+	sub_0c16(1, prompt_win->x + 10, prompt_win->y + 1, prompt_win->x + 10, prompt_win->y + 1);
+	sub_0c16(2, prompt_win->x + 0x12, prompt_win->y + 2, prompt_win->x + 0x12, prompt_win->y + 2);
+	sub_0c16(3, 0xff, 0, 0, 0);
+	do {
+		if (newpc.portrait != old) {
+			load_portrait(newpc.portrait);
+			old = newpc.portrait;
+		}
+		draw_face(menu_win, 8, 3);
+		key = choose_key(dat_541e, dat_3598);
+		if (dat_4fc4 == 1)
+			switch (key) {
+			case 0:
+				key = 1;
+				break;
+			case 1:
+				key = 3;
+				break;
+			case 2:
+				key = 5;
+				break;
+			}
+		switch (key) {
+		case 1:
+			newpc.portrait = (newpc.portrait + 41) % 42;
+			break;
+		case 3:
+			newpc.portrait = (newpc.portrait + 1) % 42;
+			break;
+		}
+	} while (key != 5);
+	clear_status();
+	sub_32be(menu_win, 0x20, 3, 0);
+	sub_2b19(menu_win);
+	sub_32be(prompt_win, 0x20, 3, 0);
+	sub_2b19(prompt_win);
+	draw_face(sheet, 1, 1);
+}
+
+/* Everything that follows from race, sex, class and stats. */
+init_char()
+{
+	int i;
+
+	newpc.f1a9[0] = 1;
+	newpc.f1a9[1] = 1;
+	newpc.f1a9[2] = newpc.stats[5] + 1;
+	newpc.f1ae[0] = 100;
+	roll_vitals();
+	init_magic();
+	newpc.f1a2 = 0;
+	newpc.f1a3 = 0;
+	newpc.f1a5 = 0;
+	newpc.f1a0 = 0;
+	newpc.f24 = 1;
+	newpc.f26 = 1;
+	newpc.f1ac = 0;
+	for (i = 0; i < 8; i++)
+		newpc.equip[i] = 0xff;
+	init_combat();
+	show_stats();
+}
+
+/* Create a character called name in PCFILE record slot. */
+create_char(name, slot)
+char *name;
+int slot;
+{
+	int i, ans, fd, flags[20];
+
+	setmem(&newpc, 0x1b0, 0);
+	strcpy(newpc.name, name);
+	clear_face();
+	show_sheet();
+	bonus = -1;
+	show_stats();
+	pick_race();
+	pick_sex();
+	bonus = rnd(6) + 5;
+	if (rnd(20) == 0)
+		bonus += 8;
+	if (rnd(20) == 0)
+		bonus += 8;
+	if (cheat == 1)
+		bonus = 21;
+	show_stats();
+	pick_class();
+	place_bonus();
+	init_char();
+	roll_karma();
+	init_react();
+	newpc.portrait = 0;
+	pick_portrait();
+	start_items();
+	show_sheet();
+	if (newpc.points > 0)
+		skills_screen(prompt_win);
+	for (i = 0; i < 4; i++)
+		while (newpc.f118[i] > 0)
+			learn_spell(sheet, prompt_win, i);
+	sub_32be(prompt_win, 0x20, 3, 0);
+	sub_2b19(prompt_win);
+	flags[0] = 1;
+	flags[1] = 1;
+	flags[2] = -1;
+	set_cursor(prompt_win, 6, 1);
+	print_message(0x44f, prompt_win, 0x12);
+	ans = menu(prompt_win, 0x45a, flags, prompt_win->cx + 1, 1, 4, 1, 5, 0);
+	if (ans == 0) {
+		pcfile_io(&newpc, slot, 1);
+		pc_status[slot] = 1;
+		sub_3640();
+		fd = open(make_path("PCFILE.DBS", 0), 2);
+		write(fd, &pcfile, 0x18);
+		close(fd);
+	}
+}
+
+/* The first unused PCFILE record, or -1. */
+free_slot()
+{
+	register int i;
+
+	for (i = 0; i < pcfile.f2; i++)
+		if (pc_status[i] == 0)
+			return i;
+	return -1;
+}
+
+/* -1 if a character called name exists. */
+name_free(name)
+char *name;
+{
+	struct pc rec;
+	register int i;
+
+	for (i = 0; i < pcfile.f2; i++)
+		if (pc_status[i] > 0) {
+			pcfile_io(&rec, i, 0);
+			if (strcmp(name, rec.name) == 0)
+				return -1;
+		}
+	return 0;
+}
+
+show_error(msg, x, y)
+int msg, x, y;
+{
+	set_cursor(prompt_win, x, y);
+	print_message(msg, prompt_win, 0x12);
+	play_sound(0);
+	delay(dat_4fca);
+}
+
+/* An empty character sheet. */
+reset_screen(win, win2)
+struct window *win, *win2;
+{
+	sub_32be(win, 0, 1, 0);
+	sub_32be(win2, 0x20, 3, 0);
+	sub_32be(menu_win, 0x20, 3, 0);
+	sub_3118(win);
+	sheet_frame(win);
+	sub_31d1(win);
+	sub_2a63();
+}
+
+new_char()
+{
+	int slot, x, y;
+	char name[10];
+
+	reset_screen(sheet, prompt_win);
+	if ((slot = free_slot()) == -1)
+		return;
+	set_cursor(prompt_win, 1, 1);
+	print_message(0x44c, prompt_win, 0x12);
+	x = prompt_win->cx;
+	y = prompt_win->cy;
+	clear_lines(prompt_win, x, y, x + 7, y);
+	set_cursor(prompt_win, x, y);
+	read_line(prompt_win, name, 7, 5, 0);
+	cheat = 0;
+	if (name[0] != 0) {
+		if (name_free(name) == -1)
+			show_error(0x44e, 6, 2);
+		else
+			create_char(name, slot);
+	}
+}
+
+/* Read a character and show its sheet. */
+load_char(slot)
+int slot;
+{
+	reset_screen(sheet, prompt_win);
+	pcfile_io(&newpc, slot, 0);
+	bonus = -1;
+	load_portrait(newpc.portrait);
+	draw_face(sheet, 1, 1);
+	show_ident();
+	show_sheet();
+	show_stats();
+}
+
+/* Wait for Enter or a click. */
+wait_key()
+{
+	sub_32be(prompt_win, 0x20, 3, 0);
+	sub_2b19(prompt_win);
+	set_cursor(prompt_win, 12, 1);
+	print_message(0x456, prompt_win, 0x12);
+	while (1) {
+		if (sub_0c42())
+			return;
+		if (sub_2643(1) == 1 && (unsigned char)sub_2724(1) == '\r')
+			return;
+	}
+}
+
+delete_char(slot)
+int slot;
+{
+	int flags[20], ans, fd;
+
+	load_char(slot);
+	flags[0] = 1;
+	flags[1] = 1;
+	flags[2] = -1;
+	set_cursor(prompt_win, 5, 1);
+	print_message(0x465, prompt_win, 0x12);
+	ans = menu(prompt_win, 0x466, flags, prompt_win->cx + 1, 1, 4, 1, 5, 1);
+	if (ans == 0) {
+		pc_status[slot] = 0;
+		sub_3640();
+		fd = open(make_path("PCFILE.DBS", 0), 2);
+		write(fd, &pcfile, 0x18);
+		close(fd);
+	}
+}
+
+rename_char(slot)
+int slot;
+{
+	char name[10];
+	int x, y;
+
+	load_char(slot);
+	set_cursor(prompt_win, 1, 1);
+	print_message(0x468, prompt_win, 0x12);
+	x = prompt_win->cx;
+	y = prompt_win->cy;
+	clear_lines(prompt_win, x, y, x + 7, y);
+	set_cursor(prompt_win, x, y);
+	read_line(prompt_win, name, 7, 5, 0);
+	if (name[0] != 0) {
+		if (name_free(name) == -1)
+			show_error(0x44e, 6, 2);
+		else {
+			strcpy(newpc.name, name);
+			pcfile_io(&newpc, slot, 1);
+			clear_lines(sheet, 4, 1, 11, 1);
+			show_ident();
+			wait_key();
+		}
+	}
+}
+
+change_face(slot)
+int slot;
+{
+	int old;
+
+	load_char(slot);
+	old = newpc.portrait;
+	pick_portrait();
+	if (newpc.portrait != old) {
+		pcfile_io(&newpc, slot, 1);
+		wait_key();
+	}
+}
+
+view_char(slot)
+int slot;
+{
+	load_char(slot);
+	wait_key();
+}
+
+/* Seven lines of the roster around entry pos. */
+roster_lines(win, pos, active, cnt)
+struct window *win;
+int pos, active, cnt;
+{
+	char buf[20];
+	register int i;
+
+	draw_bar(win, 0);
+	sub_3118(win);
+	for (i = -3; i <= 3; i++) {
+		if (pos + i >= 0 && pos + i < cnt) {
+			set_cursor(win, 1, i + 3);
+			if (active == 1 && i == 0) {
+				win_puts(win, roster_name[pos + i], 5);
+				while (win->cx < 9)
+					win_putc(win, ' ', 1);
+				get_message(roster_sex[pos + i] + 0x8c, buf);
+				win_putc(win, (unsigned char)buf[0], 7);
+				win_putc(win, '-', 9);
+				get_message(roster_race[pos + i] + 0x64, buf);
+				buf[3] = 0;
+				win_puts(win, buf, 6);
+				win_putc(win, ' ', 1);
+				get_message(roster_class[pos + i] + 0x78, buf);
+				buf[3] = 0;
+				win_puts(win, buf, 3);
+			} else {
+				sub_251d(win, roster_name[pos + i], 3);
+				while (win->cx < 9)
+					sub_23e3(win, ' ', 3);
+				get_message(roster_sex[pos + i] + 0x8c, buf);
+				sub_23e3(win, (unsigned char)buf[0], 3);
+				sub_23e3(win, '-', 3);
+				get_message(roster_race[pos + i] + 0x64, buf);
+				buf[3] = 0;
+				sub_251d(win, buf, 3);
+				win->cx++;
+				get_message(roster_class[pos + i] + 0x78, buf);
+				buf[3] = 0;
+				sub_251d(win, buf, 3);
+			}
+		}
+	}
+	sub_31d1(win);
+	sub_2b19(win);
+}
+
+/* Pick a character that is not in the party; -1 to go back. */
+pick_char(win, win2, title)
+struct window *win, *win2;
+int title;
+{
+	int i, n, pos, done, cnt;
+	char back[10];
+
+	n = 0;
+	for (i = 0; i < pcfile.f2; i++)
+		if (pc_status[i] == 1) {
+			pcfile_io(&newpc, i, 0);
+			strcpy(roster_name[n], newpc.name);
+			roster_sex[n] = newpc.sex;
+			roster_race[n] = newpc.race;
+			roster_class[n] = newpc.klass;
+			roster_slot[n] = i;
+			n++;
+		}
+	if (n < 1)
+		return;
+	cnt = n;
+	sub_32be(win, 0x20, 3, 0);
+	sub_32be(win2, 0x20, 3, 0);
+	sub_3118(win);
+	get_message(title, dat_5620);
+	set_cursor(win, 20 - (strlen(dat_5620) + 1) / 2, 1);
+	sub_251d(win, dat_5620, 3);
+	sub_31d1(win);
+	draw_bar(win2, 0);
+	sub_2a63();
+	get_message(0x464, back);
+	pos = 0;
+	done = 0;
+	sub_0c16(0, win2->x + 1, win2->y + 3, win2->x + 0x13, win2->y + 3);
+	sub_0c16(1, win2->x, win2->y, win2->x, win2->y);
+	sub_0c16(2, win2->x, win2->y + 6, win2->x, win2->y + 6);
+	sub_0c16(3, win->x + 0x11, win->y + 3, strlen(back) + win->x + 0x10, win->y + 3);
+	sub_0c16(4, 0xff, 0, 0, 0);
+	do {
+		if (done == 1) {
+			set_cursor(win, 0x11, 3);
+			win_puts(win, back, -5);
+			roster_lines(win2, pos, 0, cnt);
+		} else {
+			set_cursor(win, 0x11, 3);
+			sub_251d(win, back, 3);
+			roster_lines(win2, pos, 1, cnt);
+		}
+		i = choose_key(dat_541e, dat_3598);
+		if (dat_4fc4 == 1)
+			switch (i) {
+			case 0:
+				i = 5;
+				break;
+			case 1:
+				i = 2;
+				break;
+			case 2:
+				i = 4;
+				break;
+			case 3:
+				done = 1;
+				i = 5;
+				break;
+			}
+		switch (i) {
+		case 1:
+			if (done != 1)
+				done = 1;
+			break;
+		case 2:
+			if (done == 1)
+				done = 0;
+			else if (pos > 0)
+				pos--;
+			break;
+		case 3:
+			if (done == 1)
+				done = 0;
+			break;
+		case 4:
+			if (done == 1)
+				done = 0;
+			else if (pos + 1 < cnt)
+				pos++;
+			break;
+		}
+	} while (i != 5);
+	if (done == 0)
+		return pos;
+	return -1;
+}
+
+/* The character menu: create, view, delete, rename, portrait, exit. */
+char_menu()
+{
+	int i, any, choice, sel, flags[15];
+
+	get_message(1000, dat_541e);
+	sheet = open_window(0, 0, 0x28, 0x14, 0x14, -1, 0, 0);
+	prompt_win = open_window(0, 0x14, 0x28, 5, 0x13, -1, 0, 0);
+	menu_win = open_window(0x15, 7, 0x13, 0xd, 0x15, -1, 0, 0);
+	do {
+		reset_screen(sheet, prompt_win);
+		for (i = 0; i <= 5; i++)
+			flags[i] = 1;
+		flags[6] = -1;
+		if (free_slot() == -1)
+			flags[0] = 0;
+		any = 0;
+		for (i = 0; i < pcfile.f2; i++)
+			if (pc_status[i] == 1)
+				any = 1;
+		flags[1] = any;
+		flags[2] = any;
+		flags[3] = any;
+		flags[4] = any;
+		choice = menu(prompt_win, 0x46a, flags, 4, 1, 12, 2, 5, count_on(flags, 5));
+		switch (choice) {
+		case 0:
+			new_char();
+			break;
+		case 1:
+			if ((sel = pick_char(prompt_win, menu_win, 0x469)) != -1)
+				view_char(roster_slot[sel]);
+			break;
+		case 2:
+			if ((sel = pick_char(prompt_win, menu_win, 0x461)) != -1)
+				delete_char(roster_slot[sel]);
+			break;
+		case 3:
+			if ((sel = pick_char(prompt_win, menu_win, 0x462)) != -1)
+				rename_char(roster_slot[sel]);
+			break;
+		case 4:
+			if ((sel = pick_char(prompt_win, menu_win, 0x463)) != -1)
+				change_face(roster_slot[sel]);
+			break;
+		}
+	} while (choice != 5);
+	close_window(menu_win, 0);
+	close_window(prompt_win, 0);
+	close_window(sheet, 0);
 }

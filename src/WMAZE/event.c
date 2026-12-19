@@ -620,7 +620,7 @@ int n, msg, save, cond;
 	char buf[80];
 	char s1[5], s2[5];
 
-	if (save == 0 || rnd(100) > party[n].skill[save + 0x1e]) {
+	if (save == 0 || rnd(100) > party[n].resist[save]) {
 		if (party[n].f1a1 < cond) {
 			party[n].f1a1 = cond;
 			if (cond >= 3) {
@@ -675,7 +675,7 @@ int n, msg, save, k, cnt, sides, base;
 	if (party[n].f1a1 >= 2)
 		return;
 	amt = roll(mkdice(cnt, sides, base));
-	if (save == 0 || rnd(100) > party[n].skill[save + 0x1e] - cnt * 3) {
+	if (save == 0 || rnd(100) > party[n].resist[save] - cnt * 3) {
 		if (base == 0xff)
 			party[n].cond[k] = 0xff;
 		else {
@@ -740,7 +740,7 @@ trap_ev()
 	for (i = 0; i < nparty; i++) {
 		if (rnd(0x36) > party[i].stats[4] - cnt) {
 			if (nosave == 0 && (save == 0
-			    || rnd(100) > party[i].skill[save + 0x1e] - cnt * 3))
+			    || rnd(100) > party[i].resist[save] - cnt * 3))
 				hurt(i, cnt, sides);
 			if (kind > 0) {
 				if (kind < 6)
@@ -1132,7 +1132,7 @@ item_ev()
 	id = dat_4fa8->msg[dat_4ee8];
 	for (i = 0; i < nparty; i++)
 		for (j = 0; j < party[i].f1ac; j++)
-			if (party[i].items[j].count == id
+			if (party[i].items[j].id == id
 			    && (party[i].items[j].f6[1] & 1))
 				ok = 0;
 	swap_flags(dat_4fa8->delay[dat_4ee8], dat_4fa8->f630[dat_4ee8], ok);

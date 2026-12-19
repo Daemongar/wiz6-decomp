@@ -4,7 +4,7 @@ Where the work stands and how to pick it up. Last updated 2026-12-19.
 
 ## State
 
-- `tools/check_all.sh`: **359 functions match (105,782 bytes), 0 differ.**
+- `tools/check_all.sh`: **434 functions match (129,324 bytes), 0 differ** (takes a few seconds).
 - Done (byte-for-byte):
   - WROOT C code (CS:0000-1462)
   - WINIT (`src/WINIT/`)
@@ -12,13 +12,14 @@ Where the work stands and how to pick it up. Last updated 2026-12-19.
   - WMELE (`src/WMELE/mele.c`, CS:4572-92e8, 61 functions)
   - WMAZE (CS:4572-dbd0, 128 functions): `maze.c` (movement, camp menu, save, flee), `view.c` (includes `include/mazeview.c`, shared with WMELE), `event.c` (maze events, doors, puzzles, lock picking)
   - WDOPT (CS:4572-9e8f, 69 functions): `dopt.c` (the out-of-combat Use and Cast menus, spell effects, the automap, spell and item lists), `view.c` (includes `include/mazeview.c`)
-- Not started: WPCMK, WPOPS, WTREA, WMEXE, WMNPC, WPCVW, and WROOT's hand-written asm (CS:1462-36DC).
+  - WPCMK (CS:4572-a168, 75 functions): `pcmk.c` (character creation: roster, race/sex/class, bonus and skill points, starting spells and items)
+- Not started: WPOPS, WTREA, WMEXE, WMNPC, WPCVW, and WROOT's hand-written asm (CS:1462-36DC).
 - `src/WPCVW/sub_fa10.c` is an early experiment, not real progress.
 - The repo is private on GitHub (Daemongar/wiz6-decomp). Commit and push after each batch. Game files are never committed.
 
 ## Suggested next step
 
-Pick the next overlay by size: WMEXE or WMNPC. Overlays that include `mazeview.c` only need `view.c` plus names.txt entries: CS names at the WMAZE address plus the code delta, and the view's BSS names (vdepth ... vk_sider) at the WMAZE address plus the BSS delta (WDOPT: +0x5b8 code, +0x3d2 BSS). Get the deltas by comparing the `draw_maze` disassembly. `struct maze` and `struct mevents` are now in `include/maze.h`; the party position is DS:4f9a (facing), 4f9c (map z), 4f9e (y), 4fa0 (x). Event records: `mevents.n[]` is the event type (dispatcher `run_events`, CS:c8eb).
+Pick the next overlay by size: WPOPS (26 KB), WTREA (30 KB), then WMEXE, WMNPC, WPCVW. Overlays that include `mazeview.c` only need `view.c` plus names.txt entries: CS names at the WMAZE address plus the code delta, and the view's BSS names (vdepth ... vk_sider) at the WMAZE address plus the BSS delta (WDOPT: +0x5b8 code, +0x3d2 BSS). Get the deltas by comparing the `draw_maze` disassembly. `struct maze` and `struct mevents` are now in `include/maze.h`; the party position is DS:4f9a (facing), 4f9c (map z), 4f9e (y), 4fa0 (x). Event records: `mevents.n[]` is the event type (dispatcher `run_events`, CS:c8eb).
 
 ## Workflow per overlay
 
@@ -26,11 +27,12 @@ Pick the next overlay by size: WMEXE or WMNPC. Overlays that include `mazeview.c
    - Check the boundaries: WMELE had a 12-byte function with no stack frame (92dc) hidden inside the "last" one.
 2. **Write C in `src/<MOD>/<file>.c`** with `#include "wiz.h"`. Match it:
    `python3 -I tools/cmatch.py <MOD> src/<MOD>/file.c`
-   - Always wrap it in `timeout 100`. Afterwards kill a stuck dosbox with:
-     `pkill -f "cmatch/<MO>[D]\" -c d:"`
+   - dosbox-x runs with `cycles=max` and turbo (`tools/dosrun.sh`), so a match takes 1-2 s. Each source file has its own work directory, `build/cmatch/<MOD>-<file>`, and check_all.sh runs several at once.
+   - Always wrap it in `timeout 100`. If it hung, kill the stuck dosbox with:
+     `pkill -f "cmatch/<MO>[D]-<file>\" -c d:"`
      The bracket trick keeps pkill from matching its own shell.
    - **A hang usually means an undeclared identifier.** The Aztec compiler waits at an error prompt instead of exiting.
-3. **Single-function iteration.** Run `tools/only.py SRC NAME OUT` and then cmatch the result. For quick A/B tests of a variant, copy the file, apply a string replacement and cmatch it.
+3. **Single-function iteration.** `tools/onediff.sh MOD SRC FUNCTION` prints only the instructions that differ, aligned even when the size is wrong. For quick A/B tests of a variant, copy the file, apply a string replacement and cmatch it.
 4. **Decode switch jump tables from code.bin.**
    - Dense switches use `cmp ax,N; jae` followed by a CS table of N words.
    - Sparse switches use `repnz scasw` over a values table.
@@ -77,6 +79,9 @@ The longer list is in the README and the memory notes. These are the ones that m
 - **`(long)a * k / n`** compiles to `imul` followed by `$ldv`. `x * 100L / y` gives the same `imul` form.
 - **Constant ternaries:** the false arm is preloaded and the jump is taken when the condition is false. `a >= b ? 0 : 1` gives `mov ax,1; cmp; jl; mov ax,0`.
 - **for with constant init and constant bound** (`for (j = 0; j < 6; ...)`) has no initial jump; with a variable bound it jumps to the test.
+- **while vs for:** `while (c) {...}` tests at the top and jumps back; `for` tests at the bottom. `continue` in `while (1)` jumps straight to the top, in `for (;;)` to the bottom.
+- **`p->b -= 5`** is a single byte `add` only when `b` is signed `char`; `unsigned char` loads and widens it. `+= 2` becomes two `inc`s.
+- **Boolean vs ternary:** `x = a || b;` and `x = a || b ? 1 : 0;` lay the 0 and 1 arms out in opposite order.
 - **Unused locals** still take frame space; pad with them to fix the frame size (WMAZE camp_menu, riddle_ev).
 - **Byte `+=`:** `p->b += rnd(6) + 6` loads the byte first, then calls; `p->b = p->b + rnd(6) + 6` calls first.
 - **Empty then-branch:** a `jne X ... X: jmp end` chain comes from `if (a || b) ; else if (...)`.
@@ -88,8 +93,8 @@ The longer list is in the README and the memory notes. These are the ones that m
 
 All are in `include/wiz.h` or at the top of `src/WMELE/mele.c`.
 
-- `struct pc`: party member, 0x1b0 bytes, `party[]` at DS:43e8. `skill[]` starts at +0x134. `items[22]` +0, `slots[2]` +f0, `equip[8]` +110, `spells[]` +188 (known-spell bits).
-- `struct item`: +4 kind, +6 charges, +7 flags (bit 0 = identified).
+- `struct pc`: party member, 0x1b0 bytes, `party[]` at DS:43e8. `skill[]` starts at +0x134. `items[22]` +40, `slots[2]` +f0, `equip[8]` +110, `stats[8]` +12c (str int pie vit dex spd per kar), `skill[30]` +134, `resist[14]` +152, `ac[8]` +160, `spells[]` +188 (known-spell bits), `race` +19d, `sex` +19e, `klass` +19f.
+- `struct item`: +0 item number, +2 weight, +4 kind, +6 charges, +7 flags (bit 0 = identified).
 - `struct picslot`: picture slot, 0x13a bytes, `dat_36de[]`.
   - +6: width table
   - +39: y offsets

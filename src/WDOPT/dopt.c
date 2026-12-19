@@ -309,20 +309,20 @@ remove_item(n, k)
 					init_slot(n, j);
 					break;
 				case 2:
-					party[n].skill[0x2e] = 0;
+					party[n].ac[2] = 0;
 					break;
 				case 3:
 				case 4:
 				case 5:
 				case 6:
 				case 7:
-					party[n].skill[0x2c + j] = party[n].skill[0x2c];
+					party[n].ac[j] = party[n].ac[0];
 					break;
 				}
 				party[n].equip[j] = 0xff;
 			}
 		}
-		party[n].items[k].count = 0;
+		party[n].items[k].id = 0;
 		party[n].f1ac--;
 		for (i = k; i < party[n].f1ac; i++) {
 			party[n].items[i] = party[n].items[i + 1];
@@ -946,7 +946,7 @@ item_here(n, k)
 	ev = dat_4fa8->first[dat_4f9c];
 	while ((ev = find_event(dat_4fa0, dat_4f9e, dat_4f9c, ev)) != -1) {
 		if (dat_4fa8->n[ev] == 0x13
-		    && party[n].items[k].count == dat_4fa8->msg[ev]) {
+		    && party[n].items[k].id == dat_4fa8->msg[ev]) {
 			fl = sub_2962(dat_4fa8->bits[ev], 0, 8);
 			sub_2881(dat_4eec[game_state_arg], fl, 0);
 			if ((fl = sub_2962(dat_4fa8->bits[ev], 8, 8)) != 0)
@@ -966,7 +966,7 @@ item_here(n, k)
 		    && (sub_2962(dat_4fa8->bits[ev], dat_4f9a * 2, 2) == 1
 		    || sub_2962(dat_4fa8->bits[ev], dat_4f9a * 2, 2) == 2)) {
 			key = dat_4fa8->delay[ev];
-			if (party[n].items[k].count == key) {
+			if (party[n].items[k].id == key) {
 				close_wall(ev);
 				dat_502a = 0x841;
 				dat_502c = 0;
@@ -1512,9 +1512,9 @@ use_item(n)
 	sub_2a63();
 	dat_51b8 = 0;
 	for (k = 0; k < party[n].f1ac; k++) {
-		db_io(1, &rec, party[n].items[k].count, 0);
+		db_io(1, &rec, party[n].items[k].id, 0);
 		strcpy(dat_51e6[k], rec.name);
-		if (dat_00cc[party[n].items[k].f2[2]] == 1)
+		if (dat_00cc[party[n].items[k].kind] == 1)
 			dat_5346[k] = party[n].items[k].f6[0];
 		else
 			dat_5346[k] = 0;
@@ -1523,9 +1523,9 @@ use_item(n)
 	}
 	for (k = 0; k < party[n].f1ad; k++) {
 		idx = k + 10;
-		db_io(1, &rec, party[n].items[idx].count, 0);
+		db_io(1, &rec, party[n].items[idx].id, 0);
 		strcpy(dat_51e6[idx], rec.name);
-		if (dat_00cc[party[n].items[idx].f2[2]] == 1)
+		if (dat_00cc[party[n].items[idx].kind] == 1)
 			dat_5346[idx] = party[n].items[idx].f6[0];
 		else
 			dat_5346[idx] = 0;
@@ -1593,7 +1593,7 @@ use_item(n)
 	k = dat_51ba[k];
 	if (mode == 0) {
 		if (item_here(n, k) == 0) {
-			db_io(1, &rec, party[n].items[k].count, 0);
+			db_io(1, &rec, party[n].items[k].id, 0);
 			if (rec.spell != 0) {
 				power = rec.spell / 256;
 				spell = rec.spell % 256;

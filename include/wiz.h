@@ -32,8 +32,8 @@ struct window {
 };
 
 struct item {			/* 8 bytes */
-	int count;
-	unsigned char f2[3];		/* +4: item kind */
+	int id, weight;
+	unsigned char kind;		/* +4 */
 	unsigned char glyph;
 	unsigned char f6[2];		/* +6: charges, flags */
 };
@@ -42,7 +42,9 @@ struct slot {			/* 16 bytes, two per party member at +f0 */
 	int f0;
 	unsigned char f2, f3;
 	unsigned char f4[8];
-	unsigned char fc, fd, fe, ff;
+	unsigned char fc, fd;
+	char fe;
+	unsigned char ff;
 };
 
 struct pc {			/* party member, 0x1b0 bytes */
@@ -58,12 +60,13 @@ struct pc {			/* party member, 0x1b0 bytes */
 	struct item items[22];		/* +40 */
 	struct slot slots[2];		/* +f0 */
 	unsigned char equip[8];		/* +110: item index or 0xff; 0-1 are the hands */
-	char f118[4];
+	unsigned char f118[4];		/* +118: spells still to pick, by caster kind */
 	unsigned char f11c[6];		/* +11c */
 	unsigned char cond[10];		/* +122 */
 	unsigned char stats[8];		/* +12c: str int pie vit dex spd per kar */
-	unsigned char skill[0x30];	/* +134 */
-	char f164[4];
+	unsigned char skill[0x1e];	/* +134: in percent */
+	unsigned char resist[0xe];	/* +152: in percent */
+	char ac[8];			/* +160: 0 natural, 2 shield?, 3-7 by body part */
 	char react[0x20];		/* +168: from karma */
 	char spells[0x14];		/* +188: bit set of known spells */
 	unsigned char portrait;		/* +19c */
