@@ -19,7 +19,9 @@ struct maze {			/* DS:4faa -> */
 extern struct maze *dat_4faa;
 
 struct mevents {		/* DS:4fa8 -> */
-	char f0[0x360];
+	int msg[0x90];		/* +000 message shown first */
+	int delay[0x90];	/* +120 */
+	int bits[0x90];		/* +240 packed parameters */
 	unsigned char n[0x90];	/* +360 */
 	unsigned char x[0x90];	/* +3f0 */
 	unsigned char y[0x90];	/* +480 */

@@ -19,6 +19,9 @@ Naming (Aztec appends '_' to C names; write C names without it):
 A function defined in the file must be named sub_XXXX or appear in names.txt.
 
 Compiler flags: put  /* cflags: ... */  in the C file (default: none).
+Own statics: put  /* udata: 0xADDR */  in the C file to give the game address of the file's
+uninitialized statics (e.g. the hidden copy a function returning a struct uses); words that
+point at them then match when they point at the same offset from ADDR.
 """
 import json
 import os
@@ -210,6 +213,8 @@ def main():
     text = open(src, encoding="latin1").read()
     m = re.search(r"/\*\s*cflags:(.*?)\*/", text)
     cflags = m.group(1).strip() if m else ""
+    m = re.search(r"/\*\s*udata:\s*(0x[0-9a-fA-F]+|\d+)\s*\*/", text)
+    udata_base = int(m.group(1), 0) if m else None
 
     work = os.path.join(BUILD, "cmatch", module)
     shutil.rmtree(work, ignore_errors=True)
@@ -310,6 +315,8 @@ def main():
         if got != a:
             sys.exit(f"layout error: {n} linked at {got if got is None else hex(got)}, wanted {a:#06x}")
     own_lo = OWN_DATA
+    m = re.search(r"udata:\s*(\d+)", open(os.path.join(work, "CNM.TXT"), encoding="latin1").read())
+    usize = int(m.group(1)) if m else 0
     for n, game_addr in placed.items():
         if csym.get(n) != game_addr:
             sys.exit(f"layout error: {Names.cname(n)} linked at {csym.get(n, -1):04x}, wanted {game_addr:04x}")
@@ -333,6 +340,13 @@ def main():
                 if 0 <= w and w + 1 < min(len(mine), len(theirs)) and w not in seen:
                     mv = mine[w] | mine[w + 1] << 8
                     gv = theirs[w] | theirs[w + 1] << 8
+                    if udata_base is not None and own_lo + dsize <= mv < own_lo + dsize + usize:
+                        same = gv == mv - (own_lo + dsize) + udata_base
+                        lits.append((start + w, mv, gv, same))
+                        seen.add(w)
+                        if same:
+                            diffs = [d for d in diffs if d not in (w, w + 1)]
+                        break
                     if own_lo <= mv < own_lo + dsize:
                         same = cstring(cdata, mv) == cstring(gdata, gv)
                         lits.append((start + w, mv, gv, same))
@@ -346,6 +360,9 @@ def main():
         status = "MATCH" if ok else f"DIFF ({len(diffs)} bytes)"
         print(f"{Names.cname(n)} @ {module} CS:{start:04x}-{end:04x} ({end - start} bytes): {status}")
         for addr, mv, gv, same in lits:
+            if udata_base is not None and mv >= own_lo + dsize:
+                print(f"    static at CS:{addr:04x} -> DS:{gv:04x} {'ok' if same else 'WRONG OFFSET'}")
+                continue
             s = cstring(gdata, gv)
             print(f"    literal at CS:{addr:04x} -> DS:{gv:04x} {s[:40]!r} {'ok' if same else 'DIFFERENT TEXT'}")
         if not ok or verbose:

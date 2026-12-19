@@ -1,0 +1,444 @@
+/* WMAZE: maze events (CS:98d7-dbd0) */
+/* udata: 0x501a */
+#include "wiz.h"
+#include "maze.h"
+
+extern int dat_3304, dat_3306;
+extern long dat_07d2[], dat_080a[];
+extern char scen_hdr[][10];
+extern int dat_5036, anim_frame;
+
+/* Copy the current map and its events back to far memory. */
+store_maze()
+{
+	movmem(dat_4eec[game_state_arg], scen_hdr[game_state_arg], 10);
+	far_move((char far *)dat_4faa, dat_07d2[game_state_arg], dat_3304);
+	far_move((char far *)dat_4fa8, dat_080a[game_state_arg], dat_3306);
+}
+
+load_music(n)
+int n;
+{
+	char name[20];
+	struct sound tmp;
+	int fd;
+
+	cur_music = n;
+	sub_3640();
+	db_io(9, &music, n, 0);
+	if (music.len == 0) {
+		n = music.data;
+		db_io(9, &tmp, n, 0);
+		music.len = tmp.len;
+	}
+	strcpy(name, "SOUND00.SND");
+	name[5] = n / 10 + '0';
+	name[6] = n % 10 + '0';
+	if ((fd = open(make_path(name, 1), 0)) == -1)
+		die(15);
+	if (sub_33e9(fd, 0L, music.len, 14))
+		die(16);
+	close(fd);
+}
+
+/* Maybe raise skill k of party member n. */
+skill_up(n, k, mult)
+int n, k, mult;
+{
+	if (party[n].skill[k] < 100
+	    && rnd(party[n].skill[k]) - party[n].f24 * mult <= 0)
+		party[n].skill[k]++;
+}
+
+/* Wait for a key, animating the view. */
+get_key(n)
+int n;
+{
+	while (sub_2643(n) == 0) {
+		if (dat_5036 == 0) {
+			anim_frame = (anim_frame + 1) % 2;
+			show_maze();
+		} else
+			sub_4655();
+		dat_5036 = (dat_5036 + 1) % 10;
+	}
+	return (unsigned char)sub_2724(n);
+}
+
+/* Read a line of at most max characters into buf; numeric == 1 takes
+   digits only. */
+read_line(win, buf, max, color, numeric)
+struct window *win;
+char *buf;
+int max, color, numeric;
+{
+	int c, n, x, y;
+
+	x = win->cx;
+	y = win->cy;
+	n = 0;
+	buf[0] = 0;
+	win_putc(win, 'a', 1);
+	while ((c = get_key(1)) != 13) {
+		set_cursor(win, x, y);
+		win_putc(win, ' ', 1);
+		set_cursor(win, x, y);
+		if (c == 8) {
+			if (n > 0) {
+				n--;
+				buf[n] = 0;
+				x--;
+				set_cursor(win, x, y);
+				win_putc(win, ' ', 1);
+				set_cursor(win, x, y);
+			} else
+				play_sound(0);
+		} else if (n >= max)
+			play_sound(0);
+		else if (numeric == 0 && c >= 0x20 && c <= 0x7f
+		    || numeric == 1 && c >= '0' && c <= '9') {
+			buf[n] = c;
+			n++;
+			buf[n] = 0;
+			win_putc(win, (unsigned char)c, color);
+			x++;
+		}
+		win_putc(win, 'a', 1);
+	}
+	set_cursor(win, x, y);
+	win_putc(win, ' ', 1);
+}
+
+extern struct window *dat_522a;
+extern int dat_522c, dat_4fca;
+
+/* Wait for Enter or a click, blinking a marker. */
+wait_enter()
+{
+	int blink;
+
+	blink = 3;
+	sub_280c();
+	do {
+		while (sub_2643(1) == 0) {
+			if (sub_0c42())
+				return;
+			if (dat_5036 == 0) {
+				anim_frame = (anim_frame + 1) % 2;
+				show_maze();
+				if (blink < 2) {
+					set_cursor(dat_522a, 0x27, 4);
+					win_putc(dat_522a, ' ', 1);
+				} else {
+					set_cursor(dat_522a, 0x27, 4);
+					sub_23e3(dat_522a, 0x7e, 1);
+				}
+				blink = (blink + 1) % 4;
+			} else
+				sub_4655();
+			dat_5036 = (dat_5036 + 1) % 10;
+		}
+	} while (sub_2724(1) != 13);
+}
+
+sub_9cde(f)
+int f;
+{
+	if (f == 1)
+		sub_533b(dat_4fca);
+	else {
+		wait_enter();
+		sub_02f0(dat_522a, 1);
+		dat_522c = 0;
+	}
+}
+
+extern int dat_522e, dat_5230, dat_0002, msg_missing;
+extern struct window *active_window, *dat_4fb2;
+struct window *open_window();
+
+/* One line of event text; control codes:
+   ! newline  % pause  # skip 2  & skip  ] clear  @ wait  ~n sound n.
+   A line starting with $ is flush left, ^ lines up with the last one. */
+print_text(s, f)
+unsigned char *s;
+int f;
+{
+	int x, k;
+
+	while ((k = sub_3350("!%#&]@~", *s)) >= 0) {
+		switch (k) {
+		case 0:
+			s++;
+			dat_522c++;
+			break;
+		case 1:
+			s++;
+			sub_533b(dat_4fca);
+			break;
+		case 2:
+			s++;
+			s++;
+			break;
+		case 3:
+			s++;
+			break;
+		case 4:
+			s++;
+			sub_02f0(dat_522a, 1);
+			dat_522c = 0;
+			break;
+		case 5:
+			s++;
+			sub_9cde(0);
+			break;
+		case 6:
+			s++;
+			if (*s >= 14) {
+				if (*s != cur_music)
+					load_music(*s);
+				play_sound(14);
+			} else
+				play_sound(*s);
+			s++;
+			break;
+		}
+	}
+	if (dat_522c > 4)
+		sub_9cde(0);
+	x = 20 - (strlen(s) + 1) / 2;
+	switch (*s) {
+	case '$':
+		s++;
+		x = 0;
+		break;
+	case '^':
+		s++;
+		x = dat_522e;
+		break;
+	}
+	set_cursor(dat_522a, x, dat_522c);
+	dat_522e = x;
+	dat_522c++;
+	win_puts(dat_522a, s, dat_0002);
+}
+
+/* Show messages msg, msg+1, ... until one is missing. */
+show_text(msg, f)
+int msg, f;
+{
+	char buf[80];
+
+	dat_522e = 0;
+	dat_522c = 0;
+	dat_5230 = 1;
+	sub_3118(active_window);
+	sub_3118(dat_4fb2);
+	dat_522a = open_window(0, 0x13, 0x28, 5, 0x14, -1, 0, 1);
+	do {
+		get_message(msg, buf);
+		if (msg_missing == 0) {
+			print_text(buf, f);
+			msg++;
+		}
+	} while (msg_missing == 0);
+	sub_9cde(f);
+	close_window(dat_522a, 0);
+	sub_31d1(active_window);
+	sub_31d1(dat_4fb2);
+}
+
+struct dice { int base; unsigned char n, sides; };	/* base + n d sides */
+
+roll(d)
+struct dice d;
+{
+	int r;
+
+	r = d.base;
+	while (d.n > 0) {
+		r = rnd(d.sides) + r + 1;
+		d.n--;
+	}
+	return r;
+}
+
+struct dice
+mkdice(n, sides, base)
+int n, sides, base;
+{
+	struct dice d;
+
+	d.n = n;
+	d.sides = sides;
+	d.base = base;
+	return d;
+}
+
+/* A random i in 0..3 with open[i] != 0. */
+pick_open(open)
+int *open;
+{
+	int i;
+
+	i = rnd(4);
+	while (open[i] == 0)
+		i = (i + 1) % 4;
+	return i;
+}
+
+extern int dat_4ee8, dat_4f9a, dat_4f9c, dat_4f9e, dat_4fa0, dat_4fa2, dat_4fa4;
+extern int dat_4f8c, dat_4f8e, dat_4f90, dat_4f92, dat_4f94, dat_4f96, dat_5232;
+
+/* Spinner / slide event dat_4ee8. */
+spinner()
+{
+	int i, j;
+	int open[4];
+	int bits, count, dist, turns, dir, spin, step, random, pause;
+
+	if (dat_4fa8->msg[dat_4ee8] > 0) {
+		sub_53e5(dat_4fa8->msg[dat_4ee8]);
+		sub_533b(dat_4fca);
+		sub_09fb(active_window, 1);
+	}
+	pause = dat_4fa8->delay[dat_4ee8];
+	bits = dat_4fa8->bits[dat_4ee8];
+	for (i = 0; i < 4; i++)
+		open[i] = sub_2962(bits, i + 8, 1);
+	count = sub_2962(bits, 0, 8);
+	dist = dat_4fa8->f630[dat_4ee8];
+	spin = sub_2962(bits, 12, 1);
+	step = sub_2962(bits, 13, 1) == 1 ? 1 : -1;
+	random = sub_2962(bits, 14, 1);
+	for (i = 0; i < count; i++) {
+		dir = pick_open(open);
+		if (spin == 1 && dir != dat_4f9a) {
+			if (step == 1)
+				turns = (dir - dat_4f9a + 4) % 4;
+			else
+				turns = (dat_4f9a - dir + 4) % 4;
+			if (dist == 0)
+				turns--;
+			for (j = 0; j < turns; j++) {
+				sub_533b(pause);
+				dat_4f9a = (dat_4f9a + step + 4) % 4;
+				show_maze();
+			}
+		}
+		sub_533b(pause);
+		dat_4f9a = dir;
+		if (dist > 0) {
+			dat_4f96 = dat_4fa4;
+			dat_4f94 = dat_4fa2;
+			dat_4f92 = dat_4fa0;
+			dat_4f90 = dat_4f9e;
+			dat_4f8e = dat_4f9c;
+			dat_4f8c = dat_4f9a;
+			if (random == 1)
+				sub_55ef(dat_4f9a, rnd(dist) + 1);
+			else
+				sub_55ef(dat_4f9a, dist);
+			if (locate(&dat_4fa0, &dat_4f9e, &dat_4f9c, dat_4fa4, dat_4fa2) == 1) {
+				sub_5404(0x7e6, 4);
+				return;
+			}
+			dat_4ee8 = dat_4fa8->first[dat_4f9c];
+			dat_5232 = 0;
+		}
+		show_maze();
+	}
+	sub_533b(pause);
+}
+
+/* Set event dat_4ee8's flag: n > 0 in the map, n > 1 in the save too. */
+set_flag(n)
+int n;
+{
+	if (n > 0 && dat_4fa8->flag[dat_4ee8] > 0) {
+		sub_2881(dat_4eec[game_state_arg], dat_4fa8->flag[dat_4ee8], 1);
+		if (n > 1)
+			sub_2881(scen_hdr[game_state_arg], dat_4fa8->flag[dat_4ee8], 1);
+	}
+}
+
+extern int dat_5034, dat_503e;
+
+/* Teleport to the square packed in event dat_4ee8. */
+teleport()
+{
+	int bits, z;
+
+	bits = dat_4fa8->bits[dat_4ee8];
+	set_flag(sub_2962(bits, 10, 2));
+	dat_4fa0 = sub_2962(bits, 0, 3);
+	dat_4f9e = sub_2962(bits, 3, 3);
+	dat_4f9c = sub_2962(bits, 6, 4);
+	z = dat_4fa8->f630[dat_4ee8];
+	if (z == 99)
+		z = -1;
+	dat_4fa4 = dat_4faa->ox[dat_4f9c] + dat_4fa0;
+	dat_4fa2 = dat_4faa->oy[dat_4f9c] + dat_4f9e;
+	dat_4ee8 = dat_4fa8->first[dat_4f9c];
+	dat_5232 = 0;
+	if (z == game_state_arg)
+		show_maze();
+	else {
+		store_maze();
+		sub_4937(z);
+		if (game_state_arg >= 0)
+			show_maze();
+		dat_5034 = 1;
+	}
+}
+
+teleport_ev()
+{
+	int m;
+
+	m = dat_4fa8->msg[dat_4ee8];
+	switch (m) {
+	case 0:
+	case 1:
+		teleport();
+		break;
+	case 2:
+		sub_53e5(0x804);
+		play_sound(8);
+		sub_533b(dat_4fca / 4);
+		dat_503e = 1;
+		teleport();
+		break;
+	case 4:
+	case 5:
+	case 6:
+		play_sound(8);
+		teleport();
+		break;
+	}
+}
+
+sub_a385()
+{
+}
+
+extern int dat_4f8a, dat_43c4;
+
+/* A fixed encounter. */
+fight_ev()
+{
+	int bits, x;
+
+	bits = dat_4fa8->bits[dat_4ee8];
+	if (sub_2962(bits, 14, 1) == 1) {
+		dat_4f8a = sub_2962(bits, 12, 2);
+		if (dat_4f8a != dat_4f9a)
+			return;
+	}
+	if (dat_4fa8->msg[dat_4ee8] > 0)
+		show_text(dat_4fa8->msg[dat_4ee8], 0);
+	if (sub_2962(bits, 8, 1) == 1)
+		return;
+	dat_43c4 = dat_4fa8->f630[dat_4ee8];
+	game_state = 0x15;
+}
