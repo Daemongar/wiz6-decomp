@@ -197,21 +197,27 @@ def main():
     os.makedirs(work)
     with open(os.path.join(work, "SRC.C"), "w", newline="\r\n", encoding="latin1") as f:
         f.write(text)
-    dosrun(work, f"cc {cflags} SRC.C > CC.TXT", "cnm SRC.O > CNM.TXT")
+    dosrun(work, f"cc {cflags} SRC.C > CC.TXT", "cnm SRC.O > CNM.TXT", "obd SRC.O > OBD.TXT")
     cc_out = open(os.path.join(work, "CC.TXT"), encoding="latin1").read()
     if not os.path.exists(os.path.join(work, "SRC.O")):
         sys.exit(f"compile failed:\n{cc_out}")
     warnings = [l for l in cc_out.splitlines() if "Aztec" not in l and l.strip()]
 
     csize, dsize, defined, undef = parse_cnm(open(os.path.join(work, "CNM.TXT"), encoding="latin1").read())
-    # cnm truncates names to 8 characters; recover full names from the object file
-    objnames = set(x.decode() for x in re.findall(rb"([$_A-Za-z][$_A-Za-z0-9]{7,})\0",
-                                                   open(os.path.join(work, "SRC.O"), "rb").read()))
+    # cnm truncates names to 8 characters; obd has them in full. Undefined symbols are
+    # the referenced names that the file does not define.
+    obd = open(os.path.join(work, "OBD.TXT"), encoding="latin1").read()
+    referenced = set(re.findall(r"GBLSYM \d+, (\S+)", obd))
+    declared = set(re.findall(r"Global var #\d+, (\S+)", obd))
     def full(n):
-        c = sorted(x for x in objnames if x.startswith(n)) if len(n) == 8 else []
-        return c[0] if len(c) == 1 else n
+        c = sorted(x for x in declared | referenced if x.startswith(n)) if len(n) == 8 else [n]
+        if len(c) != 1:
+            sys.exit(f"can't tell which of {c} the object defines; give them distinct first 8 characters")
+        return c[0]
     defined = {full(n): o for n, o in defined.items()}
-    undef = [full(n) for n in undef]
+    # cnm's undefined list adds symbols with no relocation (e.g. $begin); names of 8
+    # characters may be truncated, and those are all in `referenced` anyway
+    undef = sorted((referenced | {n for n in undef if len(n) < 8}) - set(defined))
     if not defined:
         sys.exit("no public functions in file")
 
