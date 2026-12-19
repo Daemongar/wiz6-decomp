@@ -1096,7 +1096,9 @@ int n;
 	sub_2b19(win);
 }
 
-struct spell { unsigned char school; char f1[5]; };
+struct spell {
+	unsigned char school, lvl, cost, f3, target, f5;
+};
 extern struct spell dat_00de[];
 
 /* List the spells of a school that member n knows; returns the count. */
@@ -1136,4 +1138,289 @@ int unused, c, pos, active, cnt, *list;
 	}
 	sub_31d1(win);
 	sub_2b19(win);
+}
+
+extern int dat_51b6;
+
+/* Pick a school, a spell and a power level for member n.
+ * Returns power * 256 + spell, or -1. */
+choose_spell(unused0, n)
+int unused0, n;
+{
+	struct window *win1, *win2;
+	int c, u1, cnt;
+	int list[20];
+	int spell, power, maxpow, pos, back, u2, school, cost, u3, u4, redraw;
+	int x, y;
+
+	win1 = open_window(0, 0x12, 0x17, 7, 0x19, -1, 0, 0);
+	win2 = open_window(0x16, 0x13, 0x12, 6, 0x1a, -5, 0, 0);
+	draw_stats(win1, n);
+	draw_frame(win2, 1);
+	school = 0;
+	for (c = 0; c < 6; c++) {
+		x = c / 3 * 6 + 1;
+		y = c % 3 * 2 + 1;
+		sub_0c16(c, win1->x + x, win1->y + y, win1->x + x, win1->y + y);
+	}
+	sub_0c16(6, win1->x + 0xd, win1->y + 3, win1->x + 0xd, win1->y + 3);
+	do {
+		sub_0c16(7, 0xff, 0, 0, 0);
+		redraw = 1;
+		dat_5034 = win1;
+		do {
+			if (redraw == 1) {
+				dat_502e = 1;
+				if (school == -1) {
+					dat_5032 = 0xd;
+					dat_5030 = 3;
+					clear_lines(win1, 0xd, 1, 0x14, 1);
+					set_cursor(win1, 0xd, 1);
+					print_message(0xf74, win1, 9);
+					clear_lines(win1, 0x12, 5, 0x14, 5);
+					cnt = -1;
+					draw_frame(win2, 1);
+				} else {
+					dat_5032 = school / 3 * 6 + 1;
+					dat_5030 = school % 3 * 2 + 1;
+					clear_lines(win1, 0xd, 1, 0x14, 1);
+					set_cursor(win1, 0xd, 1);
+					print_message(school + 0xf6e, win1, dat_0004[school]);
+					clear_lines(win1, 0x12, 5, 0x14, 5);
+					cnt = known_spells(n, school, list);
+					draw_spell_list(win2, n, school, 0, 0, cnt, list);
+				}
+				dat_503a[1][0] = 'c';
+				dat_503a[1][1] = 0;
+				dat_5036[1] = 5;
+				dat_503a[0][0] = school + 0x23;
+				dat_503a[0][1] = 0;
+				dat_5036[0] = 0x11;
+				redraw = 0;
+			}
+			c = get_choice(dat_50bc, dat_3598);
+			if (dat_4fc4 == 1) {
+				if (c == school)
+					c = 5;
+				else {
+					draw_slot(win1, school);
+					if (c < 6) {
+						school = c;
+						c = 0;
+					} else {
+						school = -1;
+						c = 5;
+						cnt = -1;
+					}
+				}
+				redraw = 1;
+			} else
+				switch (c) {
+				case 1:
+					if (school == -1) {
+						draw_slot(win1, school);
+						school = 4;
+						redraw = 1;
+					} else if (school - 3 >= 0) {
+						draw_slot(win1, school);
+						school -= 3;
+						redraw = 1;
+					}
+					break;
+				case 2:
+					if (school != -1 && school % 3 > 0) {
+						draw_slot(win1, school);
+						school--;
+						redraw = 1;
+					}
+					break;
+				case 3:
+					if (school != -1) {
+						draw_slot(win1, school);
+						redraw = 1;
+						if (school + 3 < 6)
+							school = school + 3;
+						else
+							school = -1;
+					}
+					break;
+				case 4:
+					if (school != -1 && school % 3 + 1 < 3) {
+						draw_slot(win1, school);
+						school++;
+						redraw = 1;
+					}
+					break;
+				}
+		} while (c != 5 || cnt == 0);
+		if (school == -1) {
+			dat_502e = -1;
+			close_window(win1, 0);
+			close_window(win2, 0);
+			return -1;
+		}
+		draw_slot(win1, school);
+		pos = 0;
+		back = 0;
+		dat_5034 = win2;
+		dat_5032 = 2;
+		dat_5030 = 2;
+		strcpy(dat_503a[0], "               ");
+		dat_5036[0] = 0;
+		sub_0c16(7, win2->x + 1, win2->y, win2->x + 1, win2->y);
+		sub_0c16(8, win2->x + 1, win2->y + 4, win2->x + 1, win2->y + 4);
+		sub_0c16(9, win2->x + 2, win2->y + 2, win2->x + 0x13, win2->y + 2);
+		sub_0c16(10, 0xff, 0, 0, 0);
+		do {
+			dat_502e = 1;
+			get_message(list[pos] + 0xfa0, dat_503a[1]);
+			dat_5036[1] = dat_0004[school];
+			draw_spell_list(win2, n, school, pos, 1, cnt, list);
+			cost = dat_00de[list[pos]].cost;
+			set_cursor(win1, 0x12, 5);
+			if (party[n].f28[school].cur < cost)
+				win_puts(win1, "***", dat_0004[school]);
+			else
+				print_int(win1, cost, 3, dat_0004[school]);
+			c = get_choice(dat_50bc, dat_3598);
+			if (dat_4fc4 == 1)
+				switch (c) {
+				case 0:
+				case 1:
+				case 2:
+				case 3:
+				case 4:
+				case 5:
+					school = c;
+					c = 1;
+					break;
+				case 6:
+					dat_502e = -1;
+					close_window(win1, 0);
+					close_window(win2, 0);
+					return -1;
+				case 7:
+					c = 2;
+					break;
+				case 8:
+					c = 4;
+					break;
+				case 9:
+					c = 5;
+					break;
+				}
+			switch (c) {
+			case 1:
+				back = 1;
+				break;
+			case 2:
+				if (pos > 0)
+					pos--;
+				break;
+			case 4:
+				if (pos + 1 < cnt)
+					pos++;
+				break;
+			}
+		} while (c != 5 && back != 1);
+	} while (back == 1);
+	spell = list[pos];
+	draw_frame(win2, 0);
+	sub_3118(win2);
+	set_cursor(win2, 2, 2);
+	print_message(spell + 0xfa0, win2, 0x12);
+	sub_31d1(win2);
+	sub_2b19(win2);
+	dat_5034 = win1;
+	power = 1;
+	maxpow = party[n].f24 - dat_00de[spell].lvl + 1;
+	maxpow = maxpow < 1 ? 1 : maxpow > 6 ? 6 : maxpow;
+	for (c = 0; c < maxpow; c++)
+		sub_0c16(c, win1->x + c + 0xf, win1->y + 3, win1->x + c + 0xf, win1->y + 3);
+	sub_0c16(maxpow, win1->x + 0xd, win1->y + 3, win1->x + 0xd, win1->y + 3);
+	sub_0c16(maxpow + 1, 0xff, 0, 0, 0);
+	redraw = 1;
+	do {
+		cost = dat_00de[spell].cost * power;
+		if (redraw == 1) {
+			redraw = 0;
+			dat_502e = 1;
+			if (power == 0) {
+				dat_5032 = 0xd;
+				dat_5030 = 3;
+				dat_503a[1][0] = 'c';
+				dat_503a[1][1] = 0;
+				dat_5036[1] = 5;
+				dat_503a[0][0] = 0x22;
+				dat_503a[0][1] = 0;
+				dat_5036[0] = 0x11;
+				clear_lines(win1, 0xd, 1, 0x14, 1);
+				set_cursor(win1, 0xd, 1);
+				print_message(0xf74, win1, 9);
+				clear_lines(win1, 0x12, 5, 0x14, 5);
+			} else {
+				dat_5032 = power + 0xe;
+				dat_5030 = 3;
+				dat_503a[1][0] = power + 0x17;
+				dat_503a[1][1] = 0;
+				dat_5036[1] = 7;
+				dat_503a[0][0] = 0x20;
+				dat_503a[0][1] = 0;
+				dat_5036[0] = 0;
+				set_cursor(win1, 0x12, 5);
+				if (party[n].f28[school].cur < cost)
+					win_puts(win1, "***", dat_0004[school]);
+				else
+					print_int(win1, cost, 3, dat_0004[school]);
+			}
+		}
+		c = get_choice(dat_50bc, dat_3598);
+		if (dat_4fc4 == 1) {
+			if (c + 1 == power)
+				c = 5;
+			else {
+				set_cursor(win1, power + 0xe, 3);
+				win_putc(win1, (unsigned char)(power + 0x17), 5);
+				power = c < maxpow ? c + 1 : 0;
+				c = power == 0 ? 5 : 0;
+			}
+			redraw = 1;
+		} else
+			switch (c) {
+			case 1:
+				if (power > 0) {
+					set_cursor(win1, power + 0xe, 3);
+					win_putc(win1, (unsigned char)(power + 0x17), 5);
+					power--;
+					redraw = 1;
+				}
+				break;
+			case 3:
+				if (power == 0) {
+					draw_slot(win1, -1);
+					clear_lines(win1, 0xd, 1, 0x14, 1);
+					set_cursor(win1, 0xd, 1);
+					print_message(school + 0xf6e, win1, dat_0004[school]);
+					power = 1;
+					redraw = 1;
+				} else if (power < maxpow) {
+					set_cursor(win1, power + 0xe, 3);
+					win_putc(win1, (unsigned char)(power + 0x17), 5);
+					power++;
+					redraw = 1;
+				}
+				break;
+			}
+	} while (c != 5 || party[n].f28[school].cur < cost);
+	dat_502e = -1;
+	close_window(win1, 0);
+	close_window(win2, 0);
+	if (power == 0)
+		return -1;
+	if (dat_00de[spell].target == 1) {
+		sub_2a63();
+		if ((dat_51b6 = choose_member(0x7ee)) == -1)
+			return -1;
+	}
+	return (power << 8) + spell;
 }

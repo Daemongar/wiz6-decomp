@@ -362,3 +362,4 @@ WDOPT  CS:6880 draw_shape
 WDOPT  CS:6953 draw_stats
 WDOPT  CS:6ae2 known_spells
 WDOPT  CS:6b3d draw_spell_list
+WDOPT  CS:6bfd choose_spell
