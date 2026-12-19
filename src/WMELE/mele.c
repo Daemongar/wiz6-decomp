@@ -959,3 +959,167 @@ int g, row, col;
 		}
 	return -1;
 }
+
+/* Place a member of group g, or failing that a later group, at row, col. */
+sub_6bcf(g, row, col)
+int g, row, col;
+{
+	for (; g <= 3; g++)
+		if (sub_6af9(g, row, col) == 0)
+			return;
+}
+
+extern int dat_5010;
+
+/* Deploy the groups across the positions in random order. */
+sub_6bf6()
+{
+	int j, used[5];
+	register int row, col;
+
+	for (row = 0; row <= dat_433c; row++) {
+		for (j = 0; j < 5; j++) {
+			dat_50b4[row][j] = 0;
+			used[j] = 0;
+		}
+		for (j = 0; j < 5; j++) {
+			do
+				col = rnd(5);
+			while (used[col] == 1);
+			if (used[0] == 0 && dat_5010 == 1)
+				col = 0;
+			used[col] = 1;
+			if (grid[row][col] == 0)
+				switch (row) {
+				case 0:
+					if (col < 3 || dat_4360 == 1)
+						sub_6bcf(1, row, col);
+					else if (col == 3 || dat_433c == 1 || dat_4360 == 2)
+						sub_6bcf(2, row, col);
+					else
+						sub_6bcf(3, row, col);
+					break;
+				case 1:
+					if (dat_4360 == 1)
+						sub_6bcf(1, row, col);
+					else if (col == 1 || col == 2 || dat_4360 == 2)
+						sub_6bcf(2, row, col);
+					else
+						sub_6bcf(3, row, col);
+					break;
+				}
+		}
+	}
+}
+
+extern int anim_frame;			/* DS:3646 */
+extern char *dat_4fbc;
+
+/* One animation tick: -3 flip, -2 clear the sprite list, -1 queue the
+   monsters, 0..11 draw a sprite. */
+sub_6d4d()
+{
+	int r, c;
+
+	switch (dat_4358) {
+	case -3:
+		sub_36a0(dat_4fbc);
+		anim_frame = (anim_frame + 1) % 2;
+		break;
+	case -2:
+		sub_8a4c();
+		for (r = 0; r < 12; r++)
+			sprites[r]->key = 0xff;
+		nsprites = 0;
+		break;
+	case -1:
+		for (r = 0; r < 2; r++)
+			for (c = 0; c < 5; c++)
+				sub_66bf(r, c, 0);
+		break;
+	default:
+		sub_6913(dat_4358);
+		break;
+	}
+	if (++dat_4358 == 12)
+		dat_4358 = -3;
+}
+
+/* Run the animation through a whole frame. */
+sub_6e01()
+{
+	dat_4358 = -2;
+	do
+		sub_6d4d();
+	while (dat_4358 != -2);
+}
+
+extern unsigned char dat_00c4[][4];	/* slide offsets per direction, step */
+
+/* Slide the monsters in (dir 1) or back (dir 0). */
+sub_6e12(dir)
+int dir;
+{
+	int step, r, c, snd, dx;
+
+	if (dat_500e == 1) {
+		get_message(0x7e9, dat_5014);
+		sub_09fb(active_window, 1);
+		center_text(active_window, dat_5014, 0, 0x12);
+		dat_500e = 0;
+	}
+	snd = rnd(4);
+	for (step = 0; step < 4; step++) {
+		if ((rnd(8) == 0 || step == snd) && dat_43b6[1]->music > 0)
+			play_sound(14);
+		dat_4358 = -2;
+		sub_6d4d();
+		for (r = 0; r < 2; r++)
+			for (c = 0; c < 5; c++) {
+				dx = c % 2 == 1 || c == 0 ? 0 - dat_00c4[dir][step] : dat_00c4[dir][step];
+				dx = dat_50b4[r][c] == 1 ? dx : 0;
+				if (r == 0 && c == 0 && dat_5010 == 1)
+					dx = 0;
+				sub_66bf(r, c, dx);
+			}
+		dat_4358 = 0;
+		do
+			sub_6d4d();
+		while (dat_4358 != -2);
+	}
+	for (r = 0; r < 2; r++)
+		for (c = 0; c < 5; c++)
+			dat_50b4[r][c] = 0;
+	dat_5010 = 0;
+}
+
+extern struct window *dat_438a, *dat_438c, *dat_4fb0;
+
+/* Close the combat windows and free the combat buffers. */
+sub_6fb6()
+{
+	int i, j;
+
+	close_window(dat_438a, 0);
+	close_window(dat_438c, 0);
+	sub_31d1(active_window);
+	sub_31d1(dat_4fb2);
+	sub_31d1(dat_4fb0);
+	sub_09fb(active_window, 0);
+	sub_3118(dat_4fb6);
+	sub_32be(dat_4fb6, 0x1a, 3, 0);
+	for (i = 0; i < 5; i++) {
+		set_cursor(dat_4fb6, 0x13, i);
+		sub_23e3(dat_4fb6, 0x1b, 3);
+	}
+	sub_31d1(dat_4fb6);
+	sub_0a42(dat_4fb2, 0);
+	for (i = 0; i < 7; i++) {
+		free(dat_43b6[i]);
+		free(dat_43a8[i]);
+	}
+	for (i = 0; i < 12; i++)
+		free(sprites[i]);
+	for (j = 0; j < 3; j++)
+		dat_4322[j + 4] = 0;
+}
