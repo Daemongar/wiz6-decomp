@@ -166,10 +166,10 @@ def unpack_sound(data):
     return bytes(out), pos
 
 
-def sound_rate(f8):
-    """The player steps 255 - f8 of 256 parts of a sample at each tick of a timer that
+def sound_rate(slow):
+    """The player steps 255 - slow of 256 parts of a sample at each tick of a timer that
     counts down from 72."""
-    return round(1193182 / 72 * (255 - f8) / 256)
+    return round(1193182 / 72 * (255 - slow) / 256)
 
 
 def pic_names():
@@ -218,7 +218,7 @@ def make(what, out):
             with wave.open(os.path.join(out, name[:-4] + ".wav"), "wb") as w:
                 w.setnchannels(1)
                 w.setsampwidth(1)
-                w.setframerate(sound_rate(rec["f8"]))
+                w.setframerate(sound_rate(rec["slow"]))
                 w.writeframes(unpack_sound(load(name))[0])
             made.append(name)
     print(f"{what}: {len(made)} files in {out}")

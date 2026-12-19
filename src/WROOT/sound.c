@@ -5,7 +5,7 @@
 extern unsigned char sound_mode; /* DS:3590 */
 extern int dat_0846, dat_3596;
 
-struct rect { unsigned char a, b, c, d; };
+struct rect { unsigned char x1, y1, x2, y2; };
 extern struct rect dat_3598[];
 
 play_sound(n)
@@ -37,7 +37,7 @@ int n;
 	id = n;
 	if (sounds[n].len == 0)
 		id = sounds[n].data;
-	sub_35fd(id, sounds[n].f8, vol, sounds[n].fb);
+	sub_35fd(id, sounds[n].slow, vol, sounds[n].mode);
 }
 
 center_text(win, str, row, color)
@@ -74,10 +74,10 @@ sub_0c16(i, a, b, c, d)
 int i;
 char a, b, c, d;
 {
-	dat_3598[i].a = a;
-	dat_3598[i].b = b;
-	dat_3598[i].c = c;
-	dat_3598[i].d = d;
+	dat_3598[i].x1 = a;
+	dat_3598[i].y1 = b;
+	dat_3598[i].x2 = c;
+	dat_3598[i].y2 = d;
 }
 
 sub_0c42()

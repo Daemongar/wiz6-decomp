@@ -46,7 +46,7 @@ skill_up(n, k, mult)
 int n, k, mult;
 {
 	if (party[n].skill[k] < 100
-	    && rnd(party[n].skill[k]) - party[n].f24 * mult <= 0)
+	    && rnd(party[n].skill[k]) - party[n].level * mult <= 0)
 		party[n].skill[k]++;
 }
 
@@ -480,7 +480,7 @@ search()
 			k = rnd(nparty);
 		while (tried[k] != 0);
 		tried[k] = 1;
-		if (party[k].f1a1 != 0 || party[k].cond[2] != 0 || party[k].cond[3] != 0)
+		if (party[k].status != 0 || party[k].cond[2] != 0 || party[k].cond[3] != 0)
 			;
 		else if (rnd(game_state_arg * 10 + 0x6e) < party[k].skill[0xb]) {
 			notice(k);
@@ -619,8 +619,8 @@ int n, msg, save, cond;
 	char s1[5], s2[5];
 
 	if (save == 0 || rnd(100) > party[n].resist[save]) {
-		if (party[n].f1a1 < cond) {
-			party[n].f1a1 = cond;
+		if (party[n].status < cond) {
+			party[n].status = cond;
 			if (cond >= 3) {
 				party[n].hp = 0;
 				party[n].sp = 0;
@@ -644,7 +644,7 @@ int n, cnt, sides;
 	char a[20], b[20], c[20];
 
 	dmg = roll(mkdice(cnt, sides, 0));
-	if (dmg == 0 || party[n].f1a1 >= 3)
+	if (dmg == 0 || party[n].status >= 3)
 		return;
 	itoa(dmg, b);
 	get_message(0x146f, a);
@@ -670,7 +670,7 @@ int n, msg, save, k, cnt, sides, base;
 	int x, y, amt;
 	char buf[80], s1[80], s2[80];
 
-	if (party[n].f1a1 >= 2)
+	if (party[n].status >= 2)
 		return;
 	amt = roll(mkdice(cnt, sides, base));
 	if (save == 0 || rnd(100) > party[n].resist[save] - cnt * 3) {
@@ -682,7 +682,7 @@ int n, msg, save, k, cnt, sides, base;
 			party[n].cond[k] += amt;
 		}
 		if (k == 5)
-			party[n].f1a4 = cnt;
+			party[n].poison = cnt;
 		get_message(msg, buf);
 		s1[0] = 0;
 		s2[0] = 0;
@@ -851,7 +851,7 @@ int mode, side, k, snd;
 		if (k > 0 || side == 1)
 			sub_3670(slot,
 			    dat_0052[k][side] + dat_36de[slot].hdr[g * 2 + 6] + i * dy - dx,
-			    dat_36de[slot].f39[g],
+			    dat_36de[slot].fy[g],
 			    dat_0052[k][side] + dat_0032[k][0],
 			    dat_0052[k][side] + dat_0032[k][1], 0, 0, str);
 		sub_36a0(dat_4fbc);
@@ -1129,9 +1129,9 @@ item_ev()
 	ok = 1;
 	id = dat_4fa8->msg[dat_4ee8];
 	for (i = 0; i < nparty; i++)
-		for (j = 0; j < party[i].f1ac; j++)
+		for (j = 0; j < party[i].nitems; j++)
 			if (party[i].items[j].id == id
-			    && (party[i].items[j].f6[1] & 1))
+			    && (party[i].items[j].flags & 1))
 				ok = 0;
 	swap_flags(dat_4fa8->delay[dat_4ee8], dat_4fa8->arg[dat_4ee8], ok);
 	if (ok == 0)
@@ -1224,7 +1224,7 @@ fountain_ev()
 	while ((who = choose_member(0x7ff, 1)) != -1) {
 		good = 0;
 		bad = 0;
-		if (party[who].f1a1 < 3) {
+		if (party[who].status < 3) {
 			amt = roll(mkdice(n, sides, n));
 			for (i = 0; i < 16; i++) {
 				if (sub_2962(bits, i, 1) != 1)
@@ -1239,22 +1239,22 @@ fountain_ev()
 					break;
 				case 1:
 					for (j = 0; j < 6; j++)
-						party[who].f28[j].cur = clamp(roll(mkdice(n, sides, n))
-						    + party[who].f28[j].cur, 0, party[who].f28[j].max);
+						party[who].mana[j].cur = clamp(roll(mkdice(n, sides, n))
+						    + party[who].mana[j].cur, 0, party[who].mana[j].max);
 					break;
 				case 2:
 					party[who].hp = clamp(party[who].hp + amt, 0, party[who].maxhp);
 					break;
 				case 3:
-					party[who].f1a4 = 0;
+					party[who].poison = 0;
 					party[who].cond[5] = 0;
 					break;
 				case 4:
 					party[who].cond[3] = 0;
 					break;
 				case 5:
-					if (party[who].f1a1 == 2)
-						party[who].f1a1 = 0;
+					if (party[who].status == 2)
+						party[who].status = 0;
 					break;
 				case 6:
 					for (j = 1; j <= 9; j++)
@@ -1268,21 +1268,21 @@ fountain_ev()
 					break;
 				case 9:
 					for (j = 0; j < 6; j++)
-						party[who].f28[j].cur = clamp(party[who].f28[j].cur
-						    - roll(mkdice(n, sides, n)), 0, party[who].f28[j].max);
+						party[who].mana[j].cur = clamp(party[who].mana[j].cur
+						    - roll(mkdice(n, sides, n)), 0, party[who].mana[j].max);
 					break;
 				case 10:
 					party[who].hp = clamp(party[who].hp - amt, 0, party[who].maxhp);
 					if (party[who].hp <= 0) {
-						party[who].f1a1 = 3;
+						party[who].status = 3;
 						party[who].hp = 0;
 						party[who].sp = 0;
 						play_sound(party[who].sex + 8);
 					}
 					break;
 				case 11:
-					if (party[who].f1a4 < n)
-						party[who].f1a4 = n;
+					if (party[who].poison < n)
+						party[who].poison = n;
 					if (party[who].cond[5] < amt)
 						party[who].cond[5] = amt;
 					break;
@@ -1291,8 +1291,8 @@ fountain_ev()
 						party[who].cond[3] = amt;
 					break;
 				case 13:
-					if (party[who].f1a1 < 2)
-						party[who].f1a1 = 2;
+					if (party[who].status < 2)
+						party[who].status = 2;
 					break;
 				case 14:
 					if (party[who].cond[2] < amt)
@@ -1671,7 +1671,7 @@ force_lock(who, ev)
 	delay = dat_4fa8->delay[ev];
 	bits = dat_4fa8->arg[ev];
 	lvl = sub_2962(bits, 0, 5);
-	skill = party[who].f24 + party[who].skill[15];
+	skill = party[who].level + party[who].skill[15];
 	if (skill > 0x5f)
 		skill = 0x5f;
 	n = lvl / 3 + 1;

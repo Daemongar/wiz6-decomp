@@ -113,7 +113,7 @@ int n, hl;
 		for (m = 0; m < 3; m++)
 			sub_23e3(win, (unsigned char)(k * 3 + pic + m), 2);
 	}
-	status = dat_0526[party[n].f1a1];
+	status = dat_0526[party[n].status];
 	status = status == 0 && party[n].cond[2] > 0 ? 1 : status;
 	status = status < 2 && party[n].cond[3] > 0 ? 2 : status;
 	set_cursor(win, x + 3, y + 3);
@@ -216,7 +216,7 @@ skill_up(n, k, mult)
 int n, k, mult;
 {
 	if (party[n].skill[k] < 100
-	    && rnd(party[n].skill[k]) - party[n].f24 * mult <= 0)
+	    && rnd(party[n].skill[k]) - party[n].level * mult <= 0)
 		party[n].skill[k]++;
 }
 
@@ -235,8 +235,8 @@ int g, i;
 	if (g != 0) {
 		if (dat_435e == 0 && dat_435c >= 0 && dat_435c < nparty)
 			party[dat_435c].kills += 1;
-		if (dat_43b6[g]->fdc & 1)
-			sub_2881(dat_3498, dat_43b6[g]->fda, 1);
+		if (dat_43b6[g]->flags & 1)
+			sub_2881(dat_3498, dat_43b6[g]->kill_bit, 1);
 		if (dat_43a8[g]->m[i].pos != -1) {
 			a = dat_43a8[g]->m[i].pos / 10;
 			b = dat_43a8[g]->m[i].pos % 10;
@@ -249,13 +249,13 @@ int g, i;
 		}
 	}
 	dat_43a8[g]->m[i].pos = -1;
-	dat_43a8[g]->m[i].f22 = 3;
+	dat_43a8[g]->m[i].status = 3;
 	dat_43a8[g]->m[i].hp = 0;
 	dat_43a8[g]->m[i].sp = 0;
-	dat_43a8[g]->m[i].f24 = 0;
-	dat_43a8[g]->m[i].f25 = 0;
+	dat_43a8[g]->m[i].blink = 0;
+	dat_43a8[g]->m[i].blink_at = 0;
 	for (a = 0; a < 4; a++)
-		dat_43a8[g]->m[i].f18[a] = 0;
+		dat_43a8[g]->m[i].init[a] = 0;
 	if (g >= 1 && g <= 5)
 		dat_43c6 += dat_43b6[g]->exp;
 }
@@ -305,13 +305,13 @@ int g, i, msg, res, st, bonus, unused1, unused2, unused3, show;
 {
 	int snd;
 
-	if (dat_43a8[g]->m[i].f22 >= st || dat_43a8[g]->m[i].f2b != 0)
+	if (dat_43a8[g]->m[i].status >= st || dat_43a8[g]->m[i].away != 0)
 		return;
 	if (g == 0)
 		movmem(party[i].resist, dat_43b6[0]->resist, 14);
 	snd = 0;
 	if (res == 0 || rnd(100) > dat_43b6[g]->resist[res] - bonus) {
-		dat_43a8[g]->m[i].f22 = st;
+		dat_43a8[g]->m[i].status = st;
 		if (st >= 3) {
 			kill_member(g, i);
 			if (g == 0)
@@ -329,7 +329,7 @@ int g, i, msg, res, c, bonus, n, sides, base, unused1, show;
 {
 	int unused2, unused3, v;
 
-	if (dat_43a8[g]->m[i].f22 >= 2 || dat_43a8[g]->m[i].f2b != 0)
+	if (dat_43a8[g]->m[i].status >= 2 || dat_43a8[g]->m[i].away != 0)
 		return;
 	if (g == 0)
 		movmem(party[i].resist, dat_43b6[0]->resist, 14);
@@ -343,7 +343,7 @@ int g, i, msg, res, c, bonus, n, sides, base, unused1, show;
 		else
 			dat_43a8[g]->m[i].cond[c] += (unsigned char)v;
 		if (c == 5)
-			dat_43a8[g]->m[i].f23 = base;
+			dat_43a8[g]->m[i].poison = base;
 		announce(g, i, msg, 1, 0);
 	} else if (show == 1)
 		announce(g, i, 0xd8f, 0, 0);
@@ -357,7 +357,7 @@ int g, i, n, sides, times, res, bonus;
 	char unused2[24];
 
 	dat_500a = 4;
-	if (dat_43a8[g]->m[i].f22 >= 3 || dat_43a8[g]->m[i].f2b != 0)
+	if (dat_43a8[g]->m[i].status >= 3 || dat_43a8[g]->m[i].away != 0)
 		return 0;
 	v = 0;
 	k = times;
@@ -419,7 +419,7 @@ int g, k, v, range;
 {
 	int s, n;
 
-	s = dat_43a8[g]->f18c[k];
+	s = dat_43a8[g]->wards[k];
 	if (rnd(range) < s) {
 		n = (long)s * v / 100;
 		while (n > 0) {
@@ -607,7 +607,7 @@ int g, msg, res, c, bonus, mode, n, sides, base, u1, u2;
 	dat_500a = 2;
 	lim = 0;
 	if (c == 3 && mode == 1) {
-		if (res == 5 && dat_43a8[g]->f18c[3] / 5 > n) {
+		if (res == 5 && dat_43a8[g]->wards[3] / 5 > n) {
 			clear_msg(2);
 			say_msg(0xc8c, 5, 2);
 			pause(dat_4fc8 / 2);
@@ -620,7 +620,7 @@ int g, msg, res, c, bonus, mode, n, sides, base, u1, u2;
 	}
 	for (k = 0; k < dat_43a8[g]->count; k++) {
 		b = bonus;
-		if (lim > 0 && dat_43a8[g]->m[k].f0 > n * lim)
+		if (lim > 0 && dat_43a8[g]->m[k].level > n * lim)
 			b = -100;
 		hex(g, k, msg, res, c, b, mode, n, sides, base, u1, u2);
 	}
@@ -671,7 +671,7 @@ int g, i, bonus, amt, kind;
 		num = j;
 	start = rnd(j - num);
 	for (k = start; k < start + num; k++) {
-		if (dat_43a8[g]->m[k].f22 < 3 && dat_43a8[g]->m[k].f2b == 0) {
+		if (dat_43a8[g]->m[k].status < 3 && dat_43a8[g]->m[k].away == 0) {
 			clear_lines(dat_4fb6, 0, 2, 0x27, 4);
 			set_cursor(dat_4fb6, 1, 2);
 			pause(1);
@@ -680,23 +680,23 @@ int g, i, bonus, amt, kind;
 			n = resist_cut(g, amt, 3, bonus);
 			if (n > 0 && rnd(100) > dat_43b6[g]->resist[3] - bonus) {
 				if (kind == 1) {
-					dat_43a8[g]->m[k].f28 = adjust((n - 1) / 2 + 1, dat_43a8[g]->m[k].f28, 1);
-					dat_43a8[g]->m[k].f27 = adjust((n - 1) / 2 + 1, dat_43a8[g]->m[k].f27, 0);
-					v = dat_43a8[g]->m[k].f0 - n;
+					dat_43a8[g]->m[k].dmg_mod = adjust((n - 1) / 2 + 1, dat_43a8[g]->m[k].dmg_mod, 1);
+					dat_43a8[g]->m[k].hit_mod = adjust((n - 1) / 2 + 1, dat_43a8[g]->m[k].hit_mod, 0);
+					v = dat_43a8[g]->m[k].level - n;
 					if (v < 1)
 						v = 1;
-					dat_43a8[g]->m[k].f0 = v;
+					dat_43a8[g]->m[k].level = v;
 					msg = 0xda3;
 				} else {
-					dat_43a8[g]->m[k].f29 = adjust(n * 3, dat_43a8[g]->m[k].f29, 1);
+					dat_43a8[g]->m[k].speed_mod = adjust(n * 3, dat_43a8[g]->m[k].speed_mod, 1);
 					for (j = 0; j < 4; j++)
-						dat_43a8[g]->m[k].f18[j] = dat_43a8[g]->m[k].f18[j] / 2;
-					if (dat_43a8[g]->m[k].f29 < 0) {
-						j = abs(dat_43a8[g]->m[k].f29) / 10;
+						dat_43a8[g]->m[k].init[j] = dat_43a8[g]->m[k].init[j] / 2;
+					if (dat_43a8[g]->m[k].speed_mod < 0) {
+						j = abs(dat_43a8[g]->m[k].speed_mod) / 10;
 						if (j > 3)
 							j = 3;
 						while (j > 0) {
-							dat_43a8[g]->m[k].f18[4 - j] = 0;
+							dat_43a8[g]->m[k].init[4 - j] = 0;
 							j--;
 						}
 					}
@@ -759,7 +759,7 @@ int g, i, power, bonus;
 				spell_damage(g, k, 4, 7, power, 1, bonus);
 				break;
 			}
-		} else if (dat_43a8[g]->m[k].f22 < 3 && dat_43a8[g]->m[k].f2b == 0) {
+		} else if (dat_43a8[g]->m[k].status < 3 && dat_43a8[g]->m[k].away == 0) {
 			clear_lines(dat_4fb6, 0, 2, 0x27, 4);
 			set_cursor(dat_4fb6, 1, 2);
 			pause(1);
@@ -859,20 +859,20 @@ int a, b, c, d, e, f, n;
 	if (dat_43a8[g]->count > 9)
 		dat_43a8[g]->count = 9;
 	for (i = 0; i < 6; i++)
-		dat_43a8[g]->f18c[i] = 0;
+		dat_43a8[g]->wards[i] = 0;
 	for (i = 0; i < 4; i++)
-		dat_43a8[g]->f192[i] = 0;
-	dat_43a8[g]->f19c = 0;
+		dat_43a8[g]->clouds[i] = 0;
+	dat_43a8[g]->vague = 0;
 	for (i = 0; i < dat_43a8[g]->count; i++) {
-		dat_43a8[g]->m[i].f0 = dat_43b6[g]->hp.n;
+		dat_43a8[g]->m[i].level = dat_43b6[g]->hp.n;
 		dat_43a8[g]->m[i].maxhp = roll(dat_43b6[g]->hp);
 		dat_43a8[g]->m[i].hp = dat_43a8[g]->m[i].maxhp;
-		dat_43a8[g]->m[i].maxsp = roll(dat_43b6[g]->f7c);
+		dat_43a8[g]->m[i].maxsp = roll(dat_43b6[g]->sp);
 		dat_43a8[g]->m[i].sp = dat_43a8[g]->m[i].maxsp;
 		dat_43a8[g]->m[i].pos = -1;
-		dat_43a8[g]->m[i].f1e = 10;
-		dat_43a8[g]->m[i].f21 = 0;
-		dat_43a8[g]->m[i].f18[0] = 0;
+		dat_43a8[g]->m[i].action = 10;
+		dat_43a8[g]->m[i].nact = 0;
+		dat_43a8[g]->m[i].init[0] = 0;
 	}
 	itoa(dat_43a8[g]->count, dat_500c);
 	strcpy(dat_50ac, dat_43b6[g]->name[0][dat_43a8[g]->count == 1 ? 0 : 1]);
@@ -888,12 +888,12 @@ int spell, power;
 {
 	int a, b, g, i, bonus, unused;
 
-	g = m->f1f;
-	i = m->f20;
+	g = m->tgroup;
+	i = m->tmember;
 	dat_5116 = 0;
 	/* patched: 0x941b-0x9452 by hand, it seems: the game leaves the level
 	   difference out if g is 0xff (no target). This is the likely original. */
-	bonus = spell_base(spell, power) + (m->f0 - dat_43a8[g]->m[i].f0);
+	bonus = spell_base(spell, power) + (m->level - dat_43a8[g]->m[i].level);
 	switch (spell) {
 	case 0:
 		start_fx(g, i, 2, 1);
@@ -908,7 +908,7 @@ int spell, power;
 		hurt(g, 0 - (power + 3), 2, 5, power, 1, bonus);
 		break;
 	case 3:
-		dat_43a8[dat_435e]->f18c[0] = adjust(power * 15, dat_43a8[dat_435e]->f18c[0], 0);
+		dat_43a8[dat_435e]->wards[0] = adjust(power * 15, dat_43a8[dat_435e]->wards[0], 0);
 		break;
 	case 4:
 		start_fx(g, 0, 0, 1);
@@ -925,11 +925,11 @@ int spell, power;
 	case 7:
 		start_fx(g, 0, 0, 1);
 		hurt(g, -10, 2, 4, power, 1, bonus);
-		a = dat_43a8[g]->f192[0];
+		a = dat_43a8[g]->clouds[0];
 		if (a < power)
 			a = power;
-		dat_43a8[g]->f192[0] = a + 1;
-		dat_43a8[g]->f196[0] = dat_435a + 1;
+		dat_43a8[g]->clouds[0] = a + 1;
+		dat_43a8[g]->cloud_init[0] = dat_435a + 1;
 		break;
 	case 8:
 		start_fx(dat_435e == 0 ? 1 : 0, 0, 0, 1);
@@ -953,11 +953,11 @@ int spell, power;
 		break;
 	case 14:
 		for (a = 0; a < dat_43a8[dat_435e]->count; a++)
-			if (dat_43a8[dat_435e]->m[a].f22 < 3)
-				dat_43a8[dat_435e]->m[a].f29 = adjust(power * 2, dat_43a8[dat_435e]->m[a].f29, 0);
+			if (dat_43a8[dat_435e]->m[a].status < 3)
+				dat_43a8[dat_435e]->m[a].speed_mod = adjust(power * 2, dat_43a8[dat_435e]->m[a].speed_mod, 0);
 		break;
 	case 16:
-		dat_43a8[dat_435e]->f18c[1] = adjust(power * 15, dat_43a8[dat_435e]->f18c[1], 0);
+		dat_43a8[dat_435e]->wards[1] = adjust(power * 15, dat_43a8[dat_435e]->wards[1], 0);
 		break;
 	case 17:
 		start_fx(g, 0, 1, 1);
@@ -976,14 +976,14 @@ int spell, power;
 		hurt_hex(g, i, 0xd95, 6, power, bonus, 1, 5, 5, 0, power * 10, 2, power, 0, 0);
 		break;
 	case 21:
-		dat_43a8[dat_435e]->f18c[2] = adjust(power * 15, dat_43a8[dat_435e]->f18c[2], 0);
+		dat_43a8[dat_435e]->wards[2] = adjust(power * 15, dat_43a8[dat_435e]->wards[2], 0);
 		break;
 	case 22:
 		start_fx(g, 0, 3, 1);
 		hurt_hex(g, -3, 0xd98, 5, power, bonus, 1, 6, 8, 0, power, 4, power, 0, 0);
 		break;
 	case 23:
-		dat_43a8[dat_435e]->f18c[3] = adjust(power * 15, dat_43a8[dat_435e]->f18c[3], 0);
+		dat_43a8[dat_435e]->wards[3] = adjust(power * 15, dat_43a8[dat_435e]->wards[3], 0);
 		break;
 	case 24:
 		start_fx(g, 0, 16, 0);
@@ -992,11 +992,11 @@ int spell, power;
 	case 25:
 		start_fx(g, 0, 3, 0);
 		hurt_hex(g, -10, 0xd95, 6, power, bonus, 1, 4, 5, 0, power * 10, 2, power, 0, 0);
-		a = dat_43a8[g]->f192[1];
+		a = dat_43a8[g]->clouds[1];
 		if (a < power)
 			a = power;
-		dat_43a8[g]->f192[1] = a + 1;
-		dat_43a8[g]->f196[1] = dat_435a + 1;
+		dat_43a8[g]->clouds[1] = a + 1;
+		dat_43a8[g]->cloud_init[1] = dat_435a + 1;
 		break;
 	case 27:
 		start_fx(g, 0, 4, 0);
@@ -1007,16 +1007,16 @@ int spell, power;
 		say_msg(0xc98, 3, 3);
 		pause(dat_4fc8 / 2);
 		for (a = 0; a < 4; a++) {
-			b = dat_43a8[dat_435e]->f192[a] - power;
+			b = dat_43a8[dat_435e]->clouds[a] - power;
 			if (b < 0)
 				b = 0;
-			dat_43a8[dat_435e]->f192[a] = b;
+			dat_43a8[dat_435e]->clouds[a] = b;
 		}
-		if (dat_43a8[dat_435e]->f18c[3] > 0) {
-			b = dat_43a8[dat_435e]->f18c[3] - power * 10;
+		if (dat_43a8[dat_435e]->wards[3] > 0) {
+			b = dat_43a8[dat_435e]->wards[3] - power * 10;
 			if (b < 0)
 				b = 0;
-			dat_43a8[dat_435e]->f18c[3] = b;
+			dat_43a8[dat_435e]->wards[3] = b;
 			clear_msg(3);
 			say_msg(b == 0 ? 0xc99 : 0xc9a, 3, 3);
 		}
@@ -1031,11 +1031,11 @@ int spell, power;
 	case 31:
 		start_fx(g, 0, 3, 0);
 		hurt_hex(g, -10, 0xd98, 5, power, bonus, 2, 3, 8, 0, power, 4, power, 0, 0);
-		a = dat_43a8[g]->f192[2];
+		a = dat_43a8[g]->clouds[2];
 		if (a < power)
 			a = power;
-		dat_43a8[g]->f192[2] = a + 1;
-		dat_43a8[g]->f196[2] = dat_435a + 1;
+		dat_43a8[g]->clouds[2] = a + 1;
+		dat_43a8[g]->cloud_init[2] = dat_435a + 1;
 		break;
 	case 32:
 		start_fx(g, 0, 3, 1);
@@ -1058,7 +1058,7 @@ int spell, power;
 		hex(g, -3, 0xd9f, 8, 9, bonus, 0, power, 2, power, 0, 0);
 		break;
 	case 37:
-		dat_43a8[g]->m[i].f26 = adjust(power, dat_43a8[g]->m[i].f26, 1);
+		dat_43a8[g]->m[i].ac_mod = adjust(power, dat_43a8[g]->m[i].ac_mod, 1);
 		break;
 	case 40:
 		start_fx(g, 0, 15, 0);
@@ -1071,17 +1071,17 @@ int spell, power;
 	case 43:
 		start_fx(g, 0, 3, 1);
 		hurt(g, -10, 1, 6, power, 8, bonus);
-		a = dat_43a8[g]->f192[3];
+		a = dat_43a8[g]->clouds[3];
 		if (a < power)
 			a = power;
-		dat_43a8[g]->f192[3] = a + 1;
-		dat_43a8[g]->f196[3] = dat_435a + 1;
+		dat_43a8[g]->clouds[3] = a + 1;
+		dat_43a8[g]->cloud_init[3] = dat_435a + 1;
 		break;
 	case 44:
 		start_fx(g, i, 4, 1);
 		b = resist_cut(g, power, 0, bonus);
 		for (a = 0; a < dat_43a8[g]->count; a++)
-			dat_43a8[g]->m[a].f26 = adjust(b, dat_43a8[g]->m[a].f26, 0);
+			dat_43a8[g]->m[a].ac_mod = adjust(b, dat_43a8[g]->m[a].ac_mod, 0);
 		break;
 	case 45:
 		if (dat_435e == 0 || dat_435e == 6)
@@ -1113,8 +1113,8 @@ int spell, power;
 	case 49:
 		b = (power - 1) / 2 + 1;
 		for (a = 0; a < dat_43a8[dat_435e]->count; a++) {
-			dat_43a8[dat_435e]->m[a].f26 = adjust(b, dat_43a8[dat_435e]->m[a].f26, 1);
-			dat_43a8[dat_435e]->m[a].f27 = adjust(b, dat_43a8[dat_435e]->m[a].f27, 1);
+			dat_43a8[dat_435e]->m[a].ac_mod = adjust(b, dat_43a8[dat_435e]->m[a].ac_mod, 1);
+			dat_43a8[dat_435e]->m[a].hit_mod = adjust(b, dat_43a8[dat_435e]->m[a].hit_mod, 1);
 		}
 		break;
 	case 50:
@@ -1124,7 +1124,7 @@ int spell, power;
 	case 54:
 		for (a = 1; a <= dat_4360; a++)
 			if (rnd(100) < power * 10 + 80 - game_state_arg * 5)
-				dat_43a8[a]->f19c = 0;
+				dat_43a8[a]->vague = 0;
 		break;
 	case 55:
 		start_fx(g, i, 16, 0);
@@ -1174,16 +1174,16 @@ int spell, power;
 		break;
 	case 67:
 		start_fx(g, 0, 2, 1);
-		if (dat_43b6[g]->fd0 != 0x14)
+		if (dat_43b6[g]->type != 0x14)
 			bonus = -100;
 		else
-			bonus += (m->f0 - dat_43a8[g]->m[i].f0) * 3;
+			bonus += (m->level - dat_43a8[g]->m[i].level) * 3;
 		hex(g, 0 - power, 0xda5, 11, 3, bonus, 1, 0, 0, 0, 14, 6);
 		break;
 	case 69:
-		if (dat_43a8[dat_435e]->m[dat_435c].f24 == 0)
-			dat_43a8[dat_435e]->m[dat_435c].f25 = rnd(dat_435a / 2) + dat_435a / 2;
-		dat_43a8[dat_435e]->m[dat_435c].f24 = dat_43a8[dat_435e]->m[dat_435c].f24 + power * 3;
+		if (dat_43a8[dat_435e]->m[dat_435c].blink == 0)
+			dat_43a8[dat_435e]->m[dat_435c].blink_at = rnd(dat_435a / 2) + dat_435a / 2;
+		dat_43a8[dat_435e]->m[dat_435c].blink = dat_43a8[dat_435e]->m[dat_435c].blink + power * 3;
 		break;
 	case 71:
 		if (dat_435e == 0 || dat_435e == 6) {
@@ -1213,14 +1213,14 @@ int spell, power;
 			}
 		break;
 	case 72:
-		dat_43a8[g]->f18c[5] = adjust(power * 2, dat_43a8[g]->f18c[5], 0);
+		dat_43a8[g]->wards[5] = adjust(power * 2, dat_43a8[g]->wards[5], 0);
 		break;
 	case 75:
 		start_fx(g, 0, 2, 1);
-		if (dat_43b6[g]->fd0 != 0x15)
+		if (dat_43b6[g]->type != 0x15)
 			bonus = -100;
 		else
-			bonus += (m->f0 - dat_43a8[g]->m[i].f0) * 3;
+			bonus += (m->level - dat_43a8[g]->m[i].level) * 3;
 		hex(g, 0 - power, 0xda9, 11, 3, bonus, 1, 0, 0, 0, 14, 6);
 		break;
 	case 76:
@@ -1233,8 +1233,8 @@ int spell, power;
 		break;
 	case 79:
 		start_fx(g, i, 4, 0);
-		if ((dat_43b6[g]->fd0 != 0x16 || dat_4352 == 0) && dat_43b6[g]->fd0 != 0x14
-		    && dat_43b6[g]->fd0 != 0x15)
+		if ((dat_43b6[g]->type != 0x16 || dat_4352 == 0) && dat_43b6[g]->type != 0x14
+		    && dat_43b6[g]->type != 0x15)
 			bonus = -100;
 		b = (long)dat_43a8[g]->m[i].hp * 8 / dat_43a8[g]->m[i].maxhp;
 		if (b < 2)
@@ -1258,16 +1258,16 @@ int spell, power;
 			draw_member(i, 0);
 		break;
 	case 26:
-		a = dat_43a8[g]->m[i].f23 - power;
+		a = dat_43a8[g]->m[i].poison - power;
 		if (a <= 0) {
 			a = 0;
 			dat_43a8[g]->m[i].cond[5] = 0;
 		}
-		dat_43a8[g]->m[i].f23 = a;
+		dat_43a8[g]->m[i].poison = a;
 		a = dat_43a8[g]->m[i].cond[5] - power * 5;
 		if (a <= 0) {
 			a = 0;
-			dat_43a8[g]->m[i].f23 = 0;
+			dat_43a8[g]->m[i].poison = 0;
 		}
 		dat_43a8[g]->m[i].cond[5] = a;
 		if (g == 0)
@@ -1325,9 +1325,9 @@ int spell, power;
 		if (dat_435e == 0)
 			for (a = 0; a < 6; a++) {
 				b = roll(mkdice(power, 10, 0));
-				party[dat_435c].f28[a].cur += b;
-				if (party[dat_435c].f28[a].cur > party[dat_435c].f28[a].max)
-					party[dat_435c].f28[a].cur = party[dat_435c].f28[a].max;
+				party[dat_435c].mana[a].cur += b;
+				if (party[dat_435c].mana[a].cur > party[dat_435c].mana[a].max)
+					party[dat_435c].mana[a].cur = party[dat_435c].mana[a].max;
 			}
 		break;
 	case 53:
@@ -1349,7 +1349,7 @@ int spell, power;
 		dat_4ec8 += power * 100;
 		break;
 	case 70:
-		dat_43a8[dat_435e]->f18c[4] = adjust(power * 10, dat_43a8[dat_435e]->f18c[4], 0);
+		dat_43a8[dat_435e]->wards[4] = adjust(power * 10, dat_43a8[dat_435e]->wards[4], 0);
 		if (dat_435e == 0) {
 			dat_4ed8 += power * 50;
 			dat_4eda = adjust(power * 10, dat_4eda, 0);
@@ -1367,8 +1367,8 @@ struct member *m;
 	int unused, power, spell, g, i, voice, chance;
 
 	dat_43a8[0]->count = nparty;
-	g = m->f1f;
-	i = m->f20;
+	g = m->tgroup;
+	i = m->tmember;
 	power = m->arg[0] / 256;
 	spell = m->arg[0] % 256;
 	get_name(dat_500c, dat_435e, dat_435c);
@@ -1378,7 +1378,7 @@ struct member *m;
 	    dat_0004[dat_00de[spell].school]);
 	dat_50fc = 0;
 	dat_5118 = 0;
-	if (rnd(dat_43a8[dat_435e]->f18c[5] + m->f0 + 1) < dat_43a8[dat_435e]->f18c[5])
+	if (rnd(dat_43a8[dat_435e]->wards[5] + m->level + 1) < dat_43a8[dat_435e]->wards[5])
 		dat_5118 = 1;
 	if (dat_435e == 0) {
 		if (party[dat_435c].klass == 5 || party[dat_435c].klass == 4
@@ -1396,7 +1396,7 @@ struct member *m;
 				dat_5118 = 1;
 		}
 	} else {
-		chance = dat_43a8[dat_435e]->m[dat_435c].f0 * 3 + 88 - dat_00de[spell].lvl * power;
+		chance = dat_43a8[dat_435e]->m[dat_435c].level * 3 + 88 - dat_00de[spell].lvl * power;
 		if (rnd(100) > chance) {
 			if (dat_3593 != 2 && rnd(7) == 0) {
 				dat_5118 = 0;
@@ -1410,14 +1410,14 @@ struct member *m;
 		if (party[dat_435c].klass == 5 || party[dat_435c].klass == 4
 		    || party[dat_435c].klass == 13)
 			voice = 0;
-	} else if (dat_43b6[dat_435e]->fd0 == 5 || dat_43b6[dat_435e]->fd0 == 4
-	    || dat_43b6[dat_435e]->fd0 == 13)
+	} else if (dat_43b6[dat_435e]->type == 5 || dat_43b6[dat_435e]->type == 4
+	    || dat_43b6[dat_435e]->type == 13)
 		voice = 0;
-	if (dat_50fc == 1 && (dat_00de[spell].f3 & 2) == 0) {
+	if (dat_50fc == 1 && (dat_00de[spell].flags & 2) == 0) {
 		dat_50fc = 0;
 		dat_5118 = 1;
 	}
-	if (dat_5118 == 1 && (dat_00de[spell].f3 & 1) == 0)
+	if (dat_5118 == 1 && (dat_00de[spell].flags & 1) == 0)
 		dat_5118 = 0;
 	if (voice == 1 && m->cond[0] > 0) {
 		pause(2);
@@ -1432,13 +1432,13 @@ struct member *m;
 			pause(2);
 			say_msg(0xc82, 4, 2);
 			pause(dat_4fc8 / 2);
-			m->f1f = dat_435e;
-			m->f20 = dat_435c;
+			m->tgroup = dat_435e;
+			m->tmember = dat_435c;
 		}
 		cast_spell(m, spell, power);
 	}
 	if (dat_435e == 0)
-		party[dat_435c].f28[dat_00de[spell].school].cur -= dat_00de[spell].cost * power;
+		party[dat_435c].mana[dat_00de[spell].school].cur -= dat_00de[spell].cost * power;
 	return rnd(power) + dat_00de[spell].lvl + power;
 }
 
@@ -1449,8 +1449,8 @@ struct member *m;
 	int unused, power, spell, k, g, i, chance, skill;
 	struct itemrec rec;
 
-	g = m->f1f;
-	i = m->f20;
+	g = m->tgroup;
+	i = m->tmember;
 	get_name(dat_500c, dat_435e, dat_435c);
 	power = 0;
 	spell = 0;
@@ -1522,17 +1522,17 @@ struct member *m;
 						dat_5118 = 1;
 				}
 			}
-		} else if (dat_43a8[dat_435e]->m[dat_435c].f0 * 5 - 2 < chance) {
+		} else if (dat_43a8[dat_435e]->m[dat_435c].level * 5 - 2 < chance) {
 			if (dat_3593 != 2 && rnd(7) == 0)
 				dat_50fc = 1;
 			else
 				dat_5118 = 1;
 		}
-		if (dat_50fc == 1 && (dat_00de[spell].f3 & 2) == 0) {
+		if (dat_50fc == 1 && (dat_00de[spell].flags & 2) == 0) {
 			dat_50fc = 0;
 			dat_5118 = 1;
 		}
-		if (dat_5118 == 1 && (dat_00de[spell].f3 & 1) == 0)
+		if (dat_5118 == 1 && (dat_00de[spell].flags & 1) == 0)
 			dat_5118 = 0;
 		if (dat_5118 == 1) {
 			pause(2);
@@ -1543,8 +1543,8 @@ struct member *m;
 				pause(2);
 				say_msg(0xc82, 4, 2);
 				pause(dat_4fc8 / 2);
-				m->f1f = dat_435e;
-				m->f20 = dat_435c;
+				m->tgroup = dat_435e;
+				m->tmember = dat_435c;
 			}
 			cast_spell(m, spell, power);
 		}
@@ -1584,8 +1584,8 @@ struct member *m;
 	int g, i, n, bonus, k, lim, cost;
 
 	dat_5116 = 0;
-	g = m->f1f;
-	i = m->f20;
+	g = m->tgroup;
+	i = m->tmember;
 	lim = 25;
 	n = 1;
 	for (k = 0; k < 6; k++) {
@@ -1698,14 +1698,14 @@ struct member *m;
 	int k, n, chance;
 
 	if (dat_435e == 0) {
-		chance = party[dat_435c].f24 + party[dat_435c].skill[0x10] + 50;
+		chance = party[dat_435c].level + party[dat_435c].skill[0x10] + 50;
 		for (k = 1; k <= dat_4360; k++)
 			chance -= dat_43a8[k]->count + dat_43b6[k]->hp.n + dat_43b6[k]->stats[1];
 	} else {
-		chance = m->f0 * 5 + 50;
+		chance = m->level * 5 + 50;
 		n = nparty > 3 ? 3 : nparty;
 		for (k = 0; k < n; k++)
-			chance -= party[k].f24 + party[k].stats[1];
+			chance -= party[k].level + party[k].stats[1];
 	}
 	get_name(dat_500c, dat_435e, dat_435c);
 	get_message(0xdbb, dat_50ac);
@@ -1713,7 +1713,7 @@ struct member *m;
 	sentence(dat_500c, dat_50ac, dat_505c, dat_435e == 0 ? 1 : 6, 14, 0);
 	pause(dat_4fc8 / 4);
 	if (rnd(100) < chance) {
-		m->f2b = 1;
+		m->away = 1;
 		skill_up(dat_435c, 0x10, 1);
 		say_msg(0xdc0, 6, 2);
 	} else
@@ -1727,7 +1727,7 @@ struct member *m;
 {
 	int k, chance;
 
-	chance = m->f0 + 90;
+	chance = m->level + 90;
 	for (k = 1; k <= dat_4360; k++)
 		chance = chance - dat_43b6[k]->hp.n * dat_43a8[k]->count
 		    - (dat_43b6[k]->stats[3] - dat_43b6[dat_435e]->stats[3]) * 2;
@@ -1739,7 +1739,7 @@ struct member *m;
 	sentence(dat_500c, dat_50ac, dat_505c, dat_435e == 0 ? 1 : 6, 14, 0);
 	pause(dat_4fc8 / 4);
 	if (rnd(100) < chance) {
-		m->f2b = 2;
+		m->away = 2;
 		say_msg(0xdc2, 6, 2);
 	} else
 		say_msg(0xdc3, 6, 2);
@@ -1809,7 +1809,7 @@ int n;
 
 	a = n > 0 ? n - 1 : n;
 	for (k = 0; k < 2; k++) {
-		if (dat_43a8[0]->m[a].f22 < 3 && dat_43a8[0]->m[a].f2b == 0)
+		if (dat_43a8[0]->m[a].status < 3 && dat_43a8[0]->m[a].away == 0)
 			return a;
 		a = n < nparty - 1 ? n + 1 : n;
 	}
@@ -1829,7 +1829,7 @@ int g, i;
 					if (row * 10 + dat_0092[dat_435c % 6][c] == dat_43a8[g]->m[k].pos)
 						return k;
 	for (k = 0; k < dat_43a8[g]->count; k++)
-		if (dat_43a8[g]->m[k].f22 < 3)
+		if (dat_43a8[g]->m[k].status < 3)
 			return k;
 	return i;
 }
@@ -1840,18 +1840,18 @@ act()
 	struct member *m;
 	int msg, berserk, leave, h, mode, a, b;
 
-	dat_43b6[0]->fdc = 0;
+	dat_43b6[0]->flags = 0;
 	dat_5114 = 6;
 	dat_50fc = 0;
 	dat_5118 = 0;
 	m = &dat_43a8[dat_435e]->m[dat_435c];
-	if (m->f22 >= 2 || m->cond[3] > 0 || m->cond[2] > 0)
+	if (m->status >= 2 || m->cond[3] > 0 || m->cond[2] > 0)
 		return;
 	sub_02f0(dat_4fb6, 1);
 	msg = 0;
 	berserk = 0;
 	leave = 0;
-	if (msg == 0 && m->cond[1] > 0 && rnd(100) > 80 && m->f1e != 7)
+	if (msg == 0 && m->cond[1] > 0 && rnd(100) > 80 && m->action != 7)
 		msg = 0xc89;
 	if (msg == 0 && m->cond[7] > 0 && rnd(100) > 40) {
 		msg = rnd(3) + 0xc85;
@@ -1873,11 +1873,11 @@ act()
 		msg = 0xc83;
 		berserk = 0;
 	}
-	if ((dat_43b6[dat_435e]->fdc & 4) && dat_43a8[m->f1f]->m[m->f20].cond[6] > 0) {
+	if ((dat_43b6[dat_435e]->flags & 4) && dat_43a8[m->tgroup]->m[m->tmember].cond[6] > 0) {
 		msg = 0xc92;
 		if (dat_43a8[dat_435e]->mon == 0x97) {
-			m->f2b = 3;
-			m->f24 = 1;
+			m->away = 3;
+			m->blink = 1;
 			leave = 2;
 		} else
 			leave = 1;
@@ -1901,11 +1901,11 @@ act()
 			}
 			dat_43a8[dat_435e]->m[dat_435c].pos = -1;
 			if (leave == 1) {
-				dat_43a8[dat_435e]->m[dat_435c].f22 = 3;
+				dat_43a8[dat_435e]->m[dat_435c].status = 3;
 				dat_43a8[dat_435e]->m[dat_435c].hp = 0;
 			}
 			for (a = 0; a < 4; a++)
-				dat_43a8[dat_435e]->m[dat_435c].f18[a] = 0;
+				dat_43a8[dat_435e]->m[dat_435c].init[a] = 0;
 			pause(dat_4fc8);
 			return;
 		}
@@ -1915,23 +1915,23 @@ act()
 			return;
 		}
 		/* attack one of its own group with whatever it can */
-		m->f1e = 0;
-		m->f21 = 0;
+		m->action = 0;
+		m->nact = 0;
 		m->arg[1] = -1;
 		m->arg[0] = 0xff;
 		if (dat_435e == 0) {
 			for (msg = 7; msg >= 0; msg--)
-				if (sub_28af(&party[dat_435c].slots[0].ff, msg) == 1)
+				if (sub_28af(&party[dat_435c].slots[0].ways, msg) == 1)
 					m->arg[0] = msg;
 		} else
 			for (msg = 7; msg >= 0; msg--)
-				if (sub_28af(&dat_43b6[dat_435e]->att[0].ff, msg) == 1)
+				if (sub_28af(&dat_43b6[dat_435e]->att[0].ways, msg) == 1)
 					m->arg[0] = msg;
 		if (m->arg[0] == 0xff)
 			m->arg[0] = 8;
 		m->hand[0] = 0;
-		m->f1f = dat_435e;
-		m->f20 = rnd(dat_43a8[dat_435e]->count);
+		m->tgroup = dat_435e;
+		m->tmember = rnd(dat_43a8[dat_435e]->count);
 		sub_02f0(dat_4fb6, 1);
 		pause(2);
 		get_name(dat_500c, dat_435e, dat_435c);
@@ -1942,13 +1942,13 @@ act()
 		pause(dat_4fc8 / 2);
 		sub_02f0(dat_4fb6, 1);
 	}
-	if (dat_43a8[m->f1f]->m[m->f20].f22 >= 3 || dat_43a8[m->f1f]->m[m->f20].f2b != 0) {
-		if (m->f1f == 0)
-			m->f20 = near_member(m->f20);
+	if (dat_43a8[m->tgroup]->m[m->tmember].status >= 3 || dat_43a8[m->tgroup]->m[m->tmember].away != 0) {
+		if (m->tgroup == 0)
+			m->tmember = near_member(m->tmember);
 		else
-			m->f20 = near_monster(m->f1f, m->f20);
+			m->tmember = near_monster(m->tgroup, m->tmember);
 	}
-	if (berserk == 1 && m->f20 == dat_435c) {
+	if (berserk == 1 && m->tmember == dat_435c) {
 		m->cond[2]++;
 		return;
 	}
@@ -1961,35 +1961,35 @@ act()
 		movmem(party[dat_435c].resist, dat_43b6[0]->resist, 14);
 		movmem(party[dat_435c].ac, dat_43b6[0]->ac, 8);
 		dat_43b6[0]->ac[0] = dat_43b6[0]->ac[0] + dat_43b6[0]->ac[1] + dat_43b6[0]->ac[2];
-		dat_43b6[0]->fd3 = party[dat_435c].f1ab;
-		dat_43b6[0]->fd5 = party[dat_435c].f1aa;
-		dat_43b6[0]->fd4 = party[dat_435c].f1a9;
+		dat_43b6[0]->init = party[dat_435c].init;
+		dat_43b6[0]->attacks = party[dat_435c].attacks;
+		dat_43b6[0]->swings = party[dat_435c].swings;
 		dat_43b6[0]->sex = party[dat_435c].sex;
-		dat_43b6[0]->fd0 = party[dat_435c].klass;
-	} else if (m->f1f == 0) {
-		dat_43b6[0]->stats[0] = party[m->f20].stats[0];
-		dat_43b6[0]->stats[1] = party[m->f20].stats[1];
-		dat_43b6[0]->stats[2] = party[m->f20].stats[4];
-		dat_43b6[0]->stats[3] = party[m->f20].stats[5];
-		movmem(party[m->f20].resist, dat_43b6[0]->resist, 14);
-		movmem(party[m->f20].ac, dat_43b6[0]->ac, 8);
+		dat_43b6[0]->type = party[dat_435c].klass;
+	} else if (m->tgroup == 0) {
+		dat_43b6[0]->stats[0] = party[m->tmember].stats[0];
+		dat_43b6[0]->stats[1] = party[m->tmember].stats[1];
+		dat_43b6[0]->stats[2] = party[m->tmember].stats[4];
+		dat_43b6[0]->stats[3] = party[m->tmember].stats[5];
+		movmem(party[m->tmember].resist, dat_43b6[0]->resist, 14);
+		movmem(party[m->tmember].ac, dat_43b6[0]->ac, 8);
 		for (msg = 0; msg < 8; msg++)
 			if (msg != 1 && msg != 2)
 				dat_43b6[0]->ac[msg] = dat_43b6[0]->ac[msg] + dat_43b6[0]->ac[1]
 				    + dat_43b6[0]->ac[2];
-		dat_43b6[0]->fd3 = party[m->f20].f1ab;
-		dat_43b6[0]->fd5 = party[m->f20].f1aa;
-		dat_43b6[0]->fd4 = party[m->f20].f1a9;
-		dat_43b6[0]->sex = party[m->f20].sex;
-		dat_43b6[0]->fd0 = party[m->f20].klass;
+		dat_43b6[0]->init = party[m->tmember].init;
+		dat_43b6[0]->attacks = party[m->tmember].attacks;
+		dat_43b6[0]->swings = party[m->tmember].swings;
+		dat_43b6[0]->sex = party[m->tmember].sex;
+		dat_43b6[0]->type = party[m->tmember].klass;
 	}
-	switch (m->f1e) {
+	switch (m->action) {
 	case 0:
-		if (dat_43a8[m->f1f]->m[m->f20].f22 < 3 && dat_43a8[m->f1f]->m[m->f20].f2b == 0) {
-			h = m->hand[m->f21 % 2];
+		if (dat_43a8[m->tgroup]->m[m->tmember].status < 3 && dat_43a8[m->tgroup]->m[m->tmember].away == 0) {
+			h = m->hand[m->nact % 2];
 			if (dat_435e == 0 && party[dat_435c].equip[h] == 0xff)
 				h = 0;
-			mode = m->arg[m->f21 % 2];
+			mode = m->arg[m->nact % 2];
 			pause(2);
 			attack(m, h, mode);
 			if (mode == 3 || mode == 6)
@@ -2084,10 +2084,10 @@ run_round()
 		for (dat_435e = 0; dat_435e < 7; dat_435e++) {
 			for (dat_435c = 0; dat_435c < dat_43a8[dat_435e]->count; dat_435c++) {
 				m = &dat_43a8[dat_435e]->m[dat_435c];
-				if (m->f24 > 0 && m->f25 == dat_435a) {
-					if (m->f2b == 0) {
-						if (m->f18[m->f21] != dat_435a) {
-							m->f2b = 3;
+				if (m->blink > 0 && m->blink_at == dat_435a) {
+					if (m->away == 0) {
+						if (m->init[m->nact] != dat_435a) {
+							m->away = 3;
 							sub_02f0(dat_4fb6, 1);
 							pause(2);
 							say_action(0xdbe, -1, 6);
@@ -2096,38 +2096,38 @@ run_round()
 						v = dat_435a - rnd(10) - 5;
 						if (v < 1)
 							v = 1;
-						m->f25 = v;
-					} else if (m->f2b == 3) {
-						m->f2b = 0;
-						m->f25 = 0;
+						m->blink_at = v;
+					} else if (m->away == 3) {
+						m->away = 0;
+						m->blink_at = 0;
 						sub_02f0(dat_4fb6, 1);
 						pause(2);
 						say_action(0xdbf, -1, 6);
 						pause(dat_4fc8 / 2);
 					}
 				}
-				if (m->f18[m->f21] == dat_435a) {
-					if (m->f24 > 0 && m->f2b == 3) {
-						m->f2b = 0;
-						m->f25 = 0;
+				if (m->init[m->nact] == dat_435a) {
+					if (m->blink > 0 && m->away == 3) {
+						m->away = 0;
+						m->blink_at = 0;
 						sub_02f0(dat_4fb6, 1);
 						pause(2);
 						say_action(0xdbf, -1, 6);
 						pause(dat_4fc8 / 2);
 					}
 					act();
-					m->f21++;
+					m->nact++;
 					if (game_state != 13)
 						return;
-				} else if (m->f18[m->f21] == 0)
-					m->f21++;
-				if (m->f21 > 3)
-					m->f21 = 3;
+				} else if (m->init[m->nact] == 0)
+					m->nact++;
+				if (m->nact > 3)
+					m->nact = 3;
 			}
 			if (dat_43a8[dat_435e]->count > 0)
 				for (k = 0; k < 4; k++) {
-					v = dat_43a8[dat_435e]->f192[k];
-					if (dat_43a8[dat_435e]->f196[k] == dat_435a && v > 0) {
+					v = dat_43a8[dat_435e]->clouds[k];
+					if (dat_43a8[dat_435e]->cloud_init[k] == dat_435a && v > 0) {
 						sub_02f0(dat_4fb6, 1);
 						pause(2);
 						switch (k) {

@@ -268,7 +268,7 @@ int n, k;
 		case 3:		/* learn a spell from a book */
 			if (sub_28af(rec.classes, party[n].klass) == 1) {
 				spell = rec.spell % 256;
-				if (dat_00de[spell].lvl * 2 > party[n].f24)
+				if (dat_00de[spell].lvl * 2 > party[n].level)
 					show_text(win2, 0x2d5);
 				else {
 					sub_2881(party[n].spells, spell, 1);
@@ -453,27 +453,27 @@ int n;
 			}
 		} while (gold == -1);
 	reset_screen(win, win2, n);
-	while (party[to].f1ac + party[to].f1ad < 22 && party[n].f1ac > 0) {
+	while (party[to].nitems + party[to].nbag < 22 && party[n].nitems > 0) {
 		if ((cur_item = pick_item(win, win2, 0x193, n, 0)) == -1)
 			return;
-		if (party[n].items[cur_item].f6[1] & 1 ||
-		    party[n].items[cur_item].f6[1] & 2) {
+		if (party[n].items[cur_item].flags & 1 ||
+		    party[n].items[cur_item].flags & 2) {
 			whole = 0;
 			ok = 0;
 			play_sound(0);
 		} else {
 			whole = 1;
 			ok = 1;
-			amt = party[n].items[cur_item].f6[0];
+			amt = party[n].items[cur_item].charges;
 			if (dat_00cc[party[n].items[cur_item].kind] == 1) {
 				do {
 					amt = ask_long(win2, 0x195, 3);
-					if (party[n].items[cur_item].f6[0] < amt) {
+					if (party[n].items[cur_item].charges < amt) {
 						amt = -1;
 						play_sound(0);
 					}
 				} while (amt == -1L);
-				if (party[n].items[cur_item].f6[0] > amt)
+				if (party[n].items[cur_item].charges > amt)
 					whole = 0;
 				if (amt == 0)
 					ok = 0;
@@ -481,22 +481,22 @@ int n;
 		}
 		if (ok) {
 			mode = 1;	/* 0 add to a stack, 1 first list, 2 second */
-			dst = party[to].f1ac;
-			for (i = party[to].f1ac - 1; i >= 0; i--)
+			dst = party[to].nitems;
+			for (i = party[to].nitems - 1; i >= 0; i--)
 				if (party[to].items[i].id == party[n].items[cur_item].id &&
 				    dat_00cc[party[to].items[i].kind] == 1 &&
-				    party[to].items[i].f6[0] + amt <= 250) {
+				    party[to].items[i].charges + amt <= 250) {
 					dst = i;
 					mode = 0;
 				}
 			if (dst >= 10) {
 				mode = 2;
-				dst = party[to].f1ad + 10;
-				for (i = party[to].f1ad - 1; i >= 0; i--) {
+				dst = party[to].nbag + 10;
+				for (i = party[to].nbag - 1; i >= 0; i--) {
 					j = i + 10;
 					if (party[to].items[j].id == party[n].items[cur_item].id &&
 					    dat_00cc[party[to].items[j].kind] == 1 &&
-					    party[to].items[j].f6[0] + amt <= 250) {
+					    party[to].items[j].charges + amt <= 250) {
 						dst = j;
 						mode = 0;
 					}
@@ -504,18 +504,18 @@ int n;
 			}
 			if (mode > 0) {
 				party[to].items[dst] = party[n].items[cur_item];
-				party[to].items[dst].f6[0] = amt;
-				party[to].items[dst].f6[1] &= ~1;
+				party[to].items[dst].charges = amt;
+				party[to].items[dst].flags &= ~1;
 				if (mode == 1)
-					party[to].f1ac++;
+					party[to].nitems++;
 				else
-					party[to].f1ad++;
+					party[to].nbag++;
 			} else
-				party[to].items[dst].f6[0] += amt;
+				party[to].items[dst].charges += amt;
 			if (whole)
 				remove_item(n, cur_item);
 			else
-				party[n].items[cur_item].f6[0] -= amt;
+				party[n].items[cur_item].charges -= amt;
 			reset_screen(win, win2, n);
 		}
 	}
@@ -534,7 +534,7 @@ int n, id, k, other;
 	party[n].items[k].glyph = rec.glyph;
 	party[n].items[k].kind = rec.kind;
 	party[n].items[k].weight = rec.weight;
-	party[n].items[k].f6[0] = roll(rec.charges);
+	party[n].items[k].charges = roll(rec.charges);
 	remove_item(n, other);
 	sub_3118(win);
 	show_items(win, n);
@@ -574,7 +574,7 @@ int n;
 {
 	int t, k, sum;
 
-	if (party[n].f1ac < 2)
+	if (party[n].nitems < 2)
 		return;
 	if ((cur_item = pick_item(win, win2, 0x196, n, 0)) == -1)
 		return;
@@ -584,24 +584,24 @@ int n;
 		play_sound(0);
 		return;
 	}
-	if (party[n].items[k].f6[1] & 1) {
+	if (party[n].items[k].flags & 1) {
 		t = cur_item;
 		cur_item = k;
 		k = t;
-		if (party[n].items[k].f6[1] & 1) {
+		if (party[n].items[k].flags & 1) {
 			play_sound(0);
 			return;
 		}
 	}
 	if (party[n].items[cur_item].id == party[n].items[k].id &&
 	    dat_00cc[party[n].items[cur_item].kind] == 1) {
-		sum = party[n].items[cur_item].f6[0] + party[n].items[k].f6[0];
+		sum = party[n].items[cur_item].charges + party[n].items[k].charges;
 		if (sum <= 250) {
-			party[n].items[cur_item].f6[0] = sum;
+			party[n].items[cur_item].charges = sum;
 			remove_item(n, k);
 		} else {
-			party[n].items[cur_item].f6[0] = 250;
-			party[n].items[k].f6[0] = sum - 250;
+			party[n].items[cur_item].charges = 250;
+			party[n].items[k].charges = sum - 250;
 		}
 	} else if (combine(win, n, cur_item, k) == 0)
 		play_sound(0);
@@ -641,7 +641,7 @@ int n;
 	int ok;
 
 	ok = 1;
-	if (party[n].f1a1 != 0)
+	if (party[n].status != 0)
 		ok = 0;
 	if (party[n].cond[2] > 0 || party[n].cond[3] > 0)
 		ok = 0;
@@ -877,12 +877,12 @@ int n;
 	close_window(w, 0);
 	if (k > 0) {
 		party[n].klass = k - 1;
-		if (party[n].f24 < 250)
-			party[n].f1af = party[n].f24;
+		if (party[n].level < 250)
+			party[n].old_level = party[n].level;
 		else
-			party[n].f1af = 0;
-		party[n].f24 = 1;
-		party[n].f1a0 = 0;
+			party[n].old_level = 0;
+		party[n].level = 1;
+		party[n].title = 0;
 		party[n].exp = 0;
 		race_stats(n, party[n].race);
 		class_stats(n, party[n].klass);
@@ -1105,14 +1105,14 @@ int n;
 			flags[10] = 0;
 			flags[2] = 0;
 		}
-		if (party[n].f1ac == 0) {
+		if (party[n].nitems == 0) {
 			flags[3] = 0;
 			flags[7] = 0;
 			flags[6] = 0;
 		}
-		if (party[n].f1ac < 2)
+		if (party[n].nitems < 2)
 			flags[5] = 0;
-		if (party[n].gold == 0 && party[n].f1ac == 0)
+		if (party[n].gold == 0 && party[n].nitems == 0)
 			flags[2] = 0;
 		if (can_act(n) == 0) {
 			flags[1] = 0;
@@ -1137,9 +1137,9 @@ int n;
 			break;
 		case 7:
 			if ((cur_item = pick_item(win, win2, 0x192, n, 0)) != -1) {
-				if (party[n].items[cur_item].f6[1] & 1 ||
-				    party[n].items[cur_item].f6[1] & 2 ||
-				    party[n].items[cur_item].f6[1] & 0x40)
+				if (party[n].items[cur_item].flags & 1 ||
+				    party[n].items[cur_item].flags & 2 ||
+				    party[n].items[cur_item].flags & 0x40)
 					play_sound(0);
 				else
 					remove_item(n, cur_item);

@@ -10,9 +10,9 @@ struct maze {			/* DS:4faa -> */
 	unsigned char facing[0xc0];	/* +378 2 bits: side the feature is on, 0 north */
 	char f438[2];
 	unsigned char pit[0x60];	/* +43a 1 bit: falling in kills, on some maps water or a slide */
-	unsigned char f49a[0x60];	/* +49a 1 bit: drawn without a ceiling */
-	unsigned char f4fa[0x18];	/* +4fa 3-bit x [region][5] */
-	unsigned char f512[0x18];	/* +512 3-bit y */
+	unsigned char noceil[0x60];	/* +49a 1 bit: drawn without a ceiling */
+	unsigned char lair_x[0x18];	/* +4fa 3-bit x [region][5]: monsters wait on this square and all open ones around it */
+	unsigned char lair_y[0x18];	/* +512 3-bit y */
 	unsigned char groups[12];	/* +52a 4 bits: two encounter groups a region... */
 	unsigned char group_pct[12];	/* +536 ...and the percent chance of the first */
 };

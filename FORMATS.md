@@ -70,7 +70,7 @@ from the lowest bit of the first byte up.
 | `feature` | 4 | 1 stairs up, 2 stairs down, 3 candle, 4 fountain, 5 button, 6 floor grate, 7 gate, 8 chains, 9 niche, 10-12 niche with a small chest, a chest or bones, 13 water, 14 no floor, 15 no ceiling |
 | `facing` | 2 | the side the feature is on |
 | `pit` | 1 | on most maps falling here kills; on some it is water or a slide |
-| `f49a` | 1 | drawn without a ceiling |
+| `noceil` | 1 | drawn without a ceiling |
 
 The feature names come from what `draw_square` in `include/mazeview.c` draws for each number.
 Outside the regions is solid rock, except on maps 10 and 12, which are open.
@@ -178,10 +178,10 @@ The file starts with the size of a Huffman tree in bytes. The tree follows, in t
 `MISC.HDR`, then the number of samples (word) and the packed samples. If the size is 0, unpacked
 samples follow instead. Samples are 8 bits, unsigned.
 
-The `sound` record has the file's length (0: play sound number `data` instead), the speed `f8`,
-the volume, and `fb`: 1 waits until the sound ends, 2 doesn't interrupt another one. The player
-at CS:1462 moves on by 255 - `f8` of 256 parts of a sample at each tick of a 16,572 Hz timer. So
-the sample rate is `16572 * (255 - f8) / 256`: 10,940 Hz for the common value 86.
+The `sound` record has the file's length (0: play sound number `data` instead), the speed `slow`,
+the volume, and `mode`: 1 waits until the sound ends, 2 doesn't interrupt another one. The player
+at CS:1462 moves on by 255 - `slow` of 256 parts of a sample at each tick of a 16,572 Hz timer. So
+the sample rate is `16572 * (255 - slow) / 256`: 10,940 Hz for the common value 86.
 
 ## Not known yet
 

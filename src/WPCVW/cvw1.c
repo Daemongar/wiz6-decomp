@@ -161,7 +161,7 @@ int n;
 		for (m = 0; m < 3; m++)
 			sub_23e3(win, (unsigned char)(k * 3 + pic + m), 2);
 	}
-	status = dat_0526[party[n].f1a1];
+	status = dat_0526[party[n].status];
 	status = status == 0 && party[n].cond[2] > 0 ? 1 : status;
 	status = status < 2 && party[n].cond[3] > 0 ? 2 : status;
 	set_cursor(win, x + 3, y + 3);
@@ -315,11 +315,11 @@ int n;
 	e.ac = 0;
 	e.hit1 = 0;
 	e.hit2 = 0;
-	e.swings = party[n].f1a9;
-	e.attacks = party[n].f1aa;
+	e.swings = party[n].swings;
+	e.attacks = party[n].attacks;
 	e.sp = 0;
 	e.regen = 9;
-	v = (long)party[n].f20 * 100 / party[n].f22;
+	v = (long)party[n].load * 100 / party[n].maxload;
 	if (v <= 50)
 		;
 	else if (v <= 66) {
@@ -367,7 +367,7 @@ int k, n;
 
 	q = 1;
 	if (dat_00cc[party[n].items[k].kind] == 1) {
-		q = party[n].items[k].f6[0];
+		q = party[n].items[k].charges;
 		if (q < 1)
 			q = 1;
 	}
@@ -379,11 +379,11 @@ int n;
 {
 	int i;
 
-	party[n].f20 = 0;
-	for (i = 0; i < party[n].f1ac; i++)
-		party[n].f20 += item_weight(i, n);
-	for (i = 0; i < party[n].f1ad; i++)
-		party[n].f20 += item_weight(i + 10, n);
+	party[n].load = 0;
+	for (i = 0; i < party[n].nitems; i++)
+		party[n].load += item_weight(i, n);
+	for (i = 0; i < party[n].nbag; i++)
+		party[n].load += item_weight(i + 10, n);
 }
 
 /* The six pools, cur/max. */
@@ -395,9 +395,9 @@ int n;
 
 	for (i = 0; i < 6; i++) {
 		set_cursor(win, i < 3 ? 3 : 0xd, i % 3 * 2 + 0xe);
-		print_int(win, party[n].f28[i].cur, 3, dat_0004[i]);
+		print_int(win, party[n].mana[i].cur, 3, dat_0004[i]);
 		win_putc(win, '/', 9);
-		print_int(win, party[n].f28[i].max, 3, dat_0004[i]);
+		print_int(win, party[n].mana[i].max, 3, dat_0004[i]);
 	}
 }
 
@@ -428,18 +428,18 @@ int n;
 	win_putc(win, 0x1e, 5);
 	print_int(win, (int)(party[n].age / 365), 3, 0xe);
 	win->cx++;
-	if (sub_28af(party[n].f198, 0) == 1 || sub_28af(party[n].f198, 1) == 1 ||
-	    sub_28af(party[n].f198, 2) == 1)
+	if (sub_28af(party[n].endings, 0) == 1 || sub_28af(party[n].endings, 1) == 1 ||
+	    sub_28af(party[n].endings, 2) == 1)
 		win_putc(win, '\n', 5);
 	msg_at(party[n].klass + 0x78, win, 0xd, 2, 1);
 	set_cursor(win, 4, 3);
 	win_putc(win, 0x1f, 5);
-	print_int(win, party[n].f26, 3, 0xc);
+	print_int(win, party[n].lives, 3, 0xc);
 	msg_at(0xc8, win, 0xd, 3, 8);
 	win->cx++;
-	print_int(win, party[n].f24, 3, 9);
+	print_int(win, party[n].level, 3, 9);
 	msg_at(0xc9, win, 0x19, 1, 0xb);
-	get_message(party[n].klass * 10 + party[n].f1a0 + 0x320, msg_buf);
+	get_message(party[n].klass * 10 + party[n].title + 0x320, msg_buf);
 	set_cursor(win, 0x27 - strlen(msg_buf), 1);
 	win_puts(win, msg_buf, 3);
 	msg_at(0xca, win, 0x19, 2, 0xe);
@@ -469,7 +469,7 @@ int n;
 	msg_at(0xd6, win, 0xa, 9, 4);
 	win->cx++;
 	v = win->cx;
-	status = dat_0526[party[n].f1a1];
+	status = dat_0526[party[n].status];
 	status = status == 0 && party[n].cond[2] > 0 ? 1 : status;
 	status = status < 2 && party[n].cond[3] > 0 ? 2 : status;
 	if (status != 0)
@@ -487,12 +487,12 @@ int n;
 	print_long(win, party[n].gold, 7, 5);
 	sum_load(n);
 	e = burden(n);
-	party[n].f1a5 = e.sp;
+	party[n].tiring = e.sp;
 	v = e.regen;
 	msg_at(0xd8, win, 0xa, 0xc, v == 9 ? 8 : v);
-	print_int(win, party[n].f20 / 10, 3, v);
+	print_int(win, party[n].load / 10, 3, v);
 	win_putc(win, '/', v == 9 ? 8 : v);
-	print_int(win, party[n].f22 / 10, 3, v);
+	print_int(win, party[n].maxload / 10, 3, v);
 	glyph_at(win, 1, 0xe, 0x23);
 	glyph_at(win, 1, 0x10, 0x24);
 	glyph_at(win, 1, 0x12, 0x25);
@@ -524,28 +524,28 @@ init_slot(n, s)
 {
 	int a, i;
 
-	party[n].slots[s].fd = 0;
-	party[n].slots[s].fc = 0;
+	party[n].slots[s].range = 0;
+	party[n].slots[s].poison = 0;
 	for (i = 0; i < 8; i++)
-		party[n].slots[s].f4[i] = 0;
-	party[n].slots[s].fe = 0;
+		party[n].slots[s].special[i] = 0;
+	party[n].slots[s].hit = 0;
 	party[n].slots[s].dmg.n = 2;
 	party[n].slots[s].dmg.sides = 2;
 	party[n].slots[s].dmg.base = 0;
-	party[n].slots[s].ff = 0x20;
+	party[n].slots[s].ways = 0x20;
 	a = party[n].skill[9] / 5;
 	i = party[n].skill[0x1d] / 5;
 	if (party[n].klass == 13 || party[n].klass == 12) {
 		party[n].slots[s].dmg.sides = a / 3 + 2;
-		party[n].slots[s].ff |= 0x40;
-		party[n].slots[s].f4[6] = i + 5;
+		party[n].slots[s].ways |= 0x40;
+		party[n].slots[s].special[6] = i + 5;
 	} else {
 		if (a > 0) {
 			party[n].slots[s].dmg.sides = a / 4 + 1;
-			party[n].slots[s].ff |= 0x40;
+			party[n].slots[s].ways |= 0x40;
 		}
 		if (i > 0)
-			party[n].slots[s].f4[6] = i;
+			party[n].slots[s].special[6] = i;
 	}
 }
 
@@ -577,8 +577,8 @@ int n, k;
 		}
 	}
 	party[n].items[k].id = 0;
-	party[n].f1ac--;
-	for (i = k; i < party[n].f1ac; i++) {
+	party[n].nitems--;
+	for (i = k; i < party[n].nitems; i++) {
 		party[n].items[i] = party[n].items[i + 1];
 		strcpy(list_names[i], list_names[i + 1]);
 		item_color[i] = item_color[i + 1];
@@ -594,8 +594,8 @@ int n, k;
 {
 	int i, unused, j;
 
-	party[n].f1ad--;
-	for (i = k; i < party[n].f1ad; i++) {
+	party[n].nbag--;
+	for (i = k; i < party[n].nbag; i++) {
 		j = i + 10;
 		party[n].items[j] = party[n].items[j + 1];
 		strcpy(bag_names[i], bag_names[i + 1]);
@@ -605,7 +605,7 @@ int n, k;
 /* Use one charge of item k; it is removed when the last is gone. */
 use_charge(n, k)
 {
-	if (party[n].items[k].f6[0] > 0 && --party[n].items[k].f6[0] == 0)
+	if (party[n].items[k].charges > 0 && --party[n].items[k].charges == 0)
 		remove_item(n, k);
 }
 
@@ -615,7 +615,7 @@ struct window *win;
 int x, y;
 char c;
 {
-	win->f10[(win->w * y + x) * 2] = c;
+	win->cells[(win->w * y + x) * 2] = c;
 }
 
 /* Ask for an item of member n: of the first list, or if `bag` is set the second.
@@ -632,9 +632,9 @@ int msg, n, bag;
 
 	if (bag == 0) {
 		show_items(win, n);
-		cnt = party[n].f1ac;
+		cnt = party[n].nitems;
 	} else
-		cnt = party[n].f1ad;
+		cnt = party[n].nbag;
 	sub_32be(win2, 0x20, 3, 0);
 	sub_2b19(win2);
 	get_message(msg, buf);
@@ -750,7 +750,7 @@ int n;
 		print_message(0x2ee, bag, 0x12);
 		glyph4_at(bag, 2, 1, 'd');
 		glyph4_at(bag, 0x11, 1, 'd');
-		for (i = 0; i < party[n].f1ad; i++) {
+		for (i = 0; i < party[n].nbag; i++) {
 			j = i + 10;
 			if (loaded == 0) {
 				db_io(1, &rec, party[n].items[j].id, 0);
@@ -761,15 +761,15 @@ int n;
 			pad_to(bag, 0xe, 0);
 			if (dat_00cc[party[n].items[j].kind] == 1) {
 				set_cursor(bag, 0xe, i + 3);
-				print_int(bag, party[n].items[j].f6[0], 3, 1);
+				print_int(bag, party[n].items[j].charges, 3, 1);
 			} else
 				pad_to(bag, 0x11, 0);
 			set_cursor(bag, 0x12, i + 3);
 			sub_23e3(bag, (unsigned char)(party[n].items[j].glyph + 1), 4);
 		}
-		if (party[n].f1ad < 12)
-			clear_lines(bag, 1, party[n].f1ad + 3, 0x10, 0xe);
-		for (i = party[n].f1ad; i < 12; i++) {
+		if (party[n].nbag < 12)
+			clear_lines(bag, 1, party[n].nbag + 3, 0x10, 0xe);
+		for (i = party[n].nbag; i < 12; i++) {
 			set_cursor(bag, 0x12, i + 3);
 			sub_23e3(bag, ' ', 3);
 		}
@@ -780,11 +780,11 @@ int n;
 		sub_2b19(win2);
 		for (i = 0; i <= 3; i++)
 			flags[i] = 1;
-		if (party[n].f1ad >= 12 || party[n].f1ac == 0)
+		if (party[n].nbag >= 12 || party[n].nitems == 0)
 			flags[0] = 0;
-		if (party[n].f1ad == 0 || party[n].f1ac >= 10)
+		if (party[n].nbag == 0 || party[n].nitems >= 10)
 			flags[1] = 0;
-		if (party[n].f1ad == 0)
+		if (party[n].nbag == 0)
 			flags[2] = 0;
 		flags[4] = -1;
 		sub_32be(win2, 0x20, 3, 0);
@@ -796,13 +796,13 @@ int n;
 			sub_32be(win2, 0x20, 3, 0);
 			sub_2a63();
 			if ((cur_item = pick_item(win, win2, 0x2f8, n, 0)) != -1) {
-				if (party[n].items[cur_item].f6[1] & 1)
+				if (party[n].items[cur_item].flags & 1)
 					play_sound(0);
 				else {
-					j = party[n].f1ad + 10;
+					j = party[n].nbag + 10;
 					party[n].items[j] = party[n].items[cur_item];
-					strcpy(bag_names[party[n].f1ad], list_names[cur_item]);
-					party[n].f1ad++;
+					strcpy(bag_names[party[n].nbag], list_names[cur_item]);
+					party[n].nbag++;
 					remove_item(n, cur_item);
 					sub_3118(win);
 					show_items(win, n);
@@ -814,9 +814,9 @@ int n;
 		case 1:
 			if ((k = pick_item(bag, win2, 0x2f9, n, 1)) != -1) {
 				j = k + 10;
-				party[n].items[party[n].f1ac] = party[n].items[j];
-				strcpy(list_names[party[n].f1ac], bag_names[k]);
-				party[n].f1ac++;
+				party[n].items[party[n].nitems] = party[n].items[j];
+				strcpy(list_names[party[n].nitems], bag_names[k]);
+				party[n].nitems++;
 				drop_bagged(n, k);
 				show_items(win, n);
 			}
@@ -824,7 +824,7 @@ int n;
 		case 2:
 			if ((k = pick_item(bag, win2, 0x2fa, n, 1)) != -1) {
 				j = k + 10;
-				if (party[n].items[j].f6[1] & 0x40)
+				if (party[n].items[j].flags & 0x40)
 					play_sound(0);
 				else
 					drop_bagged(n, k);
@@ -935,29 +935,29 @@ struct window *win, *win2;
 		flash_member(party_win, target);
 		break;
 	case 0x1a:
-		a = party[target].f1a4 - power;
+		a = party[target].poison - power;
 		if (a <= 0) {
 			a = 0;
 			party[target].cond[5] = 0;
 		}
-		party[target].f1a4 = a;
+		party[target].poison = a;
 		a = party[target].cond[5] - power * 5;
 		if (a <= 0) {
 			a = 0;
-			party[target].f1a4 = 0;
+			party[target].poison = 0;
 		}
 		party[target].cond[5] = a;
 		flash_member(party_win, target);
 		break;
 	case 0x2e:
-		if (party[target].f1a1 == 2 && power * 3 > 0x15 - party[target].stats[3]) {
+		if (party[target].status == 2 && power * 3 > 0x15 - party[target].stats[3]) {
 			party[target].stats[3]--;
 			if (rnd(0x15) > party[target].stats[3]) {
-				party[target].f1a1 = 3;
+				party[target].status = 3;
 				party[target].hp = 0;
 				party[target].sp = 0;
 			} else
-				party[target].f1a1 = 0;
+				party[target].status = 0;
 			flash_member(party_win, target);
 		}
 		break;
@@ -986,12 +986,12 @@ struct window *win, *win2;
 		flash_member(party_win, target);
 		break;
 	case 0x4d:
-		if (party[target].f1a1 == 3 && power * 3 > 0x12 - party[target].stats[3]) {
+		if (party[target].status == 3 && power * 3 > 0x12 - party[target].stats[3]) {
 			party[target].stats[3]--;
-			party[target].f1a1 = 0;
+			party[target].status = 0;
 			party[target].hp = 1;
 			party[target].sp = party[target].maxsp / 10;
-			party[target].f26++;
+			party[target].lives++;
 			flash_member(party_win, target);
 		}
 		break;
@@ -1008,21 +1008,21 @@ struct window *win, *win2;
 	case 0x51:
 		for (a = 0; a < 6; a++) {
 			b = roll(mkdice(power, 10, 0));
-			party[caster].f28[a].cur += b;
-			if (party[caster].f28[a].cur > party[caster].f28[a].max)
-				party[caster].f28[a].cur = party[caster].f28[a].max;
+			party[caster].mana[a].cur += b;
+			if (party[caster].mana[a].cur > party[caster].mana[a].max)
+				party[caster].mana[a].cur = party[caster].mana[a].max;
 		}
 		break;
 	case 0x36:	/* identify */
-		if (party[caster].f1ac > 0) {
+		if (party[caster].nitems > 0) {
 			sub_2a63();
 			if ((cur_item = pick_item(win, win2, 0x1e1, caster, 0)) != -1)
 				item_info(win2, caster, cur_item, power);
 		}
 		break;
 	case 0x49:	/* remove curse */
-		for (a = 0; a < party[target].f1ac; a++)
-			if (party[target].items[a].f6[1] & 2)
+		for (a = 0; a < party[target].nitems; a++)
+			if (party[target].items[a].flags & 2)
 				remove_item(target, a);
 		break;
 	}
@@ -1325,7 +1325,7 @@ int n, cast;
 			draw_spell_list(names, n, school, pos, 1, cnt, list);
 			cost = dat_00de[list[pos]].cost;
 			set_cursor(info, 6, 0xe);
-			if (party[n].f28[school].cur < cost)
+			if (party[n].mana[school].cur < cost)
 				win_puts(info, "***", dat_0004[school]);
 			else
 				print_int(info, cost, 3, dat_0004[school]);
@@ -1385,7 +1385,7 @@ int n, cast;
 	sub_31d1(names);
 	sub_2b19(names);
 	power = 1;
-	maxpow = party[n].f24 - dat_00de[spell].lvl + 1;
+	maxpow = party[n].level - dat_00de[spell].lvl + 1;
 	maxpow = maxpow < 1 ? 1 : maxpow > 6 ? 6 : maxpow;
 	for (c = 0; c < maxpow; c++)
 		sub_0c16(c, info->x + c + 3, info->y + 0xc, info->x + c + 3, info->y + 0xc);
@@ -1421,7 +1421,7 @@ int n, cast;
 				label_text[0][1] = 0;
 				label_color[0] = 0;
 				set_cursor(info, 6, 0xe);
-				if (party[n].f28[school].cur < cost)
+				if (party[n].mana[school].cur < cost)
 					win_puts(info, "***", dat_0004[school]);
 				else
 					print_int(info, cost, 3, dat_0004[school]);
@@ -1464,7 +1464,7 @@ int n, cast;
 				}
 				break;
 			}
-	} while (c != 5 || party[n].f28[school].cur < cost);
+	} while (c != 5 || party[n].mana[school].cur < cost);
 	label_next = -1;
 	close_window(info, 0);
 	close_window(names, 0);
@@ -1511,13 +1511,13 @@ int n, kind;
 		lvl = 7;
 	cnt = 0;
 	for (i = 0; i < 0x52; i++)
-		if ((mask & dat_00de[i].f5) && dat_00de[i].lvl <= lvl &&
+		if ((mask & dat_00de[i].casters) && dat_00de[i].lvl <= lvl &&
 		    sub_28af(saved, i) == 0) {
 			sub_2881(party[n].spells, i, 1);
 			cnt++;
 		}
 	if (cnt == 0) {
-		party[n].f118[kind] = 0;
+		party[n].picks[kind] = 0;
 		movmem(saved, party[n].spells, 12);
 		return;
 	}
@@ -1533,23 +1533,23 @@ int n, kind;
 	print_message(0x2bf, win2, 0x12);
 	sub_31d1(win2);
 	for (i = 0; i < 6; i++) {
-		pools[i] = party[n].f28[i].cur;
-		party[n].f28[i].cur = 999;
+		pools[i] = party[n].mana[i].cur;
+		party[n].mana[i].cur = 999;
 	}
 	while ((spell = choose_spell(win, win2, n, 0)) == -1)
 		;
 	label_next = -1;
 	movmem(saved, party[n].spells, 12);
 	for (i = 0; i < 6; i++)
-		party[n].f28[i].cur = pools[i];
+		party[n].mana[i].cur = pools[i];
 	sub_2881(party[n].spells, spell, 1);
 	i = rnd(party[n].skill[skill] / 20) + dat_00de[spell].lvl * 2 + 1;
 	cnt = dat_00de[spell].school;
-	if (party[n].f28[cnt].max + i < dat_00de[spell].cost)
-		i = dat_00de[spell].cost - party[n].f28[cnt].max;
-	party[n].f28[cnt].max += i;
-	party[n].f28[cnt].cur += i;
-	party[n].f118[kind]--;
+	if (party[n].mana[cnt].max + i < dat_00de[spell].cost)
+		i = dat_00de[spell].cost - party[n].mana[cnt].max;
+	party[n].mana[cnt].max += i;
+	party[n].mana[cnt].cur += i;
+	party[n].picks[kind]--;
 	show_pools(win, n);
 }
 
@@ -1572,7 +1572,7 @@ int n, cast;
 		label_next = -1;
 		power = r / 256;
 		spell = r % 256;
-		party[n].f28[dat_00de[spell].school].cur -= dat_00de[spell].cost * power;
+		party[n].mana[dat_00de[spell].school].cur -= dat_00de[spell].cost * power;
 		party[n].sp -= rnd(power) + dat_00de[spell].lvl + power;
 		if (party[n].sp < 0) {
 			party[n].sp = 0;

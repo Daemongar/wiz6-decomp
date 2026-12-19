@@ -22,21 +22,21 @@ int s, col;
 	int b;
 	register int j, a;
 
-	for (j = 0; j < dat_36de[s].f138; j++) {
-		if (dat_36de[s].f135 > 0 && dat_36de[s].f135 != 0xff) {
-			a = dat_36de[s].f135 / 25;
-			b = dat_36de[s].f135 % 25;
+	for (j = 0; j < dat_36de[s].nparts; j++) {
+		if (dat_36de[s].fixed > 0 && dat_36de[s].fixed != 0xff) {
+			a = dat_36de[s].fixed / 25;
+			b = dat_36de[s].fixed % 25;
 			if (dat_432c[s] == 0x36 && j == 0) {
 				a = 0;
 				b = 0;
 			}
 		} else {
-			a = rnd(dat_36de[s].f5e[j]) + dat_36de[s].f54[j];
-			b = rnd(dat_36de[s].f72[a]) + dat_36de[s].f68[a];
+			a = rnd(dat_36de[s].nanims[j]) + dat_36de[s].anim[j];
+			b = rnd(dat_36de[s].ncels[a]) + dat_36de[s].cel[a];
 		}
-		dat_3648[col][j].a = a;
-		dat_3648[col][j].b = b;
-		dat_3648[col][j].c = rnd(dat_36de[s].cels[b].range) + dat_36de[s].cels[b].base;
+		dat_3648[col][j].anim = a;
+		dat_3648[col][j].cel = b;
+		dat_3648[col][j].ticks = rnd(dat_36de[s].cels[b].range) + dat_36de[s].cels[b].base;
 	}
 }
 
@@ -49,24 +49,24 @@ char *buf;
 	register int j, a;
 
 	n = 0;
-	for (j = 0; j < dat_36de[s].f138; j++) {
-		b = dat_3648[col][j].b;
-		c = dat_3648[col][j].c;
+	for (j = 0; j < dat_36de[s].nparts; j++) {
+		b = dat_3648[col][j].cel;
+		c = dat_3648[col][j].ticks;
 		if (--c <= 0) {
-			a = dat_3648[col][j].a;
+			a = dat_3648[col][j].anim;
 			b++;
-			if (dat_36de[s].f68[a] + dat_36de[s].f72[a] - 1 < b) {
+			if (dat_36de[s].cel[a] + dat_36de[s].ncels[a] - 1 < b) {
 				if (pose[s][col] > 0)
 					a = pose[s][col];
 				else
-					a = rnd(dat_36de[s].f5e[j]) + dat_36de[s].f54[j];
-				dat_3648[col][j].a = a;
-				b = dat_36de[s].f68[a];
+					a = rnd(dat_36de[s].nanims[j]) + dat_36de[s].anim[j];
+				dat_3648[col][j].anim = a;
+				b = dat_36de[s].cel[a];
 			}
-			dat_3648[col][j].b = b;
+			dat_3648[col][j].cel = b;
 			c = rnd(dat_36de[s].cels[b].range) + dat_36de[s].cels[b].base;
 		}
-		dat_3648[col][j].c = c;
+		dat_3648[col][j].ticks = c;
 		buf[n] = dat_36de[s].cels[b].glyph;
 		switch (dat_432c[s]) {
 		case 0x28:
@@ -101,12 +101,12 @@ char *str;
 	for (k = nsprites; k > i; k--)
 		*sprites[k] = *sprites[k - 1];
 	sprites[i]->key = key;
-	sprites[i]->f15 = slot;
+	sprites[i]->slot = slot;
 	sprites[i]->x = x;
 	sprites[i]->y = y;
-	sprites[i]->f4 = c;
-	sprites[i]->f6 = d;
-	sprites[i]->f16 = e;
+	sprites[i]->left = c;
+	sprites[i]->right = d;
+	sprites[i]->flip = e;
 	strcpy(sprites[i]->str, str);
 	nsprites++;
 }
@@ -127,19 +127,19 @@ int row, col, dx;
 	if (row == 0)
 		step_anim(s, col, buf);
 	else {
-		buf[0] = dat_36de[s].f132;
+		buf[0] = dat_36de[s].back_frame;
 		buf[1] = 0;
 	}
 	if (buf[0] == 0)
 		return;
 	h = col % 2;
 	if (rnd(10) == 9) {
-		dat_4348[row][col] = rnd(dat_36de[s].f136);
-		dat_433e[row][col] = rnd(dat_36de[s].f137);
+		dat_4348[row][col] = rnd(dat_36de[s].jitter_x);
+		dat_433e[row][col] = rnd(dat_36de[s].jitter_y);
 	}
 	k = buf[0];
 	f = dat_36de[s].hdr[6 + h % 2 + k * 2];
-	if (dat_36de[s].f135 != 0)
+	if (dat_36de[s].fixed != 0)
 		dx = 0;
 	key = dat_36de[s].cels[k].key;
 	if (key == 0)
@@ -150,7 +150,7 @@ int row, col, dx;
 	else if (xx >= lim)
 		return;
 	add_sprite(key, s, xx, dat_36de[s].off[row][col][1] + dat_433e[row][col]
-	    + dat_36de[s].f39[k], x0, lim, h, buf);
+	    + dat_36de[s].fy[k], x0, lim, h, buf);
 }
 
 /* Draw sprite n. Some monsters are drawn glyph by glyph. */
@@ -165,25 +165,25 @@ int n;
 	if (sprites[n]->key == 0xff) {
 		sub_2858();
 		sub_2858();
-	} else if (dat_432c[sprites[n]->f15] == 0x14 || dat_432c[sprites[n]->f15] == 0x23
-	    || dat_432c[sprites[n]->f15] == 0x36 || dat_432c[sprites[n]->f15] == 0x39) {
-		s = sprites[n]->f15;
+	} else if (dat_432c[sprites[n]->slot] == 0x14 || dat_432c[sprites[n]->slot] == 0x23
+	    || dat_432c[sprites[n]->slot] == 0x36 || dat_432c[sprites[n]->slot] == 0x39) {
+		s = sprites[n]->slot;
 		str[1] = 0;
 		first = sprites[n]->str[0];
 		for (i = 0; sprites[n]->str[i] != 0; i++) {
 			str[0] = sprites[n]->str[i];
-			if (dat_432c[sprites[n]->f15] == 0x36 && str[0] == 8) {
+			if (dat_432c[sprites[n]->slot] == 0x36 && str[0] == 8) {
 				sprites[n]->str[i] = 9;
 				i--;
 			}
-			x = sprites[n]->x - dat_36de[s].hdr[6 + sprites[n]->f16 % 2 + first * 2]
-			    + dat_36de[s].hdr[6 + sprites[n]->f16 % 2 + str[0] * 2];
-			y = sprites[n]->y - dat_36de[s].f39[first] + dat_36de[s].f39[str[0]];
-			sub_3670(s, x, y, sprites[n]->f4, sprites[n]->f6, sprites[n]->f16, 0, str);
+			x = sprites[n]->x - dat_36de[s].hdr[6 + sprites[n]->flip % 2 + first * 2]
+			    + dat_36de[s].hdr[6 + sprites[n]->flip % 2 + str[0] * 2];
+			y = sprites[n]->y - dat_36de[s].fy[first] + dat_36de[s].fy[str[0]];
+			sub_3670(s, x, y, sprites[n]->left, sprites[n]->right, sprites[n]->flip, 0, str);
 		}
 	} else
-		sub_3670(sprites[n]->f15, sprites[n]->x, sprites[n]->y, sprites[n]->f4,
-		    sprites[n]->f6, sprites[n]->f16, 0, sprites[n]->str);
+		sub_3670(sprites[n]->slot, sprites[n]->x, sprites[n]->y, sprites[n]->left,
+		    sprites[n]->right, sprites[n]->flip, 0, sprites[n]->str);
 }
 
 load_music(n)
@@ -219,7 +219,7 @@ struct window *win;
 
 	sub_3118(win);
 	for (i = 0; i < win->h - 1; i++)
-		movmem(win->f10 + (i + 1) * (win->w * 2), win->f10 + win->w * 2 * i, win->w * 2);
+		movmem(win->cells + (i + 1) * (win->w * 2), win->cells + win->w * 2 * i, win->w * 2);
 	clear_lines(win, 0, win->h - 1, win->w - 1, win->h - 1);
 	sub_31d1(win);
 	sub_2b19(win);
@@ -296,7 +296,7 @@ int n, gold;
 		for (m = 0; m < 3; m++)
 			sub_23e3(win, (unsigned char)(k * 3 + pic + m), 2);
 	}
-	status = dat_0526[party[n].f1a1];
+	status = dat_0526[party[n].status];
 	status = status == 0 && party[n].cond[2] > 0 ? 1 : status;
 	status = status < 2 && party[n].cond[3] > 0 ? 2 : status;
 	set_cursor(win, x + 3, y + 3);
@@ -975,28 +975,28 @@ init_slot(n, s)
 {
 	int a, i;
 
-	party[n].slots[s].fd = 0;
-	party[n].slots[s].fc = 0;
+	party[n].slots[s].range = 0;
+	party[n].slots[s].poison = 0;
 	for (i = 0; i < 8; i++)
-		party[n].slots[s].f4[i] = 0;
-	party[n].slots[s].fe = 0;
+		party[n].slots[s].special[i] = 0;
+	party[n].slots[s].hit = 0;
 	party[n].slots[s].dmg.n = 2;
 	party[n].slots[s].dmg.sides = 2;
 	party[n].slots[s].dmg.base = 0;
-	party[n].slots[s].ff = 0x20;
+	party[n].slots[s].ways = 0x20;
 	a = party[n].skill[9] / 5;
 	i = party[n].skill[0x1d] / 5;
 	if (party[n].klass == 13 || party[n].klass == 12) {
 		party[n].slots[s].dmg.sides = a / 3 + 2;
-		party[n].slots[s].ff |= 0x40;
-		party[n].slots[s].f4[6] = i + 5;
+		party[n].slots[s].ways |= 0x40;
+		party[n].slots[s].special[6] = i + 5;
 	} else {
 		if (a > 0) {
 			party[n].slots[s].dmg.sides = a / 4 + 1;
-			party[n].slots[s].ff |= 0x40;
+			party[n].slots[s].ways |= 0x40;
 		}
 		if (i > 0)
-			party[n].slots[s].f4[6] = i;
+			party[n].slots[s].special[6] = i;
 	}
 }
 
@@ -1028,16 +1028,16 @@ remove_item(n, k)
 			}
 		}
 		party[n].items[k].id = 0;
-		party[n].f1ac--;
-		for (i = k; i < party[n].f1ac; i++) {
+		party[n].nitems--;
+		for (i = k; i < party[n].nitems; i++) {
 			party[n].items[i] = party[n].items[i + 1];
 			for (j = 0; j < 8; j++)
 				if (party[n].equip[j] == i + 1)
 					party[n].equip[j] = i;
 		}
 	} else {
-		party[n].f1ad--;
-		for (i = k; i < party[n].f1ad + 10; i++)
+		party[n].nbag--;
+		for (i = k; i < party[n].nbag + 10; i++)
 			party[n].items[i] = party[n].items[i + 1];
 	}
 }
@@ -1045,7 +1045,7 @@ remove_item(n, k)
 /* Use one charge of item k; it is removed when the last is gone. */
 use_charge(n, k)
 {
-	if (party[n].items[k].f6[0] > 0 && --party[n].items[k].f6[0] == 0)
+	if (party[n].items[k].charges > 0 && --party[n].items[k].charges == 0)
 		remove_item(n, k);
 }
 
@@ -1057,7 +1057,7 @@ int k, n;
 
 	q = 1;
 	if (dat_00cc[party[n].items[k].kind] == 1) {
-		q = party[n].items[k].f6[0];
+		q = party[n].items[k].charges;
 		if (q < 1)
 			q = 1;
 	}

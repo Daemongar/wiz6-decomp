@@ -74,5 +74,5 @@ extern int msg_missing, dat_0002, dat_4fca;
 extern struct window *active_window, *open_window();
 extern struct window *dat_4fb0, *dat_4fb2, *dat_4fb8, *dat_4fba;
 extern int dat_0846, dat_4fc4, dat_4fce;
-struct rect { unsigned char a, b, c, d; };
+struct rect { unsigned char x1, y1, x2, y2; };
 extern struct rect dat_3598[];

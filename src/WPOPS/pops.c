@@ -4,7 +4,7 @@
 #include "wiz.h"
 #include "combat.h"
 
-struct rect { unsigned char a, b, c, d; };
+struct rect { unsigned char x1, y1, x2, y2; };
 extern struct rect dat_3598[];
 extern struct window *active_window, *dat_4fae, *dat_4fb2, *dat_4fb6, *dat_4fbc;
 extern int dat_0846, dat_3596, dat_4fc4;
@@ -56,17 +56,17 @@ int flush;
 	sub_3118(win);
 	sub_02f0(win, 1);
 	for (g = 1; g <= dat_4360; g++) {
-		dat_43a8[g]->f19e[0] = 0;
+		dat_43a8[g]->nable[0] = 0;
 		for (i = 0; i < dat_43a8[g]->count; i++)
-			if (dat_43a8[g]->m[i].f22 < 2 && dat_43a8[g]->m[i].cond[3] == 0
+			if (dat_43a8[g]->m[i].status < 2 && dat_43a8[g]->m[i].cond[3] == 0
 			    && dat_43a8[g]->m[i].cond[2] == 0)
-				dat_43a8[g]->f19e[0]++;
+				dat_43a8[g]->nable[0]++;
 		set_cursor(win, 0, g - 1);
 		win_putc(win, (unsigned char)(dat_43a8[g]->count + '0'), 6);
 		win->cx++;
-		win_puts(win, dat_43b6[g]->name[dat_43a8[g]->f19c][dat_43a8[g]->count == 1 ? 0 : 1], 14);
+		win_puts(win, dat_43b6[g]->name[dat_43a8[g]->vague][dat_43a8[g]->count == 1 ? 0 : 1], 14);
 		set_cursor(win, 0x13, g - 1);
-		win_putc(win, (unsigned char)(dat_43a8[g]->f19e[0] + '0'), 9);
+		win_putc(win, (unsigned char)(dat_43a8[g]->nable[0] + '0'), 9);
 	}
 	sub_31d1(win);
 	if (flush == 1) {
@@ -85,17 +85,17 @@ draw_allies()
 	set_cursor(dat_4fae, 4, 0);
 	print_message(0xdbc, dat_4fae, 0x12);
 	clear_lines(dat_4fae, 0, 1, 0x15, 1);
-	dat_43a8[6]->f19e[0] = 0;
+	dat_43a8[6]->nable[0] = 0;
 	for (i = 0; i < dat_43a8[6]->count; i++)
-		if (dat_43a8[6]->m[i].f22 < 2 && dat_43a8[6]->m[i].cond[3] == 0
+		if (dat_43a8[6]->m[i].status < 2 && dat_43a8[6]->m[i].cond[3] == 0
 		    && dat_43a8[6]->m[i].cond[2] == 0)
-			dat_43a8[6]->f19e[0]++;
+			dat_43a8[6]->nable[0]++;
 	set_cursor(dat_4fae, 1, 1);
 	win_putc(dat_4fae, (unsigned char)(dat_43a8[6]->count + '0'), 4);
 	dat_4fae->cx++;
-	win_puts(dat_4fae, dat_43b6[6]->name[dat_43a8[6]->f19c][dat_43a8[6]->count == 1 ? 0 : 1], 12);
+	win_puts(dat_4fae, dat_43b6[6]->name[dat_43a8[6]->vague][dat_43a8[6]->count == 1 ? 0 : 1], 12);
 	set_cursor(dat_4fae, 0x14, 1);
-	win_putc(dat_4fae, (unsigned char)(dat_43a8[6]->f19e[0] + '0'), 9);
+	win_putc(dat_4fae, (unsigned char)(dat_43a8[6]->nable[0] + '0'), 9);
 	sub_31d1(dat_4fae);
 }
 
@@ -113,26 +113,26 @@ char *buf;
 		if (dat_43a8[g]->m[i].pos == row)
 			found = i;
 	n = 0;
-	for (j = 0; j < dat_36de[s].f138; j++) {
-		if (dat_43a8[g]->m[found].f22 == 2 || dat_43a8[g]->m[found].cond[3] > 0
+	for (j = 0; j < dat_36de[s].nparts; j++) {
+		if (dat_43a8[g]->m[found].status == 2 || dat_43a8[g]->m[found].cond[3] > 0
 		    || dat_43a8[g]->m[found].cond[2] > 0) {
-			a = dat_3648[row][j].a;
-			b = dat_36de[s].f68[a];
+			a = dat_3648[row][j].anim;
+			b = dat_36de[s].cel[a];
 		} else {
-			b = dat_3648[row][j].b;
-			c = dat_3648[row][j].c;
+			b = dat_3648[row][j].cel;
+			c = dat_3648[row][j].ticks;
 			if (--c <= 0) {
-				a = dat_3648[row][j].a;
+				a = dat_3648[row][j].anim;
 				b++;
-				if (dat_36de[s].f68[a] + dat_36de[s].f72[a] - 1 < b) {
-					a = rnd(dat_36de[s].f5e[j]) + dat_36de[s].f54[j];
-					dat_3648[row][j].a = a;
-					b = dat_36de[s].f68[a];
+				if (dat_36de[s].cel[a] + dat_36de[s].ncels[a] - 1 < b) {
+					a = rnd(dat_36de[s].nanims[j]) + dat_36de[s].anim[j];
+					dat_3648[row][j].anim = a;
+					b = dat_36de[s].cel[a];
 				}
-				dat_3648[row][j].b = b;
+				dat_3648[row][j].cel = b;
 				c = rnd(dat_36de[s].cels[b].range) + dat_36de[s].cels[b].base;
 			}
-			dat_3648[row][j].c = c;
+			dat_3648[row][j].ticks = c;
 		}
 		buf[n] = dat_36de[s].cels[b].glyph;
 		if (dat_432c[s] == 0x28 && j == 4)
@@ -159,12 +159,12 @@ char *str;
 		for (;;)
 			play_sound(0);
 	sprites[i]->key = key;
-	sprites[i]->f15 = slot;
+	sprites[i]->slot = slot;
 	sprites[i]->x = x;
 	sprites[i]->y = y;
-	sprites[i]->f4 = c;
-	sprites[i]->f6 = d;
-	sprites[i]->f16 = e;
+	sprites[i]->left = c;
+	sprites[i]->right = d;
+	sprites[i]->flip = e;
 	strcpy(sprites[i]->str, str);
 	nsprites++;
 }
@@ -187,15 +187,15 @@ int row, col;
 	if (row == 0)
 		step_anim(g, col, buf);
 	else {
-		buf[0] = dat_36de[s].f132;
+		buf[0] = dat_36de[s].back_frame;
 		buf[1] = 0;
 	}
 	if (buf[0] == 0)
 		return;
 	h = col % 2;
 	if (rnd(10) == 9) {
-		dat_4348[row][col] = rnd(dat_36de[s].f136);
-		dat_433e[row][col] = rnd(dat_36de[s].f137);
+		dat_4348[row][col] = rnd(dat_36de[s].jitter_x);
+		dat_433e[row][col] = rnd(dat_36de[s].jitter_y);
 	}
 	k = buf[0];
 	f = dat_36de[s].hdr[6 + h % 2 + k * 2];
@@ -208,7 +208,7 @@ int row, col;
 	else if (xx >= lim)
 		return;
 	add_sprite(key, s, xx, dat_36de[s].off[row][col][1] + dat_433e[row][col]
-	    + dat_36de[s].f39[k], x0, lim, h, buf);
+	    + dat_36de[s].fy[k], x0, lim, h, buf);
 }
 
 /* Draw sprite n. Some monsters are drawn glyph by glyph. */
@@ -223,25 +223,25 @@ int n;
 	if (sprites[n]->key == 0xff) {
 		sub_2858();
 		sub_2858();
-	} else if (dat_432c[sprites[n]->f15] == 0x14 || dat_432c[sprites[n]->f15] == 0x23
-	    || dat_432c[sprites[n]->f15] == 0x36 || dat_432c[sprites[n]->f15] == 0x39) {
-		s = sprites[n]->f15;
+	} else if (dat_432c[sprites[n]->slot] == 0x14 || dat_432c[sprites[n]->slot] == 0x23
+	    || dat_432c[sprites[n]->slot] == 0x36 || dat_432c[sprites[n]->slot] == 0x39) {
+		s = sprites[n]->slot;
 		str[1] = 0;
 		first = sprites[n]->str[0];
 		for (i = 0; sprites[n]->str[i] != 0; i++) {
 			str[0] = sprites[n]->str[i];
-			if (dat_432c[sprites[n]->f15] == 0x36 && str[0] == 8) {
+			if (dat_432c[sprites[n]->slot] == 0x36 && str[0] == 8) {
 				sprites[n]->str[i] = 9;
 				i--;
 			}
-			x = sprites[n]->x - dat_36de[s].hdr[6 + sprites[n]->f16 % 2 + first * 2]
-			    + dat_36de[s].hdr[6 + sprites[n]->f16 % 2 + str[0] * 2];
-			y = sprites[n]->y - dat_36de[s].f39[first] + dat_36de[s].f39[str[0]];
-			sub_3670(s, x, y, sprites[n]->f4, sprites[n]->f6, sprites[n]->f16, 0, str);
+			x = sprites[n]->x - dat_36de[s].hdr[6 + sprites[n]->flip % 2 + first * 2]
+			    + dat_36de[s].hdr[6 + sprites[n]->flip % 2 + str[0] * 2];
+			y = sprites[n]->y - dat_36de[s].fy[first] + dat_36de[s].fy[str[0]];
+			sub_3670(s, x, y, sprites[n]->left, sprites[n]->right, sprites[n]->flip, 0, str);
 		}
 	} else
-		sub_3670(sprites[n]->f15, sprites[n]->x, sprites[n]->y, sprites[n]->f4,
-		    sprites[n]->f6, sprites[n]->f16, 0, sprites[n]->str);
+		sub_3670(sprites[n]->slot, sprites[n]->x, sprites[n]->y, sprites[n]->left,
+		    sprites[n]->right, sprites[n]->flip, 0, sprites[n]->str);
 }
 
 /* Show the current choice, alternating between its two texts. */
@@ -445,10 +445,10 @@ int msg, range, sel;
 				set_cursor(dat_438c, 0, sel);
 				win_putc(dat_438c, (unsigned char)(dat_43a8[sel + 1]->count + '0'), -7);
 				win_putc(dat_438c, 0x20, -7);
-				win_puts(dat_438c, dat_43b6[sel + 1]->name[dat_43a8[sel + 1]->f19c][dat_43a8[sel + 1]->count == 1 ? 0 : 1], -7);
+				win_puts(dat_438c, dat_43b6[sel + 1]->name[dat_43a8[sel + 1]->vague][dat_43a8[sel + 1]->count == 1 ? 0 : 1], -7);
 				while (dat_438c->cx < 0x13)
 					win_putc(dat_438c, 0x20, -7);
-				win_putc(dat_438c, (unsigned char)(dat_43a8[sel + 1]->f19e[0] + '0'), -7);
+				win_putc(dat_438c, (unsigned char)(dat_43a8[sel + 1]->nable[0] + '0'), -7);
 			}
 		}
 		i = get_choice(dat_4376, dat_3598);
@@ -756,7 +756,7 @@ int n;
 	put_glyph(win, 0xd, 3, 0x22);
 	for (i = 0; i < 6; i++) {
 		set_cursor(win, i < 3 ? 3 : 9, i % 3 * 2 + 1);
-		print_int(win, party[n].f28[i].cur, 3, dat_0004[i]);
+		print_int(win, party[n].mana[i].cur, 3, dat_0004[i]);
 	}
 	for (i = 0; i < 6; i++)
 		put_char(win, i + 0xf, 3, i + 0x18);
@@ -945,7 +945,7 @@ int n;
 			draw_spell_list(win2, n, school, pos, 1, cnt, list);
 			cost = dat_00de[list[pos]].cost;
 			set_cursor(win1, 0x12, 5);
-			if (party[n].f28[school].cur < cost)
+			if (party[n].mana[school].cur < cost)
 				win_puts(win1, "***", dat_0004[school]);
 			else
 				print_int(win1, cost, 3, dat_0004[school]);
@@ -1000,7 +1000,7 @@ int n;
 	sub_2b19(win2);
 	dat_5014 = win1;
 	power = 1;
-	maxpow = party[n].f24 - dat_00de[spell].lvl + 1;
+	maxpow = party[n].level - dat_00de[spell].lvl + 1;
 	maxpow = maxpow < 1 ? 1 : maxpow > 6 ? 6 : maxpow;
 	for (c = 0; c < maxpow; c++)
 		sub_0c16(c, win1->x + c + 0xf, win1->y + 3, win1->x + c + 0xf, win1->y + 3);
@@ -1035,7 +1035,7 @@ int n;
 				dat_501c[0][1] = 0;
 				dat_5018[0] = 0;
 				set_cursor(win1, 0x12, 5);
-				if (party[n].f28[school].cur < cost)
+				if (party[n].mana[school].cur < cost)
 					win_puts(win1, "***", dat_0004[school]);
 				else
 					print_int(win1, cost, 3, dat_0004[school]);
@@ -1078,7 +1078,7 @@ int n;
 				}
 				break;
 			}
-	} while (c != 5 || party[n].f28[school].cur < cost);
+	} while (c != 5 || party[n].mana[school].cur < cost);
 	dat_5016 = -1;
 	close_window(win1, 0);
 	close_window(win2, 0);
@@ -1087,14 +1087,14 @@ int n;
 	if (dat_00de[spell].target == 1) {
 		sub_32be(win, 0x20, 3, 0);
 		sub_2a63();
-		dat_43a8[0]->m[n].f1f = 0;
+		dat_43a8[0]->m[n].tgroup = 0;
 		if ((who = choose_member(0xe19)) == -1)
 			return -1;
-		dat_43a8[0]->m[n].f20 = who;
+		dat_43a8[0]->m[n].tmember = who;
 	} else if (dat_00de[spell].target == 2) {
 		if ((g = pick_group(win, 0xe13, 3, 0)) == -1)
 			return -1;
-		dat_43a8[0]->m[n].f1f = g;
+		dat_43a8[0]->m[n].tgroup = g;
 	}
 	return (power << 8) + spell;
 }
@@ -1132,7 +1132,7 @@ int *qty;
 	draw_frame(win, 0);
 	sub_3118(win);
 	for (i = -2; i <= 2; i++) {
-		if (pos + i >= 0 && pos + i < party[n].f1ac) {
+		if (pos + i >= 0 && pos + i < party[n].nitems) {
 			set_cursor(win, 2, i + 2);
 			if (active == 1 && i == 0) {
 				win_puts(win, names[pos + i], 3);
@@ -1182,11 +1182,11 @@ int n;
 	sub_31d1(win1);
 	draw_frame(win2, 0);
 	sub_2a63();
-	for (k = 0; k < party[n].f1ac; k++) {
+	for (k = 0; k < party[n].nitems; k++) {
 		db_io(1, &rec, party[n].items[k].id, 0);
 		strcpy(names[k], rec.name);
 		if (dat_00cc[party[n].items[k].kind] == 1)
-			qty[k] = party[n].items[k].f6[0];
+			qty[k] = party[n].items[k].charges;
 		else
 			qty[k] = 0;
 	}
@@ -1243,7 +1243,7 @@ int n;
 		case 4:
 			if (mode == 1)
 				mode = 0;
-			else if (k + 1 < party[n].f1ac)
+			else if (k + 1 < party[n].nitems)
 				k++;
 			break;
 		}
@@ -1259,14 +1259,14 @@ int n;
 		if (dat_00de[spell].target == 1) {
 			sub_32be(win, 0x20, 3, 0);
 			sub_2a63();
-			dat_43a8[0]->m[n].f1f = 0;
+			dat_43a8[0]->m[n].tgroup = 0;
 			if ((who = choose_member(0xe1a)) == -1)
 				return -1;
-			dat_43a8[0]->m[n].f20 = who;
+			dat_43a8[0]->m[n].tmember = who;
 		} else if (dat_00de[spell].target == 2) {
 			if ((g = pick_group(win, 0xe14, 3, 0)) == -1)
 				return -1;
-			dat_43a8[0]->m[n].f1f = g;
+			dat_43a8[0]->m[n].tgroup = g;
 		}
 	}
 	return k;
@@ -1307,24 +1307,24 @@ struct window *win;
 
 	for (n = 0; n < nparty; n++) {
 		m = &dat_43a8[0]->m[n];
-		if ((init = rnd(10) + party[n].f1ab + dat_43a8[0]->m[n].f29) < 1)
+		if ((init = rnd(10) + party[n].init + dat_43a8[0]->m[n].speed_mod) < 1)
 			init = 1;
-		step = init / party[n].f1aa;
-		if (m->f24 > 0)
-			m->f25 = rnd(init / 2) + rnd(20) + init / 2;
-		m->f21 = 0;
+		step = init / party[n].attacks;
+		if (m->blink > 0)
+			m->blink_at = rnd(init / 2) + rnd(20) + init / 2;
+		m->nact = 0;
 		m->hand[0] = 0;
 		m->hand[1] = 1;
-		if ((natt = party[n].f1aa + dat_43a8[0]->m[n].f29 / 10) < 1)
+		if ((natt = party[n].attacks + dat_43a8[0]->m[n].speed_mod / 10) < 1)
 			natt = 1;
 		if (natt > 4)
 			natt = 4;
 		for (j = 0; j < 4; j++)
-			if (j >= natt || party[n].f1a1 >= 2 || party[n].cond[3] > 0
+			if (j >= natt || party[n].status >= 2 || party[n].cond[3] > 0
 			    || party[n].cond[2] > 0)
-				m->f18[j] = 0;
+				m->init[j] = 0;
 			else {
-				m->f18[j] = init;
+				m->init[j] = init;
 				init -= step;
 			}
 	}
@@ -1332,7 +1332,7 @@ struct window *win;
 	nstack = 0;
 	n = 0;
 	while (n < nparty) {
-		if (party[n].f1a1 < 2 && party[n].cond[3] == 0 && party[n].cond[2] == 0) {
+		if (party[n].status < 2 && party[n].cond[3] == 0 && party[n].cond[2] == 0) {
 			stack[nstack] = n;
 			nstack++;
 			m = &dat_43a8[0]->m[n];
@@ -1340,11 +1340,11 @@ struct window *win;
 				opts[i] = 1;
 			if (party[n].race != 7)
 				opts[8] = 0;
-			if (dat_43a8[0]->m[n].f2b != 0 || party[n].klass != 3 && party[n].klass != 13
+			if (dat_43a8[0]->m[n].away != 0 || party[n].klass != 3 && party[n].klass != 13
 			    && party[n].klass != 4 && party[n].klass != 6 && party[n].klass != 12
 			    && party[n].skill[16] == 0)
 				opts[6] = 0;
-			if (party[n].f1ac == 0)
+			if (party[n].nitems == 0)
 				opts[4] = 0;
 			if (nstack < 2) {
 				opts[9] = 0;
@@ -1362,7 +1362,7 @@ struct window *win;
 				} else
 					opts[0] = 0;
 			}
-			if (n >= 3 && party[n].slots[0].fd == 0 && dat_43a8[0]->m[n].f2b != 1)
+			if (n >= 3 && party[n].slots[0].range == 0 && dat_43a8[0]->m[n].away != 1)
 				opts[0] = 0;
 			opts[11] = -1;
 			str_lower(party[n].name, name);
@@ -1382,8 +1382,8 @@ struct window *win;
 				}
 				act = pick_option(win, 0xbb8, opts, 1, 1, 6, cnt > 9 ? 4 : 3, 5, 0);
 				arg = -1;
-				dat_43a8[0]->m[n].f1f = -1;
-				dat_43a8[0]->m[n].f20 = 0;
+				dat_43a8[0]->m[n].tgroup = -1;
+				dat_43a8[0]->m[n].tmember = 0;
 				redo = 0;
 				back = 0;
 				switch (act) {
@@ -1399,7 +1399,7 @@ struct window *win;
 					if (arg == -1) {
 						nopt = 0;
 						for (i = 0; i < 8; i++) {
-							opt2[i] = sub_28af(&party[n].slots[0].ff, i);
+							opt2[i] = sub_28af(&party[n].slots[0].ways, i);
 							if (i != 4 && n >= 3 && w1 != 0xff
 							    && party[n].items[w1].kind == 2)
 								opt2[i] = 0;
@@ -1415,9 +1415,9 @@ struct window *win;
 						arg = pick_option(win, 0xbea, opt2, 3, 1, 8, 3, 5, 0);
 					}
 					if (arg != -1) {
-						if ((range = party[n].slots[0].fd) == 2 && arg != 4)
+						if ((range = party[n].slots[0].range) == 2 && arg != 4)
 							range = 0;
-						if (range == 0 && n >= 3 && dat_43a8[0]->m[n].f2b != 1) {
+						if (range == 0 && n >= 3 && dat_43a8[0]->m[n].away != 1) {
 							play_sound(0);
 							tgt = -1;
 						} else
@@ -1426,7 +1426,7 @@ struct window *win;
 					if (arg == -1 || tgt == -1)
 						redo = 1;
 					else
-						dat_43a8[0]->m[n].f1f = tgt;
+						dat_43a8[0]->m[n].tgroup = tgt;
 					break;
 				case 1:
 				sub_32be(win, 0x20, 3, 0);
@@ -1466,15 +1466,15 @@ struct window *win;
 					if (tgt == -1)
 						redo = 1;
 					else
-						dat_43a8[0]->m[n].f1f = tgt;
+						dat_43a8[0]->m[n].tgroup = tgt;
 					break;
 				case 7:
 					break;
 				case 9:
 					setmem(dat_504c, 45, 0);
 					for (tgt = 0; tgt < n - 1; tgt++)
-					if (dat_43a8[0]->m[tgt].f1f > 0)
-						dat_504c[dat_43a8[0]->m[tgt].f1f][dat_43a8[0]->m[tgt].f20] = 1;
+					if (dat_43a8[0]->m[tgt].tgroup > 0)
+						dat_504c[dat_43a8[0]->m[tgt].tgroup][dat_43a8[0]->m[tgt].tmember] = 1;
 					n = stack[nstack - 2] - 1;
 					nstack -= 2;
 					back = 1;
@@ -1490,23 +1490,23 @@ struct window *win;
 			if (back == 0) {
 				dat_43a8[0]->m[n].arg[0] = arg;
 				dat_43a8[0]->m[n].arg[1] = -1;
-				dat_43a8[0]->m[n].f1e = act;
-				if ((tgt = dat_43a8[0]->m[n].f1f) >= 1 && tgt <= 5)
-					dat_43a8[0]->m[n].f20 = pick_target(n, (unsigned char)tgt);
+				dat_43a8[0]->m[n].action = act;
+				if ((tgt = dat_43a8[0]->m[n].tgroup) >= 1 && tgt <= 5)
+					dat_43a8[0]->m[n].tmember = pick_target(n, (unsigned char)tgt);
 				w1 = party[n].equip[1];
 				if (act == 0) {
 					if (w1 == 0xff && party[n].equip[0] == 0xff) {
-						if ((i = rnd_bit(&party[n].slots[0].ff)) != -1)
+						if ((i = rnd_bit(&party[n].slots[0].ways)) != -1)
 							dat_43a8[0]->m[n].arg[1] = i;
 					} else if (w1 != 0xff) {
 						if (party[n].items[w1].kind == 2 || party[n].items[w1].kind == 12
 						    || party[n].items[w1].kind == 16)
 							dat_43a8[0]->m[n].arg[1] = 4;
 						else if (party[n].items[w1].kind < 2
-						    && (party[n].slots[1].fd == 1 || n < 3 && tgt < 3)) {
+						    && (party[n].slots[1].range == 1 || n < 3 && tgt < 3)) {
 							tries = 0;
 							do {
-								i = rnd_bit(&party[n].slots[1].ff);
+								i = rnd_bit(&party[n].slots[1].ways);
 								tries++;
 							} while (i == 4 && tries < 10);
 							if (i == 4)
@@ -1539,8 +1539,8 @@ struct window *win;
 			} else if (i == 1) {
 				setmem(dat_504c, 45, 0);
 				for (tgt = 0; tgt < nparty - 1; tgt++)
-					if (dat_43a8[0]->m[tgt].f1f > 0)
-						dat_504c[dat_43a8[0]->m[tgt].f1f][dat_43a8[0]->m[tgt].f20] = 1;
+					if (dat_43a8[0]->m[tgt].tgroup > 0)
+						dat_504c[dat_43a8[0]->m[tgt].tgroup][dat_43a8[0]->m[tgt].tmember] = 1;
 				n = stack[nstack - 1];
 				nstack--;
 			}
@@ -1548,17 +1548,17 @@ struct window *win;
 	}
 	for (n = 0; n < nparty; n++) {
 		if (dat_43a8[0]->m[n].cond[1] > 0 && rnd(100) > party[n].stats[6] + 80)
-			dat_43a8[0]->m[n].f1e = 7;
-		if (dat_43a8[0]->m[n].f1e == 1 || dat_43a8[0]->m[n].f1e == 5)
-			dat_43a8[0]->m[n].f18[0] = 1;
-		if (dat_43a8[0]->m[n].f1e == 0) {
+			dat_43a8[0]->m[n].action = 7;
+		if (dat_43a8[0]->m[n].action == 1 || dat_43a8[0]->m[n].action == 5)
+			dat_43a8[0]->m[n].init[0] = 1;
+		if (dat_43a8[0]->m[n].action == 0) {
 			if (dat_43a8[0]->m[n].arg[1] == -1) {
-				dat_43a8[0]->m[n].f18[1] = 0;
-				dat_43a8[0]->m[n].f18[3] = 0;
+				dat_43a8[0]->m[n].init[1] = 0;
+				dat_43a8[0]->m[n].init[3] = 0;
 			}
 		} else
 			for (i = 1; i < 4; i++)
-				dat_43a8[0]->m[n].f18[i] = 0;
+				dat_43a8[0]->m[n].init[i] = 0;
 	}
 }
 
@@ -1572,8 +1572,8 @@ int g;
 	most = 0;
 	for (i = 0; i < dat_43a8[g]->count; i++)
 		if (dat_43a8[g]->m[i].maxhp - dat_43a8[g]->m[i].hp > most && rnd(2) == 0) {
-			m->f1f = g;
-			m->f20 = i;
+			m->tgroup = g;
+			m->tmember = i;
 			most = dat_43a8[g]->m[i].maxhp - dat_43a8[g]->m[i].hp;
 		}
 	return most;
@@ -1586,7 +1586,7 @@ int g;
 	int i;
 
 	i = 0;
-	while (dat_43b6[g]->f80[i] == 0 || rnd(2) == 1)
+	while (dat_43b6[g]->att_kind[i] == 0 || rnd(2) == 1)
 		i = (i + 1) % 3;
 	return i;
 }
@@ -1601,14 +1601,14 @@ int g, target;
 
 	for (i = 0; i < dat_43a8[g]->count; i++) {
 		m = &dat_43a8[g]->m[i];
-		if ((init = rnd(10) + dat_43a8[g]->m[i].f29 + dat_43b6[g]->fd3) < 1)
+		if ((init = rnd(10) + dat_43a8[g]->m[i].speed_mod + dat_43b6[g]->init) < 1)
 			init = 1;
-		step = init / dat_43b6[g]->fd5;
-		if (dat_43b6[g]->fdc & 2)
-			m->f24 = 1;
-		if (m->f24 > 0)
-			m->f25 = rnd(init / 2) + rnd(20) + init / 2;
-		m->f21 = 0;
+		step = init / dat_43b6[g]->attacks;
+		if (dat_43b6[g]->flags & 2)
+			m->blink = 1;
+		if (m->blink > 0)
+			m->blink_at = rnd(init / 2) + rnd(20) + init / 2;
+		m->nact = 0;
 		m->hand[0] = pick_attack(g);
 		n = 0;
 		do {
@@ -1616,27 +1616,27 @@ int g, target;
 			n++;
 		} while (m->hand[1] == m->hand[0] && n < 3);
 		for (k = 0; k < 4; k++)
-			if (dat_43b6[g]->fd5 <= k || m->f22 >= 2 || m->cond[3] > 0 || m->cond[2] > 0)
-				m->f18[k] = 0;
+			if (dat_43b6[g]->attacks <= k || m->status >= 2 || m->cond[3] > 0 || m->cond[2] > 0)
+				m->init[k] = 0;
 			else {
-				m->f18[k] = init;
+				m->init[k] = init;
 				init -= step;
 			}
 		act = -1;
-		m->f1f = target;
+		m->tgroup = target;
 		do
-			m->f20 = rnd(dat_43a8[target]->count);
-		while (dat_43a8[m->f1f]->m[m->f20].f22 >= 3);
-		if (rnd(100) < dat_43b6[g]->fa8) {
+			m->tmember = rnd(dat_43a8[target]->count);
+		while (dat_43a8[m->tgroup]->m[m->tmember].status >= 3);
+		if (rnd(100) < dat_43b6[g]->cast_pct) {
 			act = 3;
-			m->f1e = 3;
+			m->action = 3;
 			t = rnd(100);
 			n = 5;
 			cnt = 0;
 			spell = -1;
 			do {
 				if (t < n)
-					spell = dat_43b6[g]->f8a[cnt];
+					spell = dat_43b6[g]->spells[cnt];
 				cnt++;
 				if (n < 15)
 					n += 5;
@@ -1652,26 +1652,26 @@ int g, target;
 				} else if (find_hurt(m, g) == 0 && find_hurt(m, rnd(dat_4360) + 1) == 0)
 					act = -1;
 			}
-			t = m->f0 - dat_00de[spell].lvl + 1;
+			t = m->level - dat_00de[spell].lvl + 1;
 			t = t < 1 ? 1 : t > 6 ? 6 : t;
-			while (rnd(m->f0) + 1 < t)
+			while (rnd(m->level) + 1 < t)
 				t--;
 			m->arg[0] = (t << 8) + spell;
 		}
-		if (act == -1 && rnd(100) < dat_43b6[g]->faa) {
+		if (act == -1 && rnd(100) < dat_43b6[g]->breath_pct) {
 			act = 8;
-			m->f1e = 8;
-			m->arg[0] = dat_43b6[g]->fd8;
+			m->action = 8;
+			m->arg[0] = dat_43b6[g]->breath;
 		}
 		if (act == -1) {
 			t = 0;
-			if (m->f22 < 2 && m->cond[3] == 0 && m->cond[2] == 0) {
+			if (m->status < 2 && m->cond[3] == 0 && m->cond[2] == 0) {
 				a = m->hand[0];
 				if (g == 6)
 					t = 9;
-				else if (g < 3 || dat_43b6[g]->att[a].fd > 1) {
+				else if (g < 3 || dat_43b6[g]->att[a].range > 1) {
 					t = 3;
-					if ((g < 3 ? 0 : 2) < dat_43b6[g]->att[a].fd)
+					if ((g < 3 ? 0 : 2) < dat_43b6[g]->att[a].range)
 						t = 6;
 				}
 			}
@@ -1679,39 +1679,39 @@ int g, target;
 				t = dat_43a8[target]->count;
 			cnt = 0;
 			for (n = 0; n < t; n++)
-				if (dat_43a8[target]->m[n].f22 < 3)
+				if (dat_43a8[target]->m[n].status < 3)
 					cnt++;
 			if (cnt > 0) {
-				m->f1e = 0;
-				m->f1f = target;
-				m->f20 = rnd(cnt);
+				m->action = 0;
+				m->tgroup = target;
+				m->tmember = rnd(cnt);
 				a = m->hand[0];
-				if (dat_43b6[g]->f80[a] == 2)
+				if (dat_43b6[g]->att_kind[a] == 2)
 					m->arg[0] = 4;
-				else if (dat_43b6[g]->f80[a] == 3)
+				else if (dat_43b6[g]->att_kind[a] == 3)
 					m->arg[0] = 8;
 				else
-					m->arg[0] = rnd_bit(&dat_43b6[g]->att[a].ff);
+					m->arg[0] = rnd_bit(&dat_43b6[g]->att[a].ways);
 			} else
-				m->f18[0] = 0;
+				m->init[0] = 0;
 		}
 		m->arg[1] = -1;
-		if (m->f1e == 0) {
+		if (m->action == 0) {
 			a = m->hand[1];
-			if (g < 3 || dat_43b6[g]->att[a].fd > 1) {
-				if (dat_43b6[g]->f80[a] == 2)
+			if (g < 3 || dat_43b6[g]->att[a].range > 1) {
+				if (dat_43b6[g]->att_kind[a] == 2)
 					m->arg[1] = 4;
-				else if (dat_43b6[g]->f80[a] == 3)
+				else if (dat_43b6[g]->att_kind[a] == 3)
 					m->arg[1] = 8;
 				else
-					m->arg[1] = rnd_bit(&dat_43b6[g]->att[a].ff);
+					m->arg[1] = rnd_bit(&dat_43b6[g]->att[a].ways);
 			} else {
-				m->f18[1] = 0;
-				m->f18[3] = 0;
+				m->init[1] = 0;
+				m->init[3] = 0;
 			}
 		} else
 			for (j = 1; j < 4; j++)
-				m->f18[j] = 0;
+				m->init[j] = 0;
 	}
 }
 
@@ -1722,7 +1722,7 @@ monster_actions()
 
 	dat_43a8[0]->count = nparty;
 	for (g = 1; g <= dat_4360; g++)
-		if (dat_43a8[6]->count <= 0 || rnd(4) != 1 || dat_43b6[g]->fd0 == 0x16)
+		if (dat_43a8[6]->count <= 0 || rnd(4) != 1 || dat_43b6[g]->type == 0x16)
 			group_actions(g, 0);
 		else
 			group_actions(g, 6);

@@ -160,7 +160,7 @@ int mx, my, x, y, z, off;
 			break;
 		}
 	}
-	if (sub_28af(dat_4faa->f49a, bit) == 1) {
+	if (sub_28af(dat_4faa->noceil, bit) == 1) {
 		switch (game_state_arg) {
 		case 0: case 1: case 3: case 4: case 6: case 8:
 		case 10: case 11: case 12: case 13:
@@ -341,7 +341,7 @@ int a, b, c;
 	dq[ndq].y = y;
 	if (slot != 0xff) {
 		dq[ndq].x += dat_36de[slot].hdr[6 + g * 2];
-		dq[ndq].y += dat_36de[slot].f39[g];
+		dq[ndq].y += dat_36de[slot].fy[g];
 	}
 	dq[ndq].glyph = g;
 	dq[ndq].a = a;

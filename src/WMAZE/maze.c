@@ -83,11 +83,11 @@ sub_4735(z, x, y, v)
 	sub_2881(dat_4e08, cell, v);
 	if (v == 0) {
 		for (i = 0; i < 5; i++) {
-			a = sub_2925(dat_4faa->f4fa, z * 5 + i, 3);
-			b = sub_2925(dat_4faa->f512, z * 5 + i, 3);
+			a = sub_2925(dat_4faa->lair_x, z * 5 + i, 3);
+			b = sub_2925(dat_4faa->lair_y, z * 5 + i, 3);
 			if (a == x && b == y) {
-				sub_28da(dat_4faa->f4fa, z * 5 + i, 3, 0);
-				sub_28da(dat_4faa->f512, z * 5 + i, 3, 0);
+				sub_28da(dat_4faa->lair_x, z * 5 + i, 3, 0);
+				sub_28da(dat_4faa->lair_y, z * 5 + i, 3, 0);
 			}
 		}
 	}
@@ -130,8 +130,8 @@ sub_4937(n)
 	setmem(dat_4e08, 0x60, 0);
 	for (j = 0; j < 5; j++)
 		for (i = 0; i < 12; i++) {
-			a = sub_2925(dat_4faa->f4fa, i * 5 + j, 3);
-			b = sub_2925(dat_4faa->f512, i * 5 + j, 3);
+			a = sub_2925(dat_4faa->lair_x, i * 5 + j, 3);
+			b = sub_2925(dat_4faa->lair_y, i * 5 + j, 3);
 			if (a + b > 0)
 				sub_4735(i, a, b, 1);
 		}
@@ -201,7 +201,7 @@ int n;
 		for (m = 0; m < 3; m++)
 			sub_23e3(win, (unsigned char)(k * 3 + pic + m), 2);
 	}
-	status = dat_0526[party[n].f1a1];
+	status = dat_0526[party[n].status];
 	status = status == 0 && party[n].cond[2] > 0 ? 1 : status;
 	status = status < 2 && party[n].cond[3] > 0 ? 2 : status;
 	set_cursor(win, x + 3, y + 3);
@@ -259,7 +259,7 @@ int n;
 extern struct window *active_window;
 struct window *open_window();
 extern int dat_4fc4, dat_0846;
-struct rect { unsigned char a, b, c, d; };
+struct rect { unsigned char x1, y1, x2, y2; };
 extern struct rect dat_3598[];
 
 /* Prompt with message msg and pick a member; with cancel == 1 the
@@ -420,9 +420,9 @@ sub_5404(msg)
 	show_maze();
 	sub_53e5(msg);
 	for (i = 0; i < nparty; i++) {
-		if (party[i].f1a1 < 3)
+		if (party[i].status < 3)
 			play_sound(party[i].sex + 8);
-		party[i].f1a1 = 3;
+		party[i].status = 3;
 		party[i].hp = 0;
 		party[i].sp = 0;
 		draw_member(i);
@@ -477,18 +477,18 @@ struct rect *rects;
 	}
 }
 
-extern struct xy dat_4ec8[];
+extern struct timed dat_4ec8[];
 
 sub_55b7(n)
 {
 	register int i;
 
 	for (i = 0; i < 6; i++) {
-		dat_4ec8[i].a -= n;
-		if (dat_4ec8[i].a <= 0) {
-			dat_4ec8[i].a = 0;
+		dat_4ec8[i].time -= n;
+		if (dat_4ec8[i].time <= 0) {
+			dat_4ec8[i].time = 0;
 			if (i != 0)
-				dat_4ec8[i].b = 0;
+				dat_4ec8[i].power = 0;
 		}
 	}
 }
@@ -579,7 +579,7 @@ int dir;
 	}
 	cell = dat_4f9c * 64 + dat_4f9e * 8 + dat_4fa0;
 	a = sub_28af(dat_4faa->pit, cell);
-	b = sub_28af(dat_4faa->f49a, cell);
+	b = sub_28af(dat_4faa->noceil, cell);
 	if (dat_4eca == 1 && a == 0)
 		dat_4eca = 0;
 	if (a == 1) {
@@ -855,21 +855,21 @@ reorder()
 	}
 }
 
-/* Member n recovers: hp by rnd(r) and the f1a2-f1a4 rates times d, sp by
-   s percent, conditions wear off by d, and with k > 0 the f28 stats. */
+/* Member n recovers: hp by rnd(r) and the heal, drain and poison rates times d, sp by
+   s percent, conditions wear off by d, and with k > 0 mana. */
 sub_61f8(n, r, s, d, k)
 int n, r, s, d, k;
 {
 	int x, i, t;
 
-	if (party[n].f1a1 < 3) {
-		party[n].hp += rnd(r) + party[n].f1a2 * d - party[n].f1a3 * d - party[n].f1a4 * d;
+	if (party[n].status < 3) {
+		party[n].hp += rnd(r) + party[n].heal * d - party[n].drain * d - party[n].poison * d;
 		if (party[n].hp > party[n].maxhp)
 			party[n].hp = party[n].maxhp;
 		if (party[n].hp <= 0) {
 			party[n].hp = 0;
 			party[n].sp = 0;
-			party[n].f1a1 = 3;
+			party[n].status = 3;
 			play_sound(party[n].sex + 8);
 		} else {
 			if (party[n].sp <= 0) {
@@ -891,17 +891,17 @@ int n, r, s, d, k;
 					party[n].cond[i] = t;
 				}
 			}
-			if (party[n].cond[5] == 0 || party[n].f1a4 == 0) {
+			if (party[n].cond[5] == 0 || party[n].poison == 0) {
 				party[n].cond[5] = 0;
-				party[n].f1a4 = 0;
+				party[n].poison = 0;
 			}
 			if (k > 0) {
 				for (i = 0; i < 6; i++) {
-					if (party[n].f11c[i] < 1)
-						party[n].f11c[i] = 1;
-					party[n].f28[i].cur += rnd(party[n].f11c[i] + 1);
-					if (party[n].f28[i].cur > party[n].f28[i].max)
-						party[n].f28[i].cur = party[n].f28[i].max;
+					if (party[n].mana_regen[i] < 1)
+						party[n].mana_regen[i] = 1;
+					party[n].mana[i].cur += rnd(party[n].mana_regen[i] + 1);
+					if (party[n].mana[i].cur > party[n].mana[i].max)
+						party[n].mana[i].cur = party[n].mana[i].max;
 				}
 			}
 		}
@@ -939,10 +939,10 @@ rest()
 		dat_4f80 += 60;
 		sub_55b7(60);
 		for (i = 0; i < nparty; i++) {
-			sub_61f8(i, k > 0 ? party[i].f1a6 + 1 : 0, party[i].f1a7, 6, 1);
+			sub_61f8(i, k > 0 ? party[i].rest_hp + 1 : 0, party[i].rest_sp, 6, 1);
 			party[i].cond[2] = rnd(5);
-			if (party[i].f1a4 > 0)
-				party[i].f1a4--;
+			if (party[i].poison > 0)
+				party[i].poison--;
 		}
 		k--;
 		party[rnd(nparty)].cond[2] = 0;
@@ -967,7 +967,7 @@ int n;
 	int ok;
 
 	ok = 1;
-	if (party[n].f1a1 != 0)
+	if (party[n].status != 0)
 		ok = 0;
 	if (party[n].cond[2] > 0 || party[n].cond[3] > 0)
 		ok = 0;
@@ -1083,12 +1083,12 @@ save_game()
 	st.old_facing = dat_4f8c;
 	st.last_map = dat_4f98;
 	for (i = 0; i < 6; i++) {
-		st.effects[i].a = dat_4ec8[i].a;
-		st.effects[i].b = dat_4ec8[i].b;
+		st.effects[i].time = dat_4ec8[i].time;
+		st.effects[i].power = dat_4ec8[i].power;
 	}
 	st.clock = dat_4f80;
-	st.f20 = dat_4f7c;
-	st.f24 = dat_4f78;
+	st.last_rest = dat_4f7c;
+	st.rested = dat_4f78;
 	st.nparty = nparty;
 	if ((n = write(fd, &st, 0x42)) <= 0)
 		SAVE_FAILED;
@@ -1196,7 +1196,7 @@ camp_menu()
 		break;
 	case 3:
 		if ((cur_member = choose_member(0x7ef, 1)) != -1 && can_act(cur_member)
-		    && party[cur_member].f1ac > 0) {
+		    && party[cur_member].nitems > 0) {
 			sub_55b7(1);
 			game_state = 0x14;
 			dat_4fce = 5;
@@ -1293,10 +1293,10 @@ maze_loop()
 		dat_4f80++;
 		if (dat_4f80 % 10 == 5) {
 			for (i = 0; i < nparty; i++) {
-				if (party[i].f1a1 < 3) {
+				if (party[i].status < 3) {
 					t = dat_4f80 % 60 / 10 == i ? 1 : 0;
 					if (t) {
-						party[i].sp -= party[i].f1a5 + 1;
+						party[i].sp -= party[i].tiring + 1;
 						if (party[i].sp < 0)
 							party[i].sp = 0;
 					}
@@ -1307,7 +1307,7 @@ maze_loop()
 		alive = 0;
 		out = 0;
 		for (i = 0; i < nparty; i++) {
-			if (party[i].f1a1 == 0)
+			if (party[i].status == 0)
 				alive++;
 			if (party[i].cond[2] > 0 || party[i].cond[3] > 0)
 				out++;
@@ -1437,7 +1437,7 @@ char *visited;
 		return 1;
 	}
 	a = sub_28af(dat_4faa->pit, cell);
-	b = sub_28af(dat_4faa->f49a, cell);
+	b = sub_28af(dat_4faa->noceil, cell);
 	if (a == 1) {
 		switch (game_state_arg) {
 		case 0:

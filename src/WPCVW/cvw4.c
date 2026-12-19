@@ -309,7 +309,7 @@ int n, stat, div, range, k;
 {
 	int v;
 
-	v = rnd(range) + stat / div - party[n].f24 / 3;
+	v = rnd(range) + stat / div - party[n].level / 3;
 	if (v < 0 || party[n].skill[k] > 50)
 		v = 0;
 	party[n].skill[k] += v;
@@ -419,7 +419,7 @@ int n;
 		hp++;
 	if (hp < 1)
 		hp = 1;
-	if (party[n].f24 < party[n].f1af) {
+	if (party[n].level < party[n].old_level) {
 		hp = 1;
 		sta = 1;
 	}
@@ -456,7 +456,7 @@ int n;
 {
 	int i, d, dex, ac, diff;
 
-	if (party[n].f24 > 20)
+	if (party[n].level > 20)
 		return;
 	dex = party[n].stats[4];
 	d = 0;
@@ -486,11 +486,11 @@ int n;
 	}
 	if (dex < 8)
 		d--;
-	if (party[n].f24 < party[n].f1af)
+	if (party[n].level < party[n].old_level)
 		d = 0;
-	party[n].f1ae -= d;
-	if (party[n].f1ae < 0)
-		party[n].f1ae = 0;
+	party[n].hit_pen -= d;
+	if (party[n].hit_pen < 0)
+		party[n].hit_pen = 0;
 	switch (party[n].klass) {
 	case 0:
 	case 4:
@@ -521,7 +521,7 @@ int n;
 	if (party[n].race == 5)
 		ac -= 2;
 	if (party[n].klass == 13 || party[n].klass == 12) {
-		i = party[n].f24 > 20 ? 20 : party[n].f24 / 2;
+		i = party[n].level > 20 ? 20 : party[n].level / 2;
 		i += party[n].skill[16] / 10;
 		ac -= i;
 	}
@@ -588,7 +588,7 @@ int n;
 		break;
 	case 9:
 		avg = (intl + pie) / 2;
-		kind = party[n].f24 % 2;
+		kind = party[n].level % 2;
 		skill = kind == 0 ? (skill = 28) : 26;
 		from = 1;
 		break;
@@ -622,11 +622,11 @@ int n;
 	}
 	if (from == 0)
 		return;
-	if (party[n].f24 >= from) {
-		party[n].f118[kind]++;
+	if (party[n].level >= from) {
+		party[n].picks[kind]++;
 		for (i = 0; i < 6; i++) {
 			cnt = 0;
-			if (party[n].f28[i].max > 0)
+			if (party[n].mana[i].max > 0)
 				for (intl = 0; intl < 0x52; intl++)
 					if (dat_00de[intl].school == i &&
 					    sub_28af(party[n].spells, intl) == 1)
@@ -637,11 +637,11 @@ int n;
 					bonus++;
 				if (avg > 16)
 					bonus++;
-				if (party[n].f24 < party[n].f1af)
-					party[n].f28[i].max++;
+				if (party[n].level < party[n].old_level)
+					party[n].mana[i].max++;
 				else
-					party[n].f28[i].max = rnd(party[n].skill[skill] / 20) +
-					    party[n].f28[i].max + party[n].f11c[i] + cnt * 2 + bonus;
+					party[n].mana[i].max = rnd(party[n].skill[skill] / 20) +
+					    party[n].mana[i].max + party[n].mana_regen[i] + cnt * 2 + bonus;
 			}
 		}
 	}
@@ -710,11 +710,11 @@ int n;
 			lvl = 24;
 			break;
 		}
-		if (party[n].f24 >= lvl)
+		if (party[n].level >= lvl)
 			rank++;
 	}
-	if (party[n].f1a0 < rank)
-		party[n].f1a0 = rank;
+	if (party[n].title < rank)
+		party[n].title = rank;
 }
 
 level_up(win, win2, n)
@@ -723,9 +723,9 @@ int n;
 {
 	int i, unused;
 
-	party[n].f24++;
-	if (party[n].f1af <= party[n].f24)
-		party[n].f1af = 0;
+	party[n].level++;
+	if (party[n].old_level <= party[n].level)
+		party[n].old_level = 0;
 	rank_up(n);
 	reset_screen(win, win2, n);
 	sub_32be(win2, 0x20, 3, 0);
@@ -743,7 +743,7 @@ int n;
 		skills_screen(win2, n);
 	raise_spells(n);
 	for (i = 0; i < 4; i++)
-		while (party[n].f118[i] > 0)
+		while (party[n].picks[i] > 0)
 			learn_spell(win, win2, n, i);
 }
 
@@ -762,10 +762,10 @@ int n;
 	db_io(0, table, party[n].klass, 0);
 	items_drawn = 0;
 	while (1) {
-		if (party[n].f24 < 16)
-			need = table[party[n].f24 - 1];
+		if (party[n].level < 16)
+			need = table[party[n].level - 1];
 		else {
-			over = party[n].f24 - 16;
+			over = party[n].level - 16;
 			need = (table[15] - table[14]) * over + table[15];
 		}
 		if (party[n].exp >= need)

@@ -16,7 +16,7 @@ struct window *win;
 int x, y;
 char c;
 {
-	win->f10[(win->w * y + x) * 2] = c;
+	win->cells[(win->w * y + x) * 2] = c;
 }
 
 text_at(msg, win, x, y, color)
@@ -97,7 +97,7 @@ int n;
 		print_int(win, party[n].ac[i + 2] + adj, 3, (color + 8) % 16);
 		color = 0xf;
 	}
-	for (i = 0; i < party[n].f1ac; i++) {
+	for (i = 0; i < party[n].nitems; i++) {
 		if (items_drawn == 0) {
 			db_io(1, &rec, party[n].items[i].id, 0);
 			strcpy(list_names[i], rec.name);
@@ -116,15 +116,15 @@ int n;
 		pad_to(win, 0x22, 0);
 		if (dat_00cc[party[n].items[i].kind] == 1) {
 			set_cursor(win, 0x22, i + 9);
-			print_int(win, party[n].items[i].f6[0], 3, 1);
+			print_int(win, party[n].items[i].charges, 3, 1);
 		} else
 			pad_to(win, 0x25, 0);
 		set_cursor(win, 0x26, i + 9);
 		sub_23e3(win, (unsigned char)(party[n].items[i].glyph + 1), 4);
 	}
-	if (party[n].f1ac < 10)
-		clear_lines(win, 0x15, party[n].f1ac + 9, 0x24, 0x12);
-	for (i = party[n].f1ac; i < 10; i++) {
+	if (party[n].nitems < 10)
+		clear_lines(win, 0x15, party[n].nitems + 9, 0x24, 0x12);
+	for (i = party[n].nitems; i < 10; i++) {
 		set_cursor(win, 0x26, i + 9);
 		sub_23e3(win, ' ', 3);
 	}
@@ -454,11 +454,11 @@ int n, k, power;
 			set_cursor(box, 1, y);
 			win_puts(box, msg_buf, 4);
 			set_cursor(box, 0x10, y);
-			if (party[n].items[k].f6[0] == 0) {
+			if (party[n].items[k].charges == 0) {
 				get_message(0x1e0, msg_buf);
 				win_puts(box, msg_buf, 1);
 			} else
-				print_int(box, party[n].items[k].f6[0], 3, 1);
+				print_int(box, party[n].items[k].charges, 3, 1);
 			y++;
 		}
 		if (y > 3 && y < 8)
@@ -568,7 +568,7 @@ int n, slot, *list;
 	cnt = 0;
 	for (i = 0; i < 10; i++)
 		list[i] = -1;
-	for (i = 0; i < party[n].f1ac; i++) {
+	for (i = 0; i < party[n].nitems; i++) {
 		s = -1;
 		switch (party[n].items[i].kind) {
 		case 0:
@@ -579,7 +579,7 @@ int n, slot, *list;
 		case 16:
 			if (slot == 0)
 				s = 0;
-			else if (slot == 1 && party[n].items[i].f6[1] & 4)
+			else if (slot == 1 && party[n].items[i].flags & 4)
 				s = 1;
 			break;
 		case 4:
@@ -609,7 +609,7 @@ int n, slot, *list;
 		case 13:
 		case 14:
 		case 15:
-			if (party[n].items[i].f6[1] & 4)
+			if (party[n].items[i].flags & 4)
 				s = 1;
 			break;
 		}
@@ -665,10 +665,10 @@ char *base, *grow;
 
 	for (i = 0; i < 14; i++) {
 		party[n].resist[i] = 0;
-		if (party[n].f24 < party[n].f1af)
-			lvl = party[n].f1af > 16 ? 16 : party[n].f1af - 1;
+		if (party[n].level < party[n].old_level)
+			lvl = party[n].old_level > 16 ? 16 : party[n].old_level - 1;
 		else
-			lvl = party[n].f24 > 16 ? 16 : party[n].f24 - 1;
+			lvl = party[n].level > 16 ? 16 : party[n].level - 1;
 		add_resist(n, i, (grow[i] - '0') * lvl + base[i] * 4 - 'A' * 4);
 	}
 }
@@ -680,19 +680,19 @@ int n, max, div1, sub1, div2, sub2;
 {
 	int lvl;
 
-	if (party[n].f24 < party[n].f1af)
-		lvl = party[n].f1af > 20 ? 20 : party[n].f1af;
+	if (party[n].level < party[n].old_level)
+		lvl = party[n].old_level > 20 ? 20 : party[n].old_level;
 	else
-		lvl = party[n].f24 > 20 ? 20 : party[n].f24;
-	party[n].f1a9 = party[n].stats[4] / 6 + (lvl + div1 - sub1) / div1 - 1;
-	if (party[n].f1a9 < 1)
-		party[n].f1a9 = 1;
-	party[n].f1a9 = party[n].f1a9 > max ? max : party[n].f1a9;
-	party[n].f1aa = party[n].stats[5] / 6 + (lvl + div2 - sub2) / div2 - 1;
-	if (party[n].f1aa < 1)
-		party[n].f1aa = 1;
-	party[n].f1aa = party[n].f1aa > max ? max : party[n].f1aa;
-	party[n].f1ab = party[n].stats[5] + lvl;
+		lvl = party[n].level > 20 ? 20 : party[n].level;
+	party[n].swings = party[n].stats[4] / 6 + (lvl + div1 - sub1) / div1 - 1;
+	if (party[n].swings < 1)
+		party[n].swings = 1;
+	party[n].swings = party[n].swings > max ? max : party[n].swings;
+	party[n].attacks = party[n].stats[5] / 6 + (lvl + div2 - sub2) / div2 - 1;
+	if (party[n].attacks < 1)
+		party[n].attacks = 1;
+	party[n].attacks = party[n].attacks > max ? max : party[n].attacks;
+	party[n].init = party[n].stats[5] + lvl;
 }
 
 /* Resistances, bare-handed attacks and natural armor class. */
@@ -810,39 +810,39 @@ int n;
 		break;
 	}
 	for (i = 0; i < 2; i++) {
-		party[n].slots[i].fd = 0;
-		party[n].slots[i].fc = 0;
+		party[n].slots[i].range = 0;
+		party[n].slots[i].poison = 0;
 		for (j = 0; j < 8; j++)
-			party[n].slots[i].f4[j] = 0;
-		party[n].slots[i].fe = 0;
+			party[n].slots[i].special[j] = 0;
+		party[n].slots[i].hit = 0;
 		party[n].slots[i].dmg.n = 2;
 		party[n].slots[i].dmg.sides = 2;
 		party[n].slots[i].dmg.base = 0;
-		party[n].slots[i].ff = 0x20;
+		party[n].slots[i].ways = 0x20;
 	}
 	i = party[n].skill[9] / 5;
 	j = party[n].skill[0x1d] / 5;
 	if (party[n].klass == 13 || party[n].klass == 12) {
 		party[n].slots[0].dmg.sides = i / 3 + 2;
-		party[n].slots[0].ff |= 0x40;
-		party[n].slots[0].f4[6] = j + 5;
+		party[n].slots[0].ways |= 0x40;
+		party[n].slots[0].special[6] = j + 5;
 	} else {
 		if (i > 0) {
 			party[n].slots[0].dmg.sides = i / 4 + 1;
-			party[n].slots[0].ff |= 0x40;
+			party[n].slots[0].ways |= 0x40;
 		}
 		if (j > 0)
-			party[n].slots[0].f4[6] = j;
+			party[n].slots[0].special[6] = j;
 	}
 	if (party[n].stats[0] > 15)
 		party[n].slots[0].dmg.base++;
 	if (party[n].stats[0] > 17)
 		party[n].slots[0].dmg.base++;
 	if (party[n].stats[4] > 15)
-		party[n].slots[0].fe -= 5;
+		party[n].slots[0].hit -= 5;
 	if (party[n].stats[4] > 17) {
-		party[n].slots[0].fe -= 5;
-		party[n].slots[1].fe -= 5;
+		party[n].slots[0].hit -= 5;
+		party[n].slots[1].hit -= 5;
 	}
 	party[n].ac[0] = 10;
 	if (party[n].stats[5] > 15)
@@ -852,7 +852,7 @@ int n;
 	if (party[n].race == 5)
 		party[n].ac[0] -= 2;
 	if (party[n].klass == 13 || party[n].klass == 12) {
-		i = party[n].f24 > 20 ? 20 : party[n].f24 / 2;
+		i = party[n].level > 20 ? 20 : party[n].level / 2;
 		i += party[n].skill[16] / 10;
 		party[n].ac[0] -= i;
 	}
@@ -893,10 +893,10 @@ int n;
 		party[n].equip[slot] = 0xff;
 		gift[slot] = 0;
 	}
-	for (slot = 0; slot < party[n].f1ac; slot++)
-		party[n].items[slot].f6[1] &= ~1;
-	party[n].f1a2 = 0;
-	party[n].f1a3 = 0;
+	for (slot = 0; slot < party[n].nitems; slot++)
+		party[n].items[slot].flags &= ~1;
+	party[n].heal = 0;
+	party[n].drain = 0;
 	for (slot = 0; slot < 14; slot++)
 		party[n].resist[slot] = 0;
 	pwin = n % 2 == 0 ? dat_4fba : dat_4fb8;
@@ -980,35 +980,35 @@ int n;
 			if (sel != -1) {
 				k = list[sel];
 				party[n].equip[slot] = k;
-				party[n].items[k].f6[1] |= 1;
+				party[n].items[k].flags |= 1;
 				db_io(1, &rec, party[n].items[k].id, 0);
 				gift[slot] = rec.gift;
 				if (slot == 0 || slot == 1) {
 					party[n].ac[1] -= rec.ac;
-					party[n].slots[slot].fd = rec.fd;
+					party[n].slots[slot].range = rec.range;
 					for (i = 0; i < 8; i++)
-						party[n].slots[slot].f4[i] = rec.special[i];
+						party[n].slots[slot].special[i] = rec.special[i];
 					i = party[n].skill[0x1d] / 5;
 					if (party[n].klass == 12 || party[n].klass == 13)
-						party[n].slots[slot].f4[6] = party[n].slots[slot].f4[6] + i + 5;
+						party[n].slots[slot].special[6] = party[n].slots[slot].special[6] + i + 5;
 					else if (i > 0)
-						party[n].slots[slot].f4[6] += i;
-					party[n].slots[slot].fc = rec.fc;
+						party[n].slots[slot].special[6] += i;
+					party[n].slots[slot].poison = rec.poison;
 					if (rec.kind == 4)
-						party[n].slots[slot].fe = 0 - rec.hit * 5;
+						party[n].slots[slot].hit = 0 - rec.hit * 5;
 					else
-						party[n].slots[slot].fe -= rec.hit * 5;
+						party[n].slots[slot].hit -= rec.hit * 5;
 					party[n].slots[slot].dmg = rec.dmg;
-					party[n].slots[slot].ff = rec.ways;
+					party[n].slots[slot].ways = rec.ways;
 					set_cursor(pwin, slot + 3, n / 2 * 4 + 1);
 					sub_23e3(pwin, (unsigned char)(party[n].items[k].glyph + 1), 4);
 				} else
 					party[n].ac[slot] -= rec.ac;
 				for (i = 1; i < 14; i++)
 					add_resist(n, i, rec.resist[i]);
-				party[n].f1a2 = party[n].f1a2 < rec.heal ? rec.heal : party[n].f1a2;
-				party[n].f1a3 = party[n].f1a3 < rec.drain ? rec.drain : party[n].f1a3;
-				if (slot == 0 && party[n].items[k].f6[1] & 8)
+				party[n].heal = party[n].heal < rec.heal ? rec.heal : party[n].heal;
+				party[n].drain = party[n].drain < rec.drain ? rec.drain : party[n].drain;
+				if (slot == 0 && party[n].items[k].flags & 8)
 					slot++;
 				sort_items(n);
 			}
@@ -1038,15 +1038,15 @@ int n;
 				} else
 					switch (gift[slot]) {
 					case 9:
-						if (party[n].f1a9 < 4)
-							party[n].f1a9 = 4;
+						if (party[n].swings < 4)
+							party[n].swings = 4;
 						break;
 					case 10:
-						if (party[n].f1aa < 4)
-							party[n].f1aa = 4;
+						if (party[n].attacks < 4)
+							party[n].attacks = 4;
 						break;
 					case 11:	/* all better */
-						party[n].f1a1 = 0;
+						party[n].status = 0;
 						for (i = 0; i < 10; i++)
 							party[n].cond[i] = 0;
 						party[n].hp = party[n].maxhp;

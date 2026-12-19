@@ -55,8 +55,8 @@ What worked for WTREA, WMNPC and WPCVW: sketch the whole overlay, put all names 
 
 - **Two source files:** the second half (from CS:b139) has its own copies of `set_cell`, `msg_at`, `msg_puts` and `glyph4_at` (here `cell_set`, `text_at`, `text_puts`, `icon4_at`), and its strings start on a new word at DS:5192. So the original had a separate file there.
 - **Item record** (`struct itemrec`, `db_io` type 1): described now except +49 and flag bits 1, 0x10 and 0x20. `use` 1-6 are the special uses in `use_item`, `gift` the one-time effect when first put on (`equip_menu`: 1-8 a stat, 9 swings, 10 attacks, 11 heal, 12 a year younger, 13 hit points).
-- **Item flags** (`struct item` f6[1]): 1 equipped, 2 cursed, 4 fits the second hand, 8 two hands, 0x40 can't be dropped. The record's own flags use other bits (8 and 4 for the two hands, 2 for can't be dropped).
-- **Levels:** experience tables are `db_io` type 0, 16 longs per class; from level 16 on each level costs the same. After a class change `f1af` keeps the old level, and until it is reached again levels give 1 hit point and no to-hit.
+- **Item flags** (`struct item` `flags`): 1 equipped, 2 cursed, 4 fits the second hand, 8 two hands, 0x40 can't be dropped. The record's own flags use other bits (8 and 4 for the two hands, 2 for can't be dropped).
+- **Levels:** experience tables are `db_io` type 0, 16 longs per class; from level 16 on each level costs the same. After a class change `old_level` keeps the old level, and until it is reached again levels give 1 hit point and no to-hit.
 - **Merging:** nine recipes at DS:0546 (two items, result).
 
 ## Treasure data (WTREA)
@@ -143,7 +143,7 @@ All are in `include/wiz.h`, `include/combat.h` (groups, members, monsters, sprit
   - +7b: `cels[]`
   - +11c: `off[2][5][2]`
   - +134: `n`
-- `struct group` (0x1a0 bytes) and `struct member` (0x2c bytes), in `dat_43a8[7]`. Group 0 is the party, 1-3 (up to 5) the monsters, 6 the allies. Action codes are in `member.f1e` (0 fight, 1 parry, 2 the party runs, 3 spell, 4 item, 5 move in the line, 6 hide, 7 slip away, 8 breath, 10 none), its arguments in `arg[2]`.
+- `struct group` (0x1a0 bytes) and `struct member` (0x2c bytes), in `dat_43a8[7]`. Group 0 is the party, 1-3 (up to 5) the monsters, 6 the allies. Action codes are in `member.action` (0 fight, 1 parry, 2 the party runs, 3 spell, 4 item, 5 move in the line, 6 hide, 7 slip away, 8 breath, 10 none), its arguments in `arg[2]`.
 - `struct monster`: 0xde bytes, in `dat_43b6[7]`. Record 0 is filled with the party member involved while an action runs.
 - `grid[2][5]` (DS:4362) records which group stands at each combat position.
 - `sprites[]` / `nsprites` form the combat draw list.

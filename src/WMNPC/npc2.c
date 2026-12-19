@@ -53,20 +53,20 @@ int n, id, cnt;
 	if (cnt == -1)
 		cnt = roll(rec.charges);
 	fresh = 1;
-	slot = party[n].f1ac;
-	for (i = party[n].f1ac - 1; i >= 0; i--)
+	slot = party[n].nitems;
+	for (i = party[n].nitems - 1; i >= 0; i--)
 		if (party[n].items[i].id == id && dat_00cc[party[n].items[i].kind] == 1
-		    && party[n].items[i].f6[0] + cnt <= 250) {
+		    && party[n].items[i].charges + cnt <= 250) {
 			slot = i;
 			fresh = 0;
 		}
 	if (slot >= 10) {
 		fresh = 2;
-		slot = party[n].f1ad + 10;
-		for (i = party[n].f1ad - 1; i >= 0; i--) {
+		slot = party[n].nbag + 10;
+		for (i = party[n].nbag - 1; i >= 0; i--) {
 			j = i + 10;
 			if (party[n].items[j].id == id && dat_00cc[party[n].items[j].kind] == 1
-			    && party[n].items[j].f6[0] + cnt <= 250) {
+			    && party[n].items[j].charges + cnt <= 250) {
 				slot = j;
 				fresh = 0;
 			}
@@ -76,33 +76,33 @@ int n, id, cnt;
 	}
 	p = &party[n].items[slot];
 	if (fresh > 0) {
-		p->f6[0] = 0;
+		p->charges = 0;
 		if (fresh == 1)
-			party[n].f1ac++;
+			party[n].nitems++;
 		else
-			party[n].f1ad++;
+			party[n].nbag++;
 	}
 	p->id = id;
 	p->kind = rec.kind;
 	p->glyph = rec.glyph;
 	p->weight = rec.weight;
-	p->f6[0] += cnt;
-	p->f6[1] = 0;
+	p->charges += cnt;
+	p->flags = 0;
 	if (rec.flags & 8)
-		p->f6[1] |= 4;
+		p->flags |= 4;
 	if (rec.flags & 4)
-		p->f6[1] |= 8;
+		p->flags |= 8;
 	if (rec.flags & 0x10)
-		p->f6[1] |= 0x10;
+		p->flags |= 0x10;
 	if (rec.flags & 0x20)
-		p->f6[1] |= 0x20;
+		p->flags |= 0x20;
 	if (rec.flags & 2)
-		p->f6[1] |= 0x40;
-	party[n].f20 = 0;
-	for (i = 0; i < party[n].f1ac; i++)
-		party[n].f20 += item_weight(i, n);
-	for (i = 0; i < party[n].f1ad; i++)
-		party[n].f20 += item_weight(i + 10, n);
+		p->flags |= 0x40;
+	party[n].load = 0;
+	for (i = 0; i < party[n].nitems; i++)
+		party[n].load += item_weight(i, n);
+	for (i = 0; i < party[n].nbag; i++)
+		party[n].load += item_weight(i + 10, n);
 	return 0;
 }
 
@@ -112,10 +112,10 @@ int n, id;
 {
 	int i;
 
-	for (i = 0; i < party[n].f1ac; i++)
+	for (i = 0; i < party[n].nitems; i++)
 		if (party[n].items[i].id == id)
 			return i;
-	for (i = 0; i < party[n].f1ad; i++)
+	for (i = 0; i < party[n].nbag; i++)
 		if (party[n].items[i + 10].id == id)
 			return i + 10;
 	return -1;
@@ -223,7 +223,7 @@ int msg, ending;
 		game_state_arg = 12;
 		dat_4f9a = 2;
 		for (i = 0; i < nparty; i++)
-			sub_2881(party[i].f198, ending, 1);
+			sub_2881(party[i].endings, ending, 1);
 		game_state = 6;
 		dat_4fce = 0x12;
 		return 1;
@@ -473,7 +473,7 @@ int who, n;
 			break;
 		case 30:	/* hypnotize the party */
 			for (j = 0; j < nparty; j++)
-				if (party[j].f1a1 == 0) {
+				if (party[j].status == 0) {
 					get_message(0x60c, msg_buf);
 					str_subst(msg_buf, party[j].name, '^');
 					notice(msg_buf, 1);
@@ -484,7 +484,7 @@ int who, n;
 		case 31:	/* bite until someone has item f5, then run script b, else a */
 			x = s[i].a;
 			for (j = 0; j < nparty; j++)
-				if (party[j].f1a1 < 3) {
+				if (party[j].status < 3) {
 					if (has_item(j, 0xf5) != -1) {
 						x = s[i].b;
 						j = nparty;
@@ -739,29 +739,29 @@ int caster, spell, power, target;
 		draw_member(target, show_gold);
 		break;
 	case 0x1a:
-		a = party[target].f1a4 - power;
+		a = party[target].poison - power;
 		if (a <= 0) {
 			a = 0;
 			party[target].cond[5] = 0;
 		}
-		party[target].f1a4 = a;
+		party[target].poison = a;
 		a = party[target].cond[5] - power * 5;
 		if (a <= 0) {
 			a = 0;
-			party[target].f1a4 = 0;
+			party[target].poison = 0;
 		}
 		party[target].cond[5] = a;
 		draw_member(target, show_gold);
 		break;
 	case 0x2e:
-		if (party[target].f1a1 == 2 && power * 3 > 0x15 - party[target].stats[3]) {
+		if (party[target].status == 2 && power * 3 > 0x15 - party[target].stats[3]) {
 			party[target].stats[3]--;
 			if (rnd(0x15) > party[target].stats[3]) {
-				party[target].f1a1 = 3;
+				party[target].status = 3;
 				party[target].hp = 0;
 				party[target].sp = 0;
 			} else
-				party[target].f1a1 = 0;
+				party[target].status = 0;
 		}
 		draw_member(target, show_gold);
 		break;
@@ -790,12 +790,12 @@ int caster, spell, power, target;
 		draw_member(target, show_gold);
 		break;
 	case 0x4d:
-		if (party[target].f1a1 == 3 && power * 3 > 0x12 - party[target].stats[3]) {
+		if (party[target].status == 3 && power * 3 > 0x12 - party[target].stats[3]) {
 			party[target].stats[3]--;
-			party[target].f1a1 = 0;
+			party[target].status = 0;
 			party[target].hp = 1;
 			party[target].sp = party[target].maxsp / 10;
-			party[target].f26++;
+			party[target].lives++;
 		}
 		draw_member(target, show_gold);
 		break;
@@ -813,14 +813,14 @@ int caster, spell, power, target;
 	case 0x51:
 		for (a = 0; a < 6; a++) {
 			b = roll(mkdice(power, 10, 0));
-			party[caster].f28[a].cur += b;
-			if (party[caster].f28[a].cur > party[caster].f28[a].max)
-				party[caster].f28[a].cur = party[caster].f28[a].max;
+			party[caster].mana[a].cur += b;
+			if (party[caster].mana[a].cur > party[caster].mana[a].max)
+				party[caster].mana[a].cur = party[caster].mana[a].max;
 		}
 		draw_member(caster, show_gold);
 		break;
 	case 0x32:	/* charm */
-		a = power * 10 + (party[caster].f24 - npc.level) * 5 + 25;
+		a = power * 10 + (party[caster].level - npc.level) * 5 + 25;
 		if (npc.flags & 4 || rnd(100) > a)
 			npc_notice(0x608, 0);
 		else {
@@ -829,7 +829,7 @@ int caster, spell, power, target;
 		}
 		break;
 	case 0x38:	/* mind read */
-		if (npc.flags & 8 || rnd(party[caster].f24 / 2 + power * 3) < npc.level)
+		if (npc.flags & 8 || rnd(party[caster].level / 2 + power * 3) < npc.level)
 			get_message(0x609, num_buf);
 		else {
 			pick_rumor(rumor, 1);
@@ -945,7 +945,7 @@ int n;
 	put_glyph(win, 0xd, 3, 0x22);
 	for (i = 0; i < 6; i++) {
 		set_cursor(win, i < 3 ? 3 : 9, i % 3 * 2 + 1);
-		print_int(win, party[n].f28[i].cur, 3, dat_0004[i]);
+		print_int(win, party[n].mana[i].cur, 3, dat_0004[i]);
 	}
 	for (i = 0; i < 6; i++)
 		put_char(win, i + 0xf, 3, i + 0x18);
@@ -1134,7 +1134,7 @@ int n;
 			draw_spell_list(win2, n, school, pos, 1, cnt, list);
 			cost = dat_00de[list[pos]].cost;
 			set_cursor(win1, 0x12, 5);
-			if (party[n].f28[school].cur < cost)
+			if (party[n].mana[school].cur < cost)
 				win_puts(win1, "***", dat_0004[school]);
 			else
 				print_int(win1, cost, 3, dat_0004[school]);
@@ -1189,7 +1189,7 @@ int n;
 	sub_2b19(win2);
 	dat_522a = win1;
 	power = 1;
-	maxpow = party[n].f24 - dat_00de[spell].lvl + 1;
+	maxpow = party[n].level - dat_00de[spell].lvl + 1;
 	maxpow = maxpow < 1 ? 1 : maxpow > 6 ? 6 : maxpow;
 	for (c = 0; c < maxpow; c++)
 		sub_0c16(c, win1->x + c + 0xf, win1->y + 3, win1->x + c + 0xf, win1->y + 3);
@@ -1224,7 +1224,7 @@ int n;
 				dat_5232[0][1] = 0;
 				dat_522e[0] = 0;
 				set_cursor(win1, 0x12, 5);
-				if (party[n].f28[school].cur < cost)
+				if (party[n].mana[school].cur < cost)
 					win_puts(win1, "***", dat_0004[school]);
 				else
 					print_int(win1, cost, 3, dat_0004[school]);
@@ -1267,7 +1267,7 @@ int n;
 				}
 				break;
 			}
-	} while (c != 5 || party[n].f28[school].cur < cost);
+	} while (c != 5 || party[n].mana[school].cur < cost);
 	dat_522c = -1;
 	close_window(win1, 0);
 	close_window(win2, 0);
@@ -1316,14 +1316,14 @@ int n, pos, active;
 				win_puts(win, list_name[k], 3);
 				if (dat_00cc[party[n].items[k].kind] == 1) {
 					pad_to(win, 0xf, 3);
-					print_int(win, party[n].items[k].f6[0], 3, 1);
+					print_int(win, party[n].items[k].charges, 3, 1);
 				} else
 					pad_to(win, 0x12, 3);
 			} else {
 				sub_251d(win, list_name[k], 3);
 				if (dat_00cc[party[n].items[k].kind] == 1) {
 					set_cursor(win, 0xf, i + 2);
-					print_int(win, party[n].items[k].f6[0], 3, 0x12);
+					print_int(win, party[n].items[k].charges, 3, 0x12);
 				}
 			}
 			set_cursor(win, 0x12, i + 2);
@@ -1376,12 +1376,12 @@ int n, msg, pos;
 	draw_frame(win2, 0);
 	sel = 0;
 	nlist = 0;
-	for (c = 0; c < party[n].f1ac; c++) {
+	for (c = 0; c < party[n].nitems; c++) {
 		list_item(n, c);
 		if (pos == c)
 			sel = nlist - 1;
 	}
-	for (c = 0; c < party[n].f1ad; c++) {
+	for (c = 0; c < party[n].nbag; c++) {
 		list_item(n, c + 10);
 		if (c + 10 == pos)
 			sel = nlist - 1;
@@ -1490,7 +1490,7 @@ int n;
 	if (spell != -1) {
 		power = spell / 256;
 		spell = spell % 256;
-		party[n].f28[dat_00de[spell].school].cur -= dat_00de[spell].cost * power;
+		party[n].mana[dat_00de[spell].school].cur -= dat_00de[spell].cost * power;
 		cast_effect(n, spell, power, spell_target);
 		party[n].sp -= rnd(power) + dat_00de[spell].lvl + power;
 		if (party[n].sp < 0) {
@@ -1737,7 +1737,7 @@ int n, k;
 	full = rec.charges.n * rec.charges.sides + rec.charges.base;
 	if (full < 1)
 		full = 1;
-	cnt = party[n].items[k].f6[0];
+	cnt = party[n].items[k].charges;
 	if (cnt < 1)
 		cnt = 1;
 	if (dat_00cc[rec.kind] == 1)
@@ -1753,7 +1753,7 @@ int n, k;
 		refuse(0x5ee);
 		return r;
 	}
-	if (party[n].items[k].f6[1] & 1) {
+	if (party[n].items[k].flags & 1) {
 		refuse(0x5f8);
 		return r;
 	}
@@ -1839,7 +1839,7 @@ int n;
 	draw_member(n, show_gold);
 	npc_event(n, 2, (int)(amt / 256), (unsigned char)(amt % 256), 0);
 	if ((k = pick_item(win, n, 0x62c, 0)) != -1) {
-		if (party[n].items[k].f6[1] & 1) {
+		if (party[n].items[k].flags & 1) {
 			refuse(0x5f8);
 			return;
 		}
@@ -1936,7 +1936,7 @@ int n;
 	int x, r;
 	int amt, k, slot, id;
 
-	x = (party[n].f24 - npc.level) * 5 + party[n].skill[0xe] / 2;
+	x = (party[n].level - npc.level) * 5 + party[n].skill[0xe] / 2;
 	if (party[n].klass == 3)
 		x += party[n].stats[4] * 2;
 	else if (party[n].klass == 4 || party[n].klass == 6 || party[n].klass == 13)
@@ -1994,7 +1994,7 @@ int n;
 	int ok;
 
 	ok = 1;
-	if (party[n].f1a1 != 0)
+	if (party[n].status != 0)
 		ok = 0;
 	if (party[n].cond[2] > 0 || party[n].cond[3] > 0)
 		ok = 0;

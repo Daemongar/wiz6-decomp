@@ -3,7 +3,7 @@
 #include "save.h"
 
 extern int dat_4fc4, dat_3596, dat_0846;
-struct rect { unsigned char a, b, c, d; };
+struct rect { unsigned char x1, y1, x2, y2; };
 extern struct rect dat_3598[];
 extern char dat_541e[];
 extern int dat_4fc6;			/* video mode bits */
@@ -231,7 +231,7 @@ struct window *win;
 int x, y;
 char c;
 {
-	win->f10[(win->w * y + x) * 2] = c;
+	win->cells[(win->w * y + x) * 2] = c;
 }
 
 /* Draw the frame of the character sheet. */
@@ -353,9 +353,9 @@ show_pools()
 
 	for (i = 0; i < 6; i++) {
 		set_cursor(sheet, i < 3 ? 3 : 0xd, i % 3 * 2 + 0xe);
-		print_int(sheet, newpc.f28[i].cur, 3, dat_0004[i]);
+		print_int(sheet, newpc.mana[i].cur, 3, dat_0004[i]);
 		win_putc(sheet, '/', 9);
-		print_int(sheet, newpc.f28[i].max, 3, dat_0004[i]);
+		print_int(sheet, newpc.mana[i].max, 3, dat_0004[i]);
 	}
 }
 
@@ -417,12 +417,12 @@ show_sheet()
 	print_int(sheet, (int)(newpc.age / 365), 3, 0xe);
 	set_cursor(sheet, 4, 3);
 	win_putc(sheet, 0x1f, 5);
-	print_int(sheet, newpc.f26, 3, 0xc);
+	print_int(sheet, newpc.lives, 3, 0xc);
 	msg_at(0xc8, sheet, 0xd, 3, 8);
 	sheet->cx++;
-	print_int(sheet, newpc.f24, 3, 9);
+	print_int(sheet, newpc.level, 3, 9);
 	msg_at(0xc9, sheet, 0x19, 1, 0xb);
-	get_message(newpc.klass * 10 + newpc.f1a0 + 0x320, dat_5620);
+	get_message(newpc.klass * 10 + newpc.title + 0x320, dat_5620);
 	set_cursor(sheet, 0x27 - strlen(dat_5620), 1);
 	win_puts(sheet, dat_5620, 3);
 	msg_at(0xca, sheet, 0x19, 2, 0xe);
@@ -995,7 +995,7 @@ struct window *win, *win2;
 			spell_lines(w2, school, pos, 1, cnt, list);
 			cost = dat_00de[list[pos]].cost;
 			set_cursor(w1, 6, 0xe);
-			if (newpc.f28[school].cur < cost)
+			if (newpc.mana[school].cur < cost)
 				win_puts(w1, "***", dat_0004[school]);
 			else
 				print_int(w1, cost, 3, dat_0004[school]);
@@ -1078,7 +1078,7 @@ int kind;
 	lvl = 1;
 	n = 0;
 	for (i = 0; i < 0x52; i++)
-		if ((mask & dat_00de[i].f5) && dat_00de[i].lvl <= lvl &&
+		if ((mask & dat_00de[i].casters) && dat_00de[i].lvl <= lvl &&
 		    sub_28af(saved, i) == 0) {
 			sub_2881(newpc.spells, i, 1);
 			n++;
@@ -1093,22 +1093,22 @@ int kind;
 	print_message(0x2bf, win2, 0x12);
 	sub_31d1(win2);
 	for (i = 0; i < 6; i++) {
-		pools[i] = newpc.f28[i].cur;
-		newpc.f28[i].cur = 999;
+		pools[i] = newpc.mana[i].cur;
+		newpc.mana[i].cur = 999;
 	}
 	while ((spell = pick_spell(win, win2, 0)) == -1)
 		;
 	movmem(saved, newpc.spells, 12);
 	for (i = 0; i < 6; i++)
-		newpc.f28[i].cur = pools[i];
+		newpc.mana[i].cur = pools[i];
 	sub_2881(newpc.spells, spell, 1);
 	i = dat_00de[spell].lvl * 2 + 1;
 	n = dat_00de[spell].school;
-	if (dat_00de[spell].cost > newpc.f28[n].max + i)
-		i = dat_00de[spell].cost - newpc.f28[n].max;
-	newpc.f28[n].max += i;
-	newpc.f28[n].cur += i;
-	newpc.f118[kind]--;
+	if (dat_00de[spell].cost > newpc.mana[n].max + i)
+		i = dat_00de[spell].cost - newpc.mana[n].max;
+	newpc.mana[n].max += i;
+	newpc.mana[n].cur += i;
+	newpc.picks[kind]--;
 	show_pools(win);
 }
 
@@ -1599,30 +1599,30 @@ int id;
 	int n;
 
 	db_io(1, &rec, id, 0);
-	it = &newpc.items[newpc.f1ac];
-	newpc.f1ac++;
-	it->f6[0] = rec.charges.n * rec.charges.sides + rec.charges.base;
+	it = &newpc.items[newpc.nitems];
+	newpc.nitems++;
+	it->charges = rec.charges.n * rec.charges.sides + rec.charges.base;
 	it->id = id;
 	it->kind = rec.kind;
 	it->glyph = rec.glyph;
 	it->weight = rec.weight;
-	it->f6[1] = 0;
+	it->flags = 0;
 	if (rec.flags & 8)
-		it->f6[1] |= 4;
+		it->flags |= 4;
 	if (rec.flags & 4)
-		it->f6[1] |= 8;
+		it->flags |= 8;
 	if (rec.flags & 0x10)
-		it->f6[1] |= 0x10;
+		it->flags |= 0x10;
 	if (rec.flags & 0x20)
-		it->f6[1] |= 0x20;
+		it->flags |= 0x20;
 	if (rec.flags & 2)
-		it->f6[1] |= 0x40;
-	newpc.f20 = 0;
-	for (i = 0; i < newpc.f1ac; i++) {
-		n = newpc.items[i].f6[0];
+		it->flags |= 0x40;
+	newpc.load = 0;
+	for (i = 0; i < newpc.nitems; i++) {
+		n = newpc.items[i].charges;
 		if (n < 1)
 			n = 1;
-		newpc.f20 += newpc.items[i].weight * n;
+		newpc.load += newpc.items[i].weight * n;
 	}
 }
 
@@ -1805,39 +1805,39 @@ init_combat()
 		add_resist(4, 5);
 	}
 	for (i = 0; i < 2; i++) {
-		newpc.slots[i].fd = 0;
-		newpc.slots[i].fc = 0;
+		newpc.slots[i].range = 0;
+		newpc.slots[i].poison = 0;
 		for (j = 0; j < 8; j++)
-			newpc.slots[i].f4[j] = 0;
-		newpc.slots[i].fe = 0;
+			newpc.slots[i].special[j] = 0;
+		newpc.slots[i].hit = 0;
 		newpc.slots[i].dmg.n = 2;
 		newpc.slots[i].dmg.sides = 2;
 		newpc.slots[i].dmg.base = 0;
-		newpc.slots[i].ff = 0x20;
+		newpc.slots[i].ways = 0x20;
 	}
 	i = newpc.skill[9] / 5;
 	j = newpc.skill[0x1d] / 5;
 	if (newpc.klass == 13 || newpc.klass == 12) {
 		newpc.slots[0].dmg.sides = i / 3 + 2;
-		newpc.slots[0].ff |= 0x40;
-		newpc.slots[0].f4[6] = j + 5;
+		newpc.slots[0].ways |= 0x40;
+		newpc.slots[0].special[6] = j + 5;
 	} else {
 		if (i > 0) {
 			newpc.slots[0].dmg.sides = i / 4 + 1;
-			newpc.slots[0].ff |= 0x40;
+			newpc.slots[0].ways |= 0x40;
 		}
 		if (j > 0)
-			newpc.slots[0].f4[6] = j;
+			newpc.slots[0].special[6] = j;
 	}
 	if (newpc.stats[0] > 15)
 		newpc.slots[0].dmg.base++;
 	if (newpc.stats[0] > 17)
 		newpc.slots[0].dmg.base++;
 	if (newpc.stats[4] > 15)
-		newpc.slots[0].fe -= 5;
+		newpc.slots[0].hit -= 5;
 	if (newpc.stats[4] > 17) {
-		newpc.slots[0].fe -= 5;
-		newpc.slots[1].fe -= 5;
+		newpc.slots[0].hit -= 5;
+		newpc.slots[1].hit -= 5;
 	}
 	newpc.ac[0] = 10;
 	if (newpc.stats[5] > 15)
@@ -1938,8 +1938,8 @@ roll_vitals()
 {
 	int hp, sta, load, str, vit;
 
-	newpc.f1a6 = 1;
-	newpc.f1a7 = 10;
+	newpc.rest_hp = 1;
+	newpc.rest_sp = 10;
 	newpc.age = rnd(1000) + 6570;
 	str = newpc.stats[0];
 	vit = newpc.stats[3];
@@ -2021,21 +2021,21 @@ roll_vitals()
 	newpc.maxhp = hp;
 	newpc.sp = sta;
 	newpc.maxsp = sta;
-	newpc.f20 = 0;
-	newpc.f22 = load * 15;
+	newpc.load = 0;
+	newpc.maxload = load * 15;
 	if (newpc.race == 5)
-		newpc.f22 = newpc.f22 * 2 / 3;
+		newpc.maxload = newpc.maxload * 2 / 3;
 }
 
 set_pools(a, b, c, d, e, f)
 int a, b, c, d, e, f;
 {
-	newpc.f11c[0] = a < 1 ? 1 : a;
-	newpc.f11c[1] = b < 1 ? 1 : b;
-	newpc.f11c[2] = c < 1 ? 1 : c;
-	newpc.f11c[3] = d < 1 ? 1 : d;
-	newpc.f11c[4] = e < 1 ? 1 : e;
-	newpc.f11c[5] = f < 1 ? 1 : f;
+	newpc.mana_regen[0] = a < 1 ? 1 : a;
+	newpc.mana_regen[1] = b < 1 ? 1 : b;
+	newpc.mana_regen[2] = c < 1 ? 1 : c;
+	newpc.mana_regen[3] = d < 1 ? 1 : d;
+	newpc.mana_regen[4] = e < 1 ? 1 : e;
+	newpc.mana_regen[5] = f < 1 ? 1 : f;
 }
 
 /* Spells to pick and how fast each pool recovers. */
@@ -2057,33 +2057,33 @@ init_magic()
 		set_pools(b + 1, b + 1, b + 1, b + 1, b + 1, b + 1);
 		break;
 	case 1:
-		newpc.f118[0] = 2;
+		newpc.picks[0] = 2;
 		set_pools(b + 3, b + 3, b + 2, b + 2, b + 2, b + 3);
 		break;
 	case 2:
-		newpc.f118[1] = 2;
+		newpc.picks[1] = 2;
 		set_pools(b + 2, b + 2, b + 3, b + 3, b + 2, b + 3);
 		break;
 	case 4:
 		set_pools(b + 1, b + 1, b + 1, b + 1, b + 1, b + 1);
 		break;
 	case 5:
-		newpc.f118[2] = 2;
+		newpc.picks[2] = 2;
 		set_pools(b + 3, b + 2, b + 3, b + 3, b + 2, b + 2);
 		break;
 	case 6:
 		set_pools(b + 1, b + 1, b + 1, b + 1, b + 1, b + 1);
 		break;
 	case 7:
-		newpc.f118[3] = 2;
+		newpc.picks[3] = 2;
 		set_pools(b + 2, b + 2, b + 2, b + 2, b + 4, b + 2);
 		break;
 	case 8:
 		set_pools(b + 1, b + 1, b + 1, b + 1, b + 1, b + 1);
 		break;
 	case 9:
-		newpc.f118[0] = 1;
-		newpc.f118[1] = 1;
+		newpc.picks[0] = 1;
+		newpc.picks[1] = 1;
 		set_pools(b + 1, b + 1, b + 1, b + 1, b + 3, b + 3);
 		break;
 	case 10:
@@ -2194,19 +2194,19 @@ init_char()
 {
 	int i;
 
-	newpc.f1a9 = 1;
-	newpc.f1aa = 1;
-	newpc.f1ab = newpc.stats[5] + 1;
-	newpc.f1ae = 100;
+	newpc.swings = 1;
+	newpc.attacks = 1;
+	newpc.init = newpc.stats[5] + 1;
+	newpc.hit_pen = 100;
 	roll_vitals();
 	init_magic();
-	newpc.f1a2 = 0;
-	newpc.f1a3 = 0;
-	newpc.f1a5 = 0;
-	newpc.f1a0 = 0;
-	newpc.f24 = 1;
-	newpc.f26 = 1;
-	newpc.f1ac = 0;
+	newpc.heal = 0;
+	newpc.drain = 0;
+	newpc.tiring = 0;
+	newpc.title = 0;
+	newpc.level = 1;
+	newpc.lives = 1;
+	newpc.nitems = 0;
 	for (i = 0; i < 8; i++)
 		newpc.equip[i] = 0xff;
 	init_combat();
@@ -2248,7 +2248,7 @@ int slot;
 	if (newpc.points > 0)
 		skills_screen(prompt_win);
 	for (i = 0; i < 4; i++)
-		while (newpc.f118[i] > 0)
+		while (newpc.picks[i] > 0)
 			learn_spell(sheet, prompt_win, i);
 	sub_32be(prompt_win, 0x20, 3, 0);
 	sub_2b19(prompt_win);

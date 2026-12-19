@@ -43,7 +43,7 @@ extern char *dat_4fbc, *dat_4fbe, *dat_4fa8, *dat_4faa;
 extern struct window *active_window;
 struct window *open_window();
 extern int dat_3596, dat_4fc4, dat_0846;
-struct rect { unsigned char a, b, c, d; };
+struct rect { unsigned char x1, y1, x2, y2; };
 extern struct rect dat_3598[];
 
 /* Wait n*5 ticks animating; Enter or a click cuts it short. */
@@ -578,7 +578,7 @@ extern int dat_4fa4, dat_4fa2, dat_4fa0, dat_4f9e, dat_4f9c, dat_4f9a;
 extern int dat_4f98, dat_4f96, dat_4f94, dat_4f92, dat_4f90, dat_4f8e;
 extern int dat_4f8c;
 extern long dat_4f80, dat_4f7c, dat_4f78;
-extern struct xy dat_4ec8[];
+extern struct timed dat_4ec8[];
 extern int dat_3304, dat_3306, dat_3318, dat_4fc8, disk_id;
 extern long dat_07d2[], dat_080a[];
 
@@ -663,12 +663,12 @@ int mode;
 	for (j = 0; j < 4; j++)
 		strcpy(scen_hdr.dirs[j], hdr.dirs[j]);
 	scen_hdr.sound_mode = hdr.sound_mode;
-	scen_hdr.f199 = hdr.f199;
+	scen_hdr.msg_speed = hdr.msg_speed;
 	scen_hdr.layout = hdr.layout;
-	scen_hdr.f19b = hdr.f19b;
-	scen_hdr.f19c = hdr.f19c;
+	scen_hdr.difficulty = hdr.difficulty;
+	scen_hdr.mouse = hdr.mouse;
 	scen_hdr.adapter = hdr.adapter;
-	dat_4fc8 = scen_hdr.f199;
+	dat_4fc8 = scen_hdr.msg_speed;
 	for (j = 0; j < dat_3318; j++) {
 		if ((n = read(fd, buf1, dat_3304)) <= 0)
 			LOAD_FAILED(0);
@@ -696,12 +696,12 @@ int mode;
 	dat_4f8c = st.old_facing;
 	dat_4f98 = st.last_map;
 	for (i = 0; i < 6; i++) {
-		dat_4ec8[i].a = st.effects[i].a;
-		dat_4ec8[i].b = st.effects[i].b;
+		dat_4ec8[i].time = st.effects[i].time;
+		dat_4ec8[i].power = st.effects[i].power;
 	}
 	dat_4f80 = st.clock;
-	dat_4f7c = st.f20;
-	dat_4f78 = st.f24;
+	dat_4f7c = st.last_rest;
+	dat_4f78 = st.rested;
 	if (mode == 1) {
 		nparty = 0;
 		for (i = 0; i < st.nparty; i++) {
@@ -848,7 +848,7 @@ int n;
 		for (m = 0; m < 3; m++)
 			sub_23e3(win, (unsigned char)(k * 3 + pic + m), 2);
 	}
-	status = dat_0526[party[n].f1a1];
+	status = dat_0526[party[n].status];
 	status = status == 0 && party[n].cond[2] > 0 ? 1 : status;
 	status = status < 2 && party[n].cond[3] > 0 ? 2 : status;
 	set_cursor(win, x + 3, y + 3);
@@ -1452,13 +1452,13 @@ int item, row, color;
 		get_message(scen_hdr.sound_mode + 0x92e, buf);
 		break;
 	case 1:
-		itoa(scen_hdr.f199, buf);
+		itoa(scen_hdr.msg_speed, buf);
 		break;
 	case 2:
-		get_message(scen_hdr.f19b + 0x935, buf);
+		get_message(scen_hdr.difficulty + 0x935, buf);
 		break;
 	case 3:
-		get_message(scen_hdr.f19c + 0x938, buf);
+		get_message(scen_hdr.mouse + 0x938, buf);
 		break;
 	case 4:
 		get_message(scen_hdr.adapter + 0x93b, buf);
@@ -1598,18 +1598,18 @@ options()
 				scen_hdr.sound_mode = (scen_hdr.sound_mode + i + 6) % 6;
 				break;
 			case 1:
-				v = scen_hdr.f199 + i;
+				v = scen_hdr.msg_speed + i;
 				if (v >= 0 && v <= 255)
-					scen_hdr.f199 = v;
+					scen_hdr.msg_speed = v;
 				else
 					play_sound(0);
-				dat_4fc8 = scen_hdr.f199;
+				dat_4fc8 = scen_hdr.msg_speed;
 				break;
 			case 2:
-				scen_hdr.f19b = (scen_hdr.f19b + i + 3) % 3;
+				scen_hdr.difficulty = (scen_hdr.difficulty + i + 3) % 3;
 				break;
 			case 3:
-				scen_hdr.f19c = (scen_hdr.f19c + i + 2) % 2;
+				scen_hdr.mouse = (scen_hdr.mouse + i + 2) % 2;
 				break;
 			case 4:
 				play_sound(0);
@@ -1649,8 +1649,8 @@ options()
 			sub_5211(errmsg, 0);
 		close(dat_4fea);
 	}
-	dat_4fc8 = scen_hdr.f199;
-	if ((dat_4fc6 & 0x1000) && scen_hdr.f19c == 1) {
+	dat_4fc8 = scen_hdr.msg_speed;
+	if ((dat_4fc6 & 0x1000) && scen_hdr.mouse == 1) {
 		if (dat_0846 == 0)
 			sub_36b8();
 		dat_0846 = 1;
