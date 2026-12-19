@@ -1,15 +1,7 @@
 /* WROOT: text windows */
 
-struct window {
-	unsigned char w, h;	/* +00 size in character cells */
-	unsigned char x, y;	/* +02 position */
-	unsigned char color;	/* +04 */
-	unsigned char flags;	/* +05 2: no save-under buffer */
-	unsigned char cx, cy;	/* +06 cursor */
-	char frame[8];		/* +08 frame characters; all 0 = no frame */
-	char f10[4];
-	/* +14: save-under buffer, w*2*h bytes */
-};
+#include "wiz.h"
+
 
 char *malloc();
 

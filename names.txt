@@ -68,3 +68,17 @@ WINIT  CS:4f12 wait_enter
 WINIT  CS:4f57 title                     # game_state 1
 WINIT  CS:535a graveyard                 # game_state 8
 WINIT  CS:54a7 setup_screen              # game_state 2
+WBASE  CS:459a pcfile_io                 # PCFILE.DBS record read/write
+WBASE  CS:4617 anim_wait
+WBASE  CS:469f get_choice
+WROOT  DS:4fd0 pcfile                    # PCFILE.DBS header
+WBASE  DS:5060 anim_tick
+WROOT  DS:3646 anim_frame
+WBASE  DS:5062 anim_y
+WBASE  DS:5064 anim_x
+WBASE  CS:473a show_prompt
+WBASE  CS:4785 draw_menu_item
+WBASE  CS:47c0 menu
+WBASE  CS:4ac2 put_2x2
+WBASE  CS:4b35 put_4x2
+WBASE  CS:4bb2 load_pic

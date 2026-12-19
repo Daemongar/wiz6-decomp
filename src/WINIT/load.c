@@ -62,17 +62,7 @@ char *name;
 	close(fd);
 }
 
-struct picslot {
-	char hdr[4];		/* +000 */
-	long buf;		/* +004 */
-	char pad[300];
-	unsigned char n;	/* +134 */
-	char pad2[5];
-};				/* 0x13a bytes */
 
-extern struct picslot dat_36de[];
-extern int pic_fd;
-extern char dat_432c[], dat_4322[];
 
 load_monster_pic(mon, slot)
 int mon, slot;

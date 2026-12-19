@@ -17,3 +17,26 @@ extern char data_dirs[][20];
 
 char *make_path();
 char sub_2724();
+
+struct window {
+	unsigned char w, h;	/* +00 size in character cells */
+	unsigned char x, y;	/* +02 position */
+	unsigned char color;	/* +04 */
+	unsigned char flags;	/* +05 2: no save-under buffer */
+	unsigned char cx, cy;	/* +06 cursor */
+	char frame[8];		/* +08 frame characters; all 0 = no frame */
+	char f10[4];
+	/* +14: save-under buffer, w*2*h bytes */
+};
+
+struct picslot {
+	char hdr[4];		/* +000 */
+	long buf;		/* +004 */
+	char pad[300];
+	unsigned char n;	/* +134 */
+	char pad2[5];
+};				/* 0x13a bytes */
+extern struct picslot dat_36de[];
+extern unsigned char dat_432c[];	/* picture loaded in each slot, 0xff = none */
+extern char dat_4322[];
+extern int pic_fd;

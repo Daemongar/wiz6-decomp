@@ -285,7 +285,7 @@ extern char *dat_4fa8, *dat_4faa;
 extern char *dat_4fac, *dat_4fb0, *dat_4fb2, *dat_4fb6, *dat_4fb8;
 extern char *dat_4fba, *dat_4fbc;
 extern int dat_43ce, dat_43dc[], dat_433a;
-extern char dat_432c[], dat_4322[], dat_4330[], dat_4326[];
+extern char dat_4330[], dat_4326[];
 
 /* game_state 8: party wiped out; tear down and show the graveyard. */
 graveyard()
