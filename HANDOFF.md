@@ -4,7 +4,7 @@ Where the work stands and how to pick it up. Last updated 2026-12-19.
 
 ## State
 
-- `tools/check_all.sh`: **674 functions match (229,516 bytes), 0 differ** (takes a few seconds). 53 of those bytes are hand-patched in the game (see below).
+- `tools/check_all.sh`: **814 functions match (274,916 bytes), 0 differ** (takes a few seconds). 53 of those bytes are hand-patched in the game (see below).
 - Done (byte-for-byte):
   - WROOT C code (CS:0000-1462)
   - WINIT (`src/WINIT/`)
@@ -16,13 +16,16 @@ Where the work stands and how to pick it up. Last updated 2026-12-19.
   - WPOPS (CS:4572-aa65, 62 functions): `pops.c` (a combat round's commands: party action menu, target picking, then the monsters' and allies' choices), `view.c` (includes `include/mazeview.c`)
   - WMEXE (CS:4572-f2c2, 93 functions): carries out the combat round. `exec1.c` (the physical attack `strike`, side effects of hits, sprites, message printing, use_charge; CS:4572-7230), `exec2.c` (spells `cast_spell`, items, breath, hide/run/move, the round loop `run_round`; CS:7230-d4c9), `view.c`
   - WTREA (CS:4572-ba8f, 85 functions): treasure after a fight (game_state 15) or in the maze (21). `trea.c` (chest menu, trap inspection, disarming and effects, sharing the loot; CS:4572-9c96), `view.c`
-- Not started: WMNPC, WPCVW, and WROOT's hand-written asm (CS:1462-36DC).
+  - WMNPC (CS:4572-f6ca, 140 functions): meeting people in the maze. `npc1.c` (pictures, windows, menus, member items; CS:4572-6a6d), `npc2.c` (`ovmain`, scripts, spells, trade, theft, the main loop; CS:6a6d-bb01), `talk.c` (the typed conversation parser; CS:bb01-d8d1), `view.c`
+- Not started: WPCVW, and WROOT's hand-written asm (CS:1462-36DC).
 - `src/WPCVW/sub_fa10.c` is an early experiment, not real progress.
 - The repo is private on GitHub (Daemongar/wiz6-decomp). Commit and push after each batch. Game files are never committed.
 
 ## Suggested next step
 
-WMNPC (46 KB, 145 functions) next, then WPCVW (48 KB, 104 functions). `tools/shared.py MODULE` compares a module with the others: WMNPC has 48 functions identical to ones elsewhere and 23 close to one, WPCVW 34 and 12. In WTREA the shared ones were copied by script (address map from `shared.py`), the rest written from the sketch, and 50 of 59 matched on the first compile. WMNPC's `ovmain` is at CS:6a6d, not at the start: the code before it (combat sprites, message window, menus) is probably one or more separate source files. Overlays that include `mazeview.c` only need `view.c` plus names.txt entries: CS names at the WMAZE address plus the code delta, and the view's BSS names (vdepth ... vk_sider) at the WMAZE address plus the BSS delta (WDOPT: +0x5b8 code, +0x3d2 BSS; WPOPS: +0x118e code, WDOPT's BSS - 0x398; WTREA: +0x1c00 from WDOPT's code, its BSS - 0x190). Get the deltas by comparing the `draw_maze` disassembly. `struct maze` and `struct mevents` are now in `include/maze.h`; the party position is DS:4f9a (facing), 4f9c (map z), 4f9e (y), 4fa0 (x). Event records: `mevents.n[]` is the event type (dispatcher `run_events`, CS:c8eb).
+WPCVW (48 KB, 104 functions: looking at and managing a party member), the last overlay. `tools/shared.py WPCVW` finds 34 functions identical to ones elsewhere and 12 close to one. After that: WROOT's hand-written asm and the data file formats.
+
+What worked for WTREA and WMNPC: sketch the whole overlay, put all names in `names.txt` with a script, copy the shared functions by script (address map from `shared.py`), write the rest from the sketch in one go, then run `alldiff.sh`. In WMNPC 95 of the 115 functions outside the view matched on the first compile. `tools/msg.py` shows the texts behind message numbers, which explains most of the code. Overlays that include `mazeview.c` only need `view.c` plus names.txt entries: CS names at the WMAZE address plus the code delta, and the view's BSS names (vdepth ... vk_sider) at the WMAZE address plus the BSS delta (WDOPT: +0x5b8 code, +0x3d2 BSS; WPOPS: +0x118e code, WDOPT's BSS - 0x398; WTREA: +0x1c00 from WDOPT's code, its BSS - 0x190; WMNPC: +0x583b from WDOPT's code, its BSS + 0x1692). Get the deltas by comparing the `draw_maze` disassembly. `struct maze` and `struct mevents` are now in `include/maze.h`; the party position is DS:4f9a (facing), 4f9c (map z), 4f9e (y), 4fa0 (x). Event records: `mevents.n[]` is the event type (dispatcher `run_events`, CS:c8eb).
 
 ## Workflow per overlay
 
@@ -49,7 +52,17 @@ WMNPC (46 KB, 145 functions) next, then WPCVW (48 KB, 104 functions). `tools/sha
 
 ## Treasure data (WTREA)
 
-`dat_43c4` is the treasure number (-1 = none; from the maze event or the monster record) and `dat_43c6` the experience won. `db_io` type 7 reads a 0x28-byte record, `struct chest` in `trea.c`: six loot entries (`a`, `b`, kind, percent chance; kind 1 = gold from b to a, 2 = item number a + rnd(b), 4 = experience a * b), a bit set of possible traps at +24, and the chest picture at +27 (0 = no chest). Trap names are messages 0x14b4 + trap number; 0 is no trap.
+`dat_43c4` is the treasure number (-1 = none; from the maze event or the monster record) and `dat_43c6` the experience won. `db_io` type 7 reads a 0x28-byte record, `struct chest` in `wiz.h`: six loot entries (`a`, `b`, kind, percent chance; kind 1 = gold from b to a, 2 = item number a + rnd(b), 4 = experience a * b), a bit set of possible traps at +24, and the chest picture at +27 (0 = no chest). Trap names are messages 0x14b4 + trap number; 0 is no trap.
+
+## People in the maze (WMNPC)
+
+Structures are in `include/npc.h`. `ovmain` is at CS:6a6d, not at the start of the overlay.
+
+- **Record** (`struct npc`, `db_io` type 5, number `npc_num` = DS:433a): name, eight events, 20 script numbers, message numbers for greeting, goodbye, rumors and topics, price percentages, two wanted items, gold, scripts run before each menu, the monster it fights as, picture, level, treasure record of its wares, sound.
+- **Scripts** (`db_io` type 6, eight steps of `int a; unsigned char b, op`): `run_script` has a comment for each of the 45 ops. Return 1 means the meeting is over. Event bits are kept per map (`dat_4eec`, for good in `scen_hdr`) and per npc (`npc_flags`, for good in `dat_34a0`).
+- **Events** (`npc_event`): an action of the party (gave an item or gold, sold, bought, fought, parted, was caught stealing) is looked up in the record and runs a script.
+- **Conversation** (`talk.c`): `expand` replaces synonyms, `parse_word` crosses out words it knows and fills `struct talk`, `clarify` asks back when something is missing, `respond` answers. The vocabulary is in messages 1b58-1c20. Topics are five messages each (word, who, what, how, where): the npc's own first, then the common ones from 1f40. A topic's first character minus a space is a link to an earlier topic with the same answers.
+- **Bug in the game:** `give` does not declare `atol`, so gold is cut to 16 bits: giving 32,768 or more is refused or gives another amount.
 
 ## Codegen rules (Aztec C86 4.10d, default flags)
 
@@ -92,6 +105,8 @@ The longer list is in the README and the memory notes. These are the ones that m
 - **Boolean vs ternary:** `x = a || b;` and `x = a || b ? 1 : 0;` lay the 0 and 1 arms out in opposite order.
 - **Unused locals** still take frame space; pad with them to fix the frame size (WMAZE camp_menu, riddle_ev).
 - **Byte `+=`:** `p->b += rnd(6) + 6` loads the byte first, then calls; `p->b = p->b + rnd(6) + 6` calls first.
+- **Undeclared library functions** return int: `long amt = atol(s)` then shows a `cwd` after the call.
+- **`ax` remembered across an if:** `if (k == 0) x = k;` stores `ax`, `x = 0` stores a constant. `(a - b) * 5` and `a * 5 - b * 5` are not merged, so write what the game computes.
 - **Empty then-branch:** a `jne X ... X: jmp end` chain comes from `if (a || b) ; else if (...)`.
 - **The compiler remembers `ax`/`bx`** across a statement boundary: `x = f(); if (x <= 0)` can compile to a bare `cmp ax,0`.
 - **Struct return** (`struct dice mkdice()`) uses a hidden static in the file's BSS. Add `/* udata: 0xADDR */` to the source so cmatch maps that static to the game's address.

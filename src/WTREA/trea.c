@@ -21,17 +21,6 @@ extern struct dice mkdice();
 struct rect { unsigned char a, b, c, d; };
 extern struct rect dat_3598[];
 
-struct chest {			/* treasure database record (db_io 7), 0x28 bytes */
-	struct {
-		int a, b;
-		unsigned char kind;	/* 1 gold b to a, 2 item a + rnd(b), 4 experience a * b */
-		unsigned char pct;
-	} loot[6];
-	char traps[2];			/* +24: bit set of possible traps */
-	unsigned char f26;
-	unsigned char pic;		/* +27: 0 = not in a chest */
-};
-
 extern int dat_43c4;			/* treasure number, -1 = none */
 extern long dat_43c6;			/* experience won in the fight */
 extern int chest_open, puff_step, trap_step, chest_pic, chest_frame, trap_pic, victim;

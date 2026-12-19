@@ -511,6 +511,217 @@ WMEXE  DS:52fc vk_left
 WMEXE  DS:52fe vk_right
 WMEXE  DS:5300 vk_sidel
 WMEXE  DS:5302 vk_sider
+WMNPC  CS:4572 pick_frames
+WMNPC  CS:46b8 step_anim
+WMNPC  CS:48eb add_sprite
+WMNPC  CS:49db queue_monster
+WMNPC  CS:4c09 draw_sprite
+WMNPC  CS:4def load_music
+WMNPC  CS:4ecb scroll
+WMNPC  CS:4f73 next_line
+WMNPC  CS:4fac gauge
+WMNPC  CS:5078 draw_member
+WMNPC  CS:5382 pool_gold
+WMNPC  CS:53e5 draw_title
+WMNPC  CS:541a prompt
+WMNPC  CS:5488 npc_title
+WMNPC  CS:5508 load_monster_pic
+WMNPC  CS:55dc anim_step
+WMNPC  CS:5690 anim_cycle
+WMNPC  CS:56a1 slide_npc
+WMNPC  CS:578c get_key
+WMNPC  CS:57ac read_line
+WMNPC  CS:5994 get_choice
+WMNPC  CS:5a1e anim_delay
+WMNPC  CS:5a69 wait_enter
+WMNPC  CS:5b21 print_text
+WMNPC  CS:5c61 show_text
+WMNPC  CS:5d0c notice
+WMNPC  CS:5d9b npc_notice
+WMNPC  CS:5dd1 draw_menu_item
+WMNPC  CS:5e0c menu
+WMNPC  CS:62a9 member_name
+WMNPC  CS:62ee choose_member
+WMNPC  CS:66cf roll
+WMNPC  CS:66fe init_slot
+WMNPC  CS:6835 remove_item
+WMNPC  CS:69db use_charge
+WMNPC  CS:6a0e item_weight
+WMNPC  CS:6a6d ovmain
+WMNPC  CS:6a80 give_item
+WMNPC  CS:6d11 has_item
+WMNPC  CS:6d9d open_text
+WMNPC  CS:6de9 close_text
+WMNPC  CS:6e0e story_line
+WMNPC  CS:6e7e story
+WMNPC  CS:7038 run_script
+WMNPC  CS:7f76 npc_event
+WMNPC  CS:80d2 str_lower
+WMNPC  CS:80ff mkdice
+WMNPC  CS:812e adjust
+WMNPC  CS:817e cast_effect
+WMNPC  CS:8822 put_char
+WMNPC  CS:884b put_glyph
+WMNPC  CS:8874 draw_slot
+WMNPC  CS:88c7 draw_frame
+WMNPC  CS:8945 put_cell
+WMNPC  CS:896b draw_shape
+WMNPC  CS:8a3e draw_stats
+WMNPC  CS:8bcd known_spells
+WMNPC  CS:8c28 draw_spell_list
+WMNPC  CS:8ce8 choose_spell
+WMNPC  CS:97c6 npc_enter
+WMNPC  CS:9827 draw_items
+WMNPC  CS:99e6 list_item
+WMNPC  CS:9a42 pick_item
+WMNPC  CS:9e1e use_item
+WMNPC  CS:9edb cast_menu
+WMNPC  CS:9fcf draw_wares
+WMNPC  CS:a206 list_wares
+WMNPC  CS:a247 price_wares
+WMNPC  CS:a378 pick_ware
+WMNPC  CS:a645 refuse
+WMNPC  CS:a69b buy
+WMNPC  CS:a76f buy_menu
+WMNPC  CS:a805 sell
+WMNPC  CS:aae4 sell_menu
+WMNPC  CS:ab2a give
+WMNPC  CS:ae76 menu_pos
+WMNPC  CS:aeb5 trade
+WMNPC  CS:b047 steal
+WMNPC  CS:b2fd can_act
+WMNPC  CS:b344 npc_menu
+WMNPC  CS:b805 load_wares
+WMNPC  CS:b8de npc_init
+WMNPC  CS:ba00 npc_exit
+WMNPC  CS:ba7d npc_main
+WMNPC  CS:bb01 blank_out
+WMNPC  CS:bb28 set_question
+WMNPC  CS:bb9a strip_punct
+WMNPC  CS:bbfa singular
+WMNPC  CS:bcec plural
+WMNPC  CS:be7a word_form
+WMNPC  CS:bea1 find_topic
+WMNPC  CS:bf7f find_word
+WMNPC  CS:c0d9 match_word
+WMNPC  CS:c115 swap_person
+WMNPC  CS:c16d pick_rumor
+WMNPC  CS:c282 word_end
+WMNPC  CS:c2bf synonym
+WMNPC  CS:c3eb expand
+WMNPC  CS:c4c9 parse_word
+WMNPC  CS:c7d9 say
+WMNPC  CS:c95b say_about
+WMNPC  CS:c999 say_lines
+WMNPC  CS:c9d7 clarify
+WMNPC  CS:cb7f reply_phrase
+WMNPC  CS:cd43 say_topic
+WMNPC  CS:cdb0 topic_msg
+WMNPC  CS:cde1 reply_topic
+WMNPC  CS:d291 respond
+WMNPC  CS:d2d3 load_topics
+WMNPC  CS:d392 load_pronouns
+WMNPC  CS:d3f3 load_words
+WMNPC  CS:d431 load_synonyms
+WMNPC  CS:d46f load_vocab
+WMNPC  CS:d53a ask
+WMNPC  CS:d674 converse
+WMNPC  CS:d8d1 in_region
+WMNPC  CS:d90e locate
+WMNPC  CS:d9c5 find_event
+WMNPC  CS:da34 seen_bit
+WMNPC  CS:da99 map_bit2
+WMNPC  CS:dafe step_pos
+WMNPC  CS:db7f look_side
+WMNPC  CS:df68 face_a
+WMNPC  CS:e125 face_b
+WMNPC  CS:e2e4 queue_glyph
+WMNPC  CS:e3c3 draw_square
+WMNPC  CS:e90b draw_ahead
+WMNPC  CS:eafa draw_sidewall
+WMNPC  CS:ebe9 occl_ahead
+WMNPC  CS:ec4c occl_left
+WMNPC  CS:ec7d occl_right
+WMNPC  CS:ecae occl_al
+WMNPC  CS:ecdb occl_al2
+WMNPC  CS:ed0d occl_ar2
+WMNPC  CS:ed3f occl_ar
+WMNPC  CS:ed6c draw_icons
+WMNPC  CS:ee2e draw_maze
+WMNPC  CS:f6be show_maze
+WMNPC  DS:50de pose                      # int [10][5]: frame each figure is held in, 0 = any
+WMNPC  DS:5142 hide_part                 # 1 changes which parts of pictures 28 and 36 show
+WMNPC  DS:5144 text_margin
+WMNPC  DS:5146 npc                       # struct npc
+WMNPC  DS:51d4 msg_buf
+WMNPC  DS:5224 npc_sound                 # 0 = none
+WMNPC  DS:5262 text_bottom               # last line of the text window
+WMNPC  DS:5264 text_win                  # 0 = not open
+WMNPC  DS:5266 text_row
+WMNPC  DS:5268 text_col
+WMNPC  DS:526a menu_keys
+WMNPC  DS:5274 npc_num
+WMNPC  DS:5276 npc_leaves                # 1: the npc walks off afterwards
+WMNPC  DS:5278 npc_flags                 # its event bits
+WMNPC  DS:527a show_gold                 # 1: panels show gold instead of names
+WMNPC  DS:527c num_buf
+WMNPC  DS:52cc gold_given
+WMNPC  DS:52d0 charm                     # added to the npc's liking for the party
+WMNPC  DS:52d2 rumor
+WMNPC  DS:5322 spell_target
+WMNPC  DS:5324 nlist
+WMNPC  DS:5326 list                      # item slots on show
+WMNPC  DS:5352 list_name                 # char [][16]
+WMNPC  DS:54b2 nwares
+WMNPC  DS:54b4 ware
+WMNPC  DS:54f0 ware_name                 # char [30][16]
+WMNPC  DS:56d0 ware_kind
+WMNPC  DS:56ee ware_count
+WMNPC  DS:572a ware_icon
+WMNPC  DS:5748 ware_class                # char [30][2]: classes able to use it
+WMNPC  DS:5784 ware_race
+WMNPC  DS:57c0 ware_sex
+WMNPC  DS:57de ware_price                # long
+WMNPC  DS:5856 stock                     # int [30]: items for sale, 0 = sold
+WMNPC  DS:5892 steal_heat                # makes each further try harder
+WMNPC  DS:5894 talk                      # struct talk: the sentence being parsed
+WMNPC  DS:58d6 asked                     # 1: it had a question mark
+WMNPC  DS:58d8 topics
+WMNPC  DS:60a8 ntopics
+WMNPC  DS:60aa verbs                     # TELL IS ARE AM HAVE WANT GIVE TAKE USE GET
+WMNPC  DS:610e fillers                   # OF THE ABOUT FOR A AN SOME
+WMNPC  DS:6154 phrases                   # HI BYE YES NO MAYBE THANK SHIT FORGET HELP HA
+WMNPC  DS:61b8 auxiliaries               # DO CAN WILL MAY SHALL WOULD SHOULD
+WMNPC  DS:61fe pronouns                  # what the party calls it, what the npc does
+WMNPC  DS:6262 questions                 # WHO WHAT WHEN WHERE WHICH WHY HOW
+WMNPC  DS:62a8 references                # IT THIS THAT ...
+WMNPC  DS:6316 syn_table                 # "WORD/SYNONYM/SYNONYM/"
+WMNPC  DS:6a82 last_kind                 # of the word before, as parse_word returns it
+WMNPC  DS:6a84 word_not
+WMNPC  DS:6a8e word_to
+WMNPC  DS:6a98 msg_hi
+WMNPC  DS:6a9a msg_bye
+WMNPC  DS:6a9c speaker
+WMNPC  DS:6a9e nown                      # topics of the npc's own, before the common ones
+WMNPC  DS:6aa0 own_msgs
+WMNPC  DS:6aa2 common_msgs
+WMNPC  DS:6aa4 vdepth
+WMNPC  DS:6aa6 view_a
+WMNPC  DS:6ab2 view_b
+WMNPC  DS:6aca view_c
+WMNPC  DS:6ad6 vis
+WMNPC  DS:6b0e view_d
+WMNPC  DS:6b1a view_e
+WMNPC  DS:6b32 ndq
+WMNPC  DS:6b34 dq
+WMNPC  DS:6c7e vparity
+WMNPC  DS:6c80 vparity2
+WMNPC  DS:6c82 vmaxdepth
+WMNPC  DS:6c84 vk_ahead
+WMNPC  DS:6c86 vk_left
+WMNPC  DS:6c88 vk_right
+WMNPC  DS:6c8a vk_sidel
+WMNPC  DS:6c8c vk_sider
 WPCMK  CS:457f pcfile_io
 WPCMK  CS:45fc choose_key
 WPCMK  CS:4654 read_line
@@ -676,7 +887,6 @@ WPOPS  DS:525c vk_left
 WPOPS  DS:525e vk_right
 WPOPS  DS:5260 vk_sidel
 WPOPS  DS:5262 vk_sider
-WTREA  CS:4572 ovmain
 WTREA  CS:45de draw_puff
 WTREA  CS:4695 show_trap
 WTREA  CS:4811 show_chest

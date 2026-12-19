@@ -102,6 +102,11 @@ closest function elsewhere for each of a module's functions (1.000 = same instru
 `tools/shared.py WTREA WDOPT:46ae:4bb5` prints how the addresses in one pair differ, so the
 finished C can be copied with a search and replace.
 
+### Messages
+
+`python3 -I tools/msg.py 5dc-5e7` prints messages from your copy's MSG.DBS by hex number, which
+helps to name things: code refers to all its text by number. Don't commit its output.
+
 ### Matching decompilation
 
 Source lives in `src/<MODULE>/*.c`, written in K&R C for Aztec C86 4.10d. Check it with
@@ -156,7 +161,8 @@ Rules:
 - [x] WPOPS overlay: combat round commands (62 functions, CS:4572-aa65)
 - [x] WMEXE overlay: carries out the combat round: attacks, spells, items, breath (93 functions, CS:4572-f2c2)
 - [x] WTREA overlay: treasure: chests and their traps, sharing gold, experience and items (85 functions, CS:4572-ba8f)
-- [ ] Other overlays (WMNPC, WPCVW)
+- [x] WMNPC overlay: meeting people: their scripts, trade, theft, spells and typed conversation (140 functions, CS:4572-f6ca)
+- [ ] WPCVW overlay
 - [x] Name sync between `names.txt` and all Ghidra programs (`tools/sync_names.sh`)
 - [ ] Name game functions and globals
 - [ ] Data file formats (SCENARIO.DBS, MSG.DBS, *.PIC, *.SND, saves)

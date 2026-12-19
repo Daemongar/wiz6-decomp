@@ -44,7 +44,7 @@ def main():
         by_addr.setdefault((seg, off), n)
     code, _ = module_images(module)
     starts = function_starts(module)
-    tmp = os.path.join(BUILD, "cmatch", "_dis.bin")
+    tmp = os.path.join(BUILD, "cmatch", f"_dis{os.getpid()}.bin")   # several may run at once
     os.makedirs(os.path.dirname(tmp), exist_ok=True)
     open(tmp, "wb").write(code)
 
@@ -74,6 +74,7 @@ def main():
             print("-- ghidra:")
             print(decomp_of(module, a))
         print()
+    os.remove(tmp)
 
 
 if __name__ == "__main__":

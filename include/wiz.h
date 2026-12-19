@@ -69,7 +69,8 @@ struct pc {			/* party member, 0x1b0 bytes */
 	unsigned char resist[0xe];	/* +152: in percent */
 	char ac[8];			/* +160: 0 natural, 2 shield?, 3-7 by body part */
 	char react[0x20];		/* +168: from karma */
-	char spells[0x14];		/* +188: bit set of known spells */
+	char spells[0x10];		/* +188: bit set of known spells */
+	char f198[4];			/* +198: bit set of endings reached */
 	unsigned char portrait;		/* +19c */
 	unsigned char race;		/* +19d */
 	unsigned char sex;		/* +19e: 1 female */
@@ -118,17 +119,31 @@ struct spell {
 extern struct spell dat_00de[];		/* by spell number */
 
 struct itemrec {			/* item database record, 0x4a bytes */
-	char name[0x14];
+	char name[16];
+	long price;			/* +10: each, or for a full set */
 	struct dice charges;		/* +14 */
 	int lvl;			/* +18 */
 	unsigned char fl1, fl2;		/* +1a */
 	int spell;			/* +1c: power * 256 + spell */
 	int weight;			/* +1e */
-	char f20[0x1b];
-	unsigned char flags;		/* +3b */
+	char f20[0x16];
+	char classes[2], races[2];	/* +36: bit sets of who can use it */
+	char sexes;			/* +3a */
+	unsigned char flags;		/* +3b: 2 = can't be given up */
 	unsigned char kind, glyph;	/* +3c */
 	char f3e[7];
 	unsigned char use;		/* +45: special effect when used */
 	char f46[4];
 };
 extern unsigned char dat_00cc[];	/* by item kind: 1 = has charges */
+
+struct chest {			/* treasure database record (db_io 7), 0x28 bytes */
+	struct {
+		int a, b;
+		unsigned char kind;	/* 1 gold b to a, 2 item a + rnd(b), 4 experience a * b */
+		unsigned char pct;
+	} loot[6];
+	char traps[2];			/* +24: bit set of possible traps */
+	unsigned char f26;
+	unsigned char pic;		/* +27: 0 = not in a chest */
+};
