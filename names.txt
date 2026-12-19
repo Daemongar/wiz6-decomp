@@ -47,18 +47,24 @@ WROOT  DS:3300 db_recsize
 WROOT  DS:3338 db_packed
 WROOT  DS:3342 active_window
 WROOT  DS:3344 sounds                    # 12-byte records
+WROOT  DS:33ec music                     # struct sound
 WROOT  DS:3540 data_dirs                 # char [][20]
 WROOT  DS:3590 sound_mode
 WROOT  DS:35ea path_buf
 WROOT  DS:363a game_state                # selects the overlay main() runs next
 WROOT  DS:363c game_state_arg
+WROOT  DS:4336 cur_music
 WROOT  DS:4fe8 pic_fd
 WINIT  CS:45a3 load_file
 WINIT  CS:469f read_file_into
 WINIT  CS:4721 load_monster_pic
 WINIT  CS:47f5 load_sounds               # SOUNDnn.SND for records 0..n-1
 WINIT  CS:48ee load_music                # one sound into slot 14
-WROOT  DS:4336 cur_music
-WROOT  DS:33ec music                     # struct sound
 WINIT  CS:49ca show_credits
 WINIT  CS:4a89 startup                   # game_state 0
+WINIT  CS:4e5b show_picture
+WINIT  CS:4ee0 draw_glyph
+WINIT  CS:4f12 wait_enter
+WINIT  CS:4f57 title                     # game_state 1
+WINIT  CS:535a graveyard                 # game_state 8
+WINIT  CS:54a7 setup_screen              # game_state 2

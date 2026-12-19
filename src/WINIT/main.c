@@ -6,16 +6,16 @@ ovmain()
 {
 	switch (game_state) {
 	case 0:
-		sub_4a89();
+		startup();
 		break;
 	case 1:
-		sub_4f57();
+		title();
 		break;
 	case 8:
-		sub_535a();
+		graveyard();
 		break;
 	case 2:
-		sub_54a7();
+		setup_screen();
 		break;
 	}
 	return 0;
