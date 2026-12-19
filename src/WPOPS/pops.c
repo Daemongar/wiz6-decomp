@@ -1313,8 +1313,8 @@ struct window *win;
 		if (m->f24 > 0)
 			m->f25 = rnd(init / 2) + rnd(20) + init / 2;
 		m->f21 = 0;
-		m->f1c = 0;
-		m->f1d = 1;
+		m->hand[0] = 0;
+		m->hand[1] = 1;
 		if ((natt = party[n].f1aa + dat_43a8[0]->m[n].f29 / 10) < 1)
 			natt = 1;
 		if (natt > 4)
@@ -1488,8 +1488,8 @@ struct window *win;
 				}
 			} while (redo == 1);
 			if (back == 0) {
-				dat_43a8[0]->m[n].fa = arg;
-				dat_43a8[0]->m[n].fc = -1;
+				dat_43a8[0]->m[n].arg[0] = arg;
+				dat_43a8[0]->m[n].arg[1] = -1;
 				dat_43a8[0]->m[n].f1e = act;
 				if ((tgt = dat_43a8[0]->m[n].f1f) >= 1 && tgt <= 5)
 					dat_43a8[0]->m[n].f20 = pick_target(n, (unsigned char)tgt);
@@ -1497,11 +1497,11 @@ struct window *win;
 				if (act == 0) {
 					if (w1 == 0xff && party[n].equip[0] == 0xff) {
 						if ((i = rnd_bit(&party[n].slots[0].ff)) != -1)
-							dat_43a8[0]->m[n].fc = i;
+							dat_43a8[0]->m[n].arg[1] = i;
 					} else if (w1 != 0xff) {
 						if (party[n].items[w1].kind == 2 || party[n].items[w1].kind == 12
 						    || party[n].items[w1].kind == 16)
-							dat_43a8[0]->m[n].fc = 4;
+							dat_43a8[0]->m[n].arg[1] = 4;
 						else if (party[n].items[w1].kind < 2
 						    && (party[n].slots[1].fd == 1 || n < 3 && tgt < 3)) {
 							tries = 0;
@@ -1512,7 +1512,7 @@ struct window *win;
 							if (i == 4)
 								i = -1;
 							if (i != -1)
-								dat_43a8[0]->m[n].fc = i;
+								dat_43a8[0]->m[n].arg[1] = i;
 						}
 					}
 				}
@@ -1552,7 +1552,7 @@ struct window *win;
 		if (dat_43a8[0]->m[n].f1e == 1 || dat_43a8[0]->m[n].f1e == 5)
 			dat_43a8[0]->m[n].f18[0] = 1;
 		if (dat_43a8[0]->m[n].f1e == 0) {
-			if (dat_43a8[0]->m[n].fc == -1) {
+			if (dat_43a8[0]->m[n].arg[1] == -1) {
 				dat_43a8[0]->m[n].f18[1] = 0;
 				dat_43a8[0]->m[n].f18[3] = 0;
 			}
@@ -1609,12 +1609,12 @@ int g, target;
 		if (m->f24 > 0)
 			m->f25 = rnd(init / 2) + rnd(20) + init / 2;
 		m->f21 = 0;
-		m->f1c = pick_attack(g);
+		m->hand[0] = pick_attack(g);
 		n = 0;
 		do {
-			m->f1d = pick_attack(g);
+			m->hand[1] = pick_attack(g);
 			n++;
-		} while (m->f1d == m->f1c && n < 3);
+		} while (m->hand[1] == m->hand[0] && n < 3);
 		for (k = 0; k < 4; k++)
 			if (dat_43b6[g]->fd5 <= k || m->f22 >= 2 || m->cond[3] > 0 || m->cond[2] > 0)
 				m->f18[k] = 0;
@@ -1656,17 +1656,17 @@ int g, target;
 			t = t < 1 ? 1 : t > 6 ? 6 : t;
 			while (rnd(m->f0) + 1 < t)
 				t--;
-			m->fa = (t << 8) + spell;
+			m->arg[0] = (t << 8) + spell;
 		}
 		if (act == -1 && rnd(100) < dat_43b6[g]->faa) {
 			act = 8;
 			m->f1e = 8;
-			m->fa = dat_43b6[g]->fd8;
+			m->arg[0] = dat_43b6[g]->fd8;
 		}
 		if (act == -1) {
 			t = 0;
 			if (m->f22 < 2 && m->cond[3] == 0 && m->cond[2] == 0) {
-				a = m->f1c;
+				a = m->hand[0];
 				if (g == 6)
 					t = 9;
 				else if (g < 3 || dat_43b6[g]->att[a].fd > 1) {
@@ -1685,26 +1685,26 @@ int g, target;
 				m->f1e = 0;
 				m->f1f = target;
 				m->f20 = rnd(cnt);
-				a = m->f1c;
+				a = m->hand[0];
 				if (dat_43b6[g]->f80[a] == 2)
-					m->fa = 4;
+					m->arg[0] = 4;
 				else if (dat_43b6[g]->f80[a] == 3)
-					m->fa = 8;
+					m->arg[0] = 8;
 				else
-					m->fa = rnd_bit(&dat_43b6[g]->att[a].ff);
+					m->arg[0] = rnd_bit(&dat_43b6[g]->att[a].ff);
 			} else
 				m->f18[0] = 0;
 		}
-		m->fc = -1;
+		m->arg[1] = -1;
 		if (m->f1e == 0) {
-			a = m->f1d;
+			a = m->hand[1];
 			if (g < 3 || dat_43b6[g]->att[a].fd > 1) {
 				if (dat_43b6[g]->f80[a] == 2)
-					m->fc = 4;
+					m->arg[1] = 4;
 				else if (dat_43b6[g]->f80[a] == 3)
-					m->fc = 8;
+					m->arg[1] = 8;
 				else
-					m->fc = rnd_bit(&dat_43b6[g]->att[a].ff);
+					m->arg[1] = rnd_bit(&dat_43b6[g]->att[a].ff);
 			} else {
 				m->f18[1] = 0;
 				m->f18[3] = 0;

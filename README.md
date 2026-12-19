@@ -89,6 +89,12 @@ Modules already in the project are skipped so your GUI annotations survive. Use
 `FORCE=1 tools/ghidra_import.sh MODULE` to re-import one (this discards its edits).
 Ghidra is taken from `~/.local/ghidra_12.1.4_PUBLIC` (override with `GHIDRA=`).
 
+### Sketches
+
+`python3 -I tools/sketch.py MODULE ADDR|all` prints pseudo-C for one function or a whole
+overlay, folded from Aztec's code patterns with the known struct fields filled in. It is the
+quickest starting point for writing the C.
+
 ### Matching decompilation
 
 Source lives in `src/<MODULE>/*.c`, written in K&R C for Aztec C86 4.10d. Check it with
@@ -117,6 +123,9 @@ Rules:
   `names.txt` name. Library functions use their normal names (`open`, `strcpy`, …).
 - A file's functions must be consecutive in the game, in file order.
 - Declare game globals `extern`. Locals are allocated downwards in declaration order.
+- Where the game's machine code was edited by hand after compiling, no C can match. Mark it
+  `/* patched: 0xFROM-0xTO why */`; differences there are reported as hand-patched, and the
+  size must still be equal. Known cases: two in WMEXE (`cast_spell`, `act`).
 - Compiler flags go in a `/* cflags: ... */` comment. So far everything matches with no flags.
 
 `tools/dosrun.sh WORKDIR 'cmd' …` runs DOS commands with the Aztec environment set
@@ -137,7 +146,8 @@ Rules:
 - [x] WDOPT overlay C code (CS:4572-9e8f, 69 functions: Use and Cast menus, spell effects, automap) matches
 - [x] WPCMK overlay C code (CS:4572-a168, 75 functions: character creation and roster) matches
 - [x] WPOPS overlay: combat round commands (62 functions, CS:4572-aa65)
-- [ ] Other overlays (WTREA, WMEXE, WMNPC, WPCVW)
+- [x] WMEXE overlay: carries out the combat round: attacks, spells, items, breath (93 functions, CS:4572-f2c2)
+- [ ] Other overlays (WTREA, WMNPC, WPCVW)
 - [x] Name sync between `names.txt` and all Ghidra programs (`tools/sync_names.sh`)
 - [ ] Name game functions and globals
 - [ ] Data file formats (SCENARIO.DBS, MSG.DBS, *.PIC, *.SND, saves)

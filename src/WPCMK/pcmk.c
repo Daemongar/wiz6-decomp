@@ -434,7 +434,7 @@ show_sheet()
 	print_long(sheet, newpc.exp, 10, 6);
 	msg_at(0xcb, sheet, 0x19, 3, 0xe);
 	sheet->cx++;
-	print_long(sheet, newpc.gold, 10, 6);
+	print_long(sheet, newpc.kills, 10, 6);
 	glyph2_at(sheet, 1, 0xe, 0x23);
 	glyph2_at(sheet, 1, 0x10, 0x24);
 	glyph2_at(sheet, 1, 0x12, 0x25);
@@ -1814,29 +1814,29 @@ init_combat()
 		for (j = 0; j < 8; j++)
 			newpc.slots[i].f4[j] = 0;
 		newpc.slots[i].fe = 0;
-		newpc.slots[i].f2 = 2;
-		newpc.slots[i].f3 = 2;
-		newpc.slots[i].f0 = 0;
+		newpc.slots[i].dmg.n = 2;
+		newpc.slots[i].dmg.sides = 2;
+		newpc.slots[i].dmg.base = 0;
 		newpc.slots[i].ff = 0x20;
 	}
 	i = newpc.skill[9] / 5;
 	j = newpc.skill[0x1d] / 5;
 	if (newpc.klass == 13 || newpc.klass == 12) {
-		newpc.slots[0].f3 = i / 3 + 2;
+		newpc.slots[0].dmg.sides = i / 3 + 2;
 		newpc.slots[0].ff |= 0x40;
 		newpc.slots[0].f4[6] = j + 5;
 	} else {
 		if (i > 0) {
-			newpc.slots[0].f3 = i / 4 + 1;
+			newpc.slots[0].dmg.sides = i / 4 + 1;
 			newpc.slots[0].ff |= 0x40;
 		}
 		if (j > 0)
 			newpc.slots[0].f4[6] = j;
 	}
 	if (newpc.stats[0] > 15)
-		newpc.slots[0].f0++;
+		newpc.slots[0].dmg.base++;
 	if (newpc.stats[0] > 17)
-		newpc.slots[0].f0++;
+		newpc.slots[0].dmg.base++;
 	if (newpc.stats[4] > 15)
 		newpc.slots[0].fe -= 5;
 	if (newpc.stats[4] > 17) {

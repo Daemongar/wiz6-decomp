@@ -273,19 +273,19 @@ init_slot(n, s)
 	for (i = 0; i < 8; i++)
 		party[n].slots[s].f4[i] = 0;
 	party[n].slots[s].fe = 0;
-	party[n].slots[s].f2 = 2;
-	party[n].slots[s].f3 = 2;
-	party[n].slots[s].f0 = 0;
+	party[n].slots[s].dmg.n = 2;
+	party[n].slots[s].dmg.sides = 2;
+	party[n].slots[s].dmg.base = 0;
 	party[n].slots[s].ff = 0x20;
 	a = party[n].skill[9] / 5;
 	i = party[n].skill[0x1d] / 5;
 	if (party[n].klass == 13 || party[n].klass == 12) {
-		party[n].slots[s].f3 = a / 3 + 2;
+		party[n].slots[s].dmg.sides = a / 3 + 2;
 		party[n].slots[s].ff |= 0x40;
 		party[n].slots[s].f4[6] = i + 5;
 	} else {
 		if (a > 0) {
-			party[n].slots[s].f3 = a / 4 + 1;
+			party[n].slots[s].dmg.sides = a / 4 + 1;
 			party[n].slots[s].ff |= 0x40;
 		}
 		if (i > 0)

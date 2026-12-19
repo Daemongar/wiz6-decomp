@@ -4,7 +4,7 @@ Where the work stands and how to pick it up. Last updated 2026-12-19.
 
 ## State
 
-- `tools/check_all.sh`: **496 functions match (155,167 bytes), 0 differ** (takes a few seconds).
+- `tools/check_all.sh`: **589 functions match (199,535 bytes), 0 differ** (takes a few seconds). 66 of those bytes are hand-patched in the game (see below).
 - Done (byte-for-byte):
   - WROOT C code (CS:0000-1462)
   - WINIT (`src/WINIT/`)
@@ -14,35 +14,37 @@ Where the work stands and how to pick it up. Last updated 2026-12-19.
   - WDOPT (CS:4572-9e8f, 69 functions): `dopt.c` (the out-of-combat Use and Cast menus, spell effects, the automap, spell and item lists), `view.c` (includes `include/mazeview.c`)
   - WPCMK (CS:4572-a168, 75 functions): `pcmk.c` (character creation: roster, race/sex/class, bonus and skill points, starting spells and items)
   - WPOPS (CS:4572-aa65, 62 functions): `pops.c` (a combat round's commands: party action menu, target picking, then the monsters' and allies' choices), `view.c` (includes `include/mazeview.c`)
-- Not started: WTREA, WMEXE, WMNPC, WPCVW, and WROOT's hand-written asm (CS:1462-36DC).
+  - WMEXE (CS:4572-f2c2, 93 functions): carries out the combat round. `exec1.c` (the physical attack `strike`, side effects of hits, sprites, message printing, use_charge; CS:4572-7230), `exec2.c` (spells `cast_spell`, items, breath, hide/run/move, the round loop `run_round`; CS:7230-d4c9), `view.c`
+- Not started: WTREA, WMNPC, WPCVW, and WROOT's hand-written asm (CS:1462-36DC).
 - `src/WPCVW/sub_fa10.c` is an early experiment, not real progress.
 - The repo is private on GitHub (Daemongar/wiz6-decomp). Commit and push after each batch. Game files are never committed.
 
 ## Suggested next step
 
-Pick the next overlay by size: WTREA (30 KB), then WMEXE, WMNPC, WPCVW. Compare its functions with the finished modules first: WPOPS shared 23 with the maze view, 11 with WDOPT and 6 with WMELE, so over half needed no new work. WMEXE (game_state 13, presumably) should reuse the sprite functions in `mele.c`/`pops.c`. Overlays that include `mazeview.c` only need `view.c` plus names.txt entries: CS names at the WMAZE address plus the code delta, and the view's BSS names (vdepth ... vk_sider) at the WMAZE address plus the BSS delta (WDOPT: +0x5b8 code, +0x3d2 BSS; WPOPS: +0x118e code, WDOPT's BSS - 0x398). Get the deltas by comparing the `draw_maze` disassembly. `struct maze` and `struct mevents` are now in `include/maze.h`; the party position is DS:4f9a (facing), 4f9c (map z), 4f9e (y), 4fa0 (x). Event records: `mevents.n[]` is the event type (dispatcher `run_events`, CS:c8eb).
+Pick the next overlay by size: WTREA (30 KB), then WMNPC, WPCVW. Compare its functions with the finished modules first: WPOPS shared 23 with the maze view, 11 with WDOPT and 6 with WMELE, so over half needed no new work. Overlays that include `mazeview.c` only need `view.c` plus names.txt entries: CS names at the WMAZE address plus the code delta, and the view's BSS names (vdepth ... vk_sider) at the WMAZE address plus the BSS delta (WDOPT: +0x5b8 code, +0x3d2 BSS; WPOPS: +0x118e code, WDOPT's BSS - 0x398). Get the deltas by comparing the `draw_maze` disassembly. `struct maze` and `struct mevents` are now in `include/maze.h`; the party position is DS:4f9a (facing), 4f9c (map z), 4f9e (y), 4fa0 (x). Event records: `mevents.n[]` is the event type (dispatcher `run_events`, CS:c8eb).
 
 ## Workflow per overlay
 
 1. **Dump function boundaries and disassembly.** Overlay code starts at CS:4572; data and BSS start at DS:4FEE. File offset in `build/split/<MOD>/code.bin` = address - 0x4572. The WMELE session dumped one text file per function into a scratch dir. The splitter can produce these again; the rizin/REA tools also work.
    - Check the boundaries: WMELE had a 12-byte function with no stack frame (92dc) hidden inside the "last" one.
-2. **Write C in `src/<MOD>/<file>.c`** with `#include "wiz.h"`. Match it:
+2. **Sketch it:** `python3 -I tools/sketch.py <MOD> all > file` gives pseudo-C for the whole overlay in a second (aN = parameter at bp+N, vN = local at bp-N, rN = a call's result, (c) = signed char). With it, 39 of WMEXE's 47 second-file functions matched on the first compile. Constant ternaries show as `if (c) { ax = F; goto }; ax = T`.
+3. **Write C in `src/<MOD>/<file>.c`** with `#include "wiz.h"`. Match it:
    `python3 -I tools/cmatch.py <MOD> src/<MOD>/file.c`
    - dosbox-x runs with `cycles=max` and turbo (`tools/dosrun.sh`), so a match takes 1-2 s. Each source file has its own work directory, `build/cmatch/<MOD>-<file>`, and check_all.sh runs several at once.
-   - Always wrap it in `timeout 100`. If it hung, kill the stuck dosbox with:
+   - A hung compile is stopped after 30 s (`DOSRUN_TIMEOUT`). To stop one sooner, kill the stuck dosbox with:
      `pkill -f "cmatch/<MO>[D]-<file>\" -c d:"`
      The bracket trick keeps pkill from matching its own shell.
    - **A hang usually means an undeclared identifier.** The Aztec compiler waits at an error prompt instead of exiting.
-3. **Single-function iteration.** `tools/onediff.sh MOD SRC FUNCTION` prints only the instructions that differ, aligned even when the size is wrong. `tools/alldiff.sh MOD SRC` does that for every function of a file in parallel: write a whole module, run it, and fix what it lists. For quick A/B tests of a variant, copy the file, apply a string replacement and cmatch it.
-4. **Decode switch jump tables from code.bin.**
+4. **Single-function iteration.** `tools/onediff.sh MOD SRC FUNCTION` prints only the instructions that differ, aligned even when the size is wrong. `tools/alldiff.sh MOD SRC` does that for every function of a file in parallel: write a whole module, run it, and fix what it lists. For quick A/B tests of a variant, copy the file, apply a string replacement and cmatch it.
+5. **Decode switch jump tables from code.bin.**
    - Dense switches use `cmp ax,N; jae` followed by a CS table of N words.
    - Sparse switches use `repnz scasw` over a values table.
    - Code order follows source case order, which can differ from the table order (WMELE 898a's source order is 3,1,4,0,2,5).
-5. **Names go in `names.txt`.**
+6. **Names go in `names.txt`.**
    - Root names are for CS<4572 and DS<4FEE. Use the module prefix for overlay CS and overlay BSS (e.g. `WMELE  DS:51a6`).
    - External names are significant to only 8 characters, so don't add clashes.
    - Then run `tools/sync_names.sh` with the Ghidra GUI closed.
-6. **Finish each module:** run `tools/check_all.sh`, update the README status, commit and push.
+7. **Finish each module:** run `tools/check_all.sh`, update the README status, commit and push.
 
 ## Codegen rules (Aztec C86 4.10d, default flags)
 
@@ -88,7 +90,17 @@ The longer list is in the README and the memory notes. These are the ones that m
 - **Empty then-branch:** a `jne X ... X: jmp end` chain comes from `if (a || b) ; else if (...)`.
 - **The compiler remembers `ax`/`bx`** across a statement boundary: `x = f(); if (x <= 0)` can compile to a bare `cmp ax,0`.
 - **Struct return** (`struct dice mkdice()`) uses a hidden static in the file's BSS. Add `/* udata: 0xADDR */` to the source so cmatch maps that static to the game's address.
+- **Direct memory operands:** `sub ax,[bx+si]` right after `pop ax`, or a store that should be there but isn't, can mean the machine code was patched by hand. Check whether a plausible C form has exactly the same length.
 - **Names are significant to 8 characters:** `teleport` and `teleport_ev` collide, and so do any two names with the same first 8 characters.
+
+## Hand patches in the game
+
+Two places in WMEXE were edited in the binary after compiling, each keeping the size:
+
+- `cast_spell` CS:941b-9452: the caster-target level difference is skipped when the target group is 0xff (it read outside the group table before).
+- `act` CS:cf50-cf5e: resting now limits stamina to its maximum. The original test there was probably `< 0`, copied from `spend_sp`; that is a guess from the size.
+
+Their C is marked `/* patched: 0xFROM-0xTO ... */` (see the notes at the top of `tools/cmatch.py`).
 
 ## Key shared structures
 
@@ -102,7 +114,7 @@ All are in `include/wiz.h`, `include/combat.h` (groups, members, monsters, sprit
   - +7b: `cels[]`
   - +11c: `off[2][5][2]`
   - +134: `n`
-- `struct group` (0x1a0 bytes) and `struct member` (0x2c bytes), in `dat_43a8[7]`. Group 0 is the party, 1-3 (up to 5) the monsters, 6 the allies. Action codes are in `member.f1e` (0 fight, 1 parry, 3 spell, 4 item, 5 swap?, 6 hide?, 7 run, 8 breath).
-- `struct monster`: 0xde bytes, in `dat_43b6[7]`.
+- `struct group` (0x1a0 bytes) and `struct member` (0x2c bytes), in `dat_43a8[7]`. Group 0 is the party, 1-3 (up to 5) the monsters, 6 the allies. Action codes are in `member.f1e` (0 fight, 1 parry, 2 the party runs, 3 spell, 4 item, 5 move in the line, 6 hide, 7 slip away, 8 breath, 10 none), its arguments in `arg[2]`.
+- `struct monster`: 0xde bytes, in `dat_43b6[7]`. Record 0 is filled with the party member involved while an action runs.
 - `grid[2][5]` (DS:4362) records which group stands at each combat position.
 - `sprites[]` / `nsprites` form the combat draw list.

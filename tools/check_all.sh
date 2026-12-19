@@ -12,15 +12,16 @@ one() {		# $1 = result dir, $2 = source file
 }
 export -f one
 printf '%s\0' "${files[@]}" | xargs -0 -P "${JOBS:-6}" -I{} bash -c 'one "$0" "$1"' "$tmp" {}
-fail=0; nmatch=0; ndiff=0; bytes=0
+fail=0; npatch=0; nmatch=0; ndiff=0; bytes=0
 for f in "${files[@]}"; do
   o="$tmp/$(echo "$f" | tr / _)"; rc=$(cat "$o.rc" 2>/dev/null || echo 99)
   grep -E '^[^ ].*: (MATCH|DIFF)' "$o" | sed "s|^|$f: |"
   [ "$rc" -ne 0 ] && ! grep -q ': DIFF' "$o" && { echo "$f: ERROR"; sed 's/^/    /' "$o" | head -5; }
-  nmatch=$((nmatch + $(grep -c ': MATCH$' "$o")))
+  nmatch=$((nmatch + $(grep -c ': MATCH' "$o")))
   ndiff=$((ndiff + $(grep -c ': DIFF' "$o")))
-  bytes=$((bytes + $(grep ': MATCH$' "$o" | sed -E 's/.*\(([0-9]+) bytes\).*/\1/' | awk '{s+=$1} END {print s+0}')))
+  npatch=$((npatch + $(sed -nE 's/.*: MATCH, ([0-9]+) bytes hand.*/\1/p' "$o" | awk '{s+=$1} END {print s+0}')))
+  bytes=$((bytes + $(grep ': MATCH' "$o" | sed -E 's/.*\(([0-9]+) bytes\): MATCH.*/\1/' | awk '{s+=$1} END {print s+0}')))
   [ "$rc" -ne 0 ] && fail=1
 done
-echo "== $nmatch functions match ($bytes bytes), $ndiff differ"
+echo "== $nmatch functions match ($bytes bytes, $npatch of them hand-patched in the game), $ndiff differ"
 exit $fail

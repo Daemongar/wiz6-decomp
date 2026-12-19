@@ -20,7 +20,7 @@ bat="$work/_RUN.BAT"
   for c in "$@"; do echo "$c"; done
 } | sed 's/$/\r/' > "$bat"
 
-SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout "${DOSRUN_TIMEOUT:-120}" \
+SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout "${DOSRUN_TIMEOUT:-30}" \
   dosbox-x -silent -nogui -nomenu -fastlaunch \
     -set "cpu cycles=max" -set "cpu turbo=true" \
     -c "mount c \"$(dirname "$AZTEC")\"" \

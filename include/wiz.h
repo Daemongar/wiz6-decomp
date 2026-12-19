@@ -38,21 +38,22 @@ struct item {			/* 8 bytes */
 	unsigned char f6[2];		/* +6: charges, flags */
 };
 
+struct dice { int base; unsigned char n, sides; };	/* base + n d sides */
+
 struct slot {			/* 16 bytes, two per party member at +f0 */
-	int f0;
-	unsigned char f2, f3;
-	unsigned char f4[8];
+	struct dice dmg;
+	unsigned char f4[8];	/* +4: percent chance of each special effect */
 	unsigned char fc, fd;
-	char fe;
-	unsigned char ff;
+	char fe;		/* to-hit bonus */
+	unsigned char ff;	/* bit set of ways to attack */
 };
 
 struct pc {			/* party member, 0x1b0 bytes */
 	char name[8];
 	long age;			/* +08 in days */
 	long exp;			/* +0c */
-	long gold;			/* +10 */
-	char f14[4];
+	long kills;			/* +10 */
+	long gold;
 	int hp, maxhp, sp, maxsp;	/* +18 */
 	int f20, f22, f24;
 	int f26;
@@ -80,7 +81,7 @@ struct pc {			/* party member, 0x1b0 bytes */
 	unsigned char f1a5;
 	unsigned char f1a6, f1a7;
 	unsigned char points;		/* +1a8: unspent bonus points */
-	unsigned char f1a9;
+	unsigned char f1a9;		/* swings per attack */
 	unsigned char f1aa;		/* +1aa: attacks per round */
 	unsigned char f1ab;		/* +1ab: initiative bonus */
 	unsigned char f1ac;		/* +1ac: items in the first list */
@@ -115,8 +116,6 @@ struct spell {
 	unsigned char school, lvl, cost, f3, target, f5;
 };
 extern struct spell dat_00de[];		/* by spell number */
-
-struct dice { int base; unsigned char n, sides; };	/* base + n d sides */
 
 struct itemrec {			/* item database record, 0x4a bytes */
 	char name[0x14];

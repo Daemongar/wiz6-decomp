@@ -18,6 +18,8 @@ for m in start.finditer(text):
     keep.append(text[pos:m.start()])
     if m.group(1) == name:
         keep.append(text[m.start():end])
+    elif "\n" in m.group(0):	# still declare a function whose type is not int
+        keep.append(m.group(0).split("\n")[0] + " " + m.group(1) + "();\n")
     pos = end
 keep.append(text[pos:])
 open(out, "w", encoding="latin1").write("".join(keep))

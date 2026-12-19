@@ -5,7 +5,7 @@
 cd "$(dirname "$0")/.."
 src="build/one_$3.c"; out="build/one_$3.txt"; mkdir -p build
 python3 -I tools/only.py "$2" "$3" "$src"
-timeout 100 python3 -I tools/cmatch.py "$1" "$src" --only "$3" > "$out" 2>&1
+timeout 45 python3 -I tools/cmatch.py "$1" "$src" --only "$3" > "$out" 2>&1
 grep "@" "$out" || head -c 600 "$out"
 python3 - "$out" "${4:-60}" <<'PY'
 import sys, re, difflib

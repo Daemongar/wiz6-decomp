@@ -22,6 +22,9 @@ Compiler flags: put  /* cflags: ... */  in the C file (default: none).
 Own statics: put  /* udata: 0xADDR */  in the C file to give the game address of the file's
 uninitialized statics (e.g. the hidden copy a function returning a struct uses); words that
 point at them then match when they point at the same offset from ADDR.
+Hand patches: put  /* patched: 0xFROM-0xTO why */  in the C file where the game's machine code
+was edited by hand after compiling (so no C compiles to it). Differences in FROM..TO-1 are
+then reported ("MATCH, n bytes hand-patched") but don't fail; the size must still be equal.
 """
 import json
 import os
@@ -211,6 +214,8 @@ def main():
     cflags = m.group(1).strip() if m else ""
     m = re.search(r"/\*\s*udata:\s*(0x[0-9a-fA-F]+|\d+)\s*\*/", text)
     udata_base = int(m.group(1), 0) if m else None
+    patched = {a for lo, hi in re.findall(r"/\*\s*patched:\s*(0x[0-9a-fA-F]+)-(0x[0-9a-fA-F]+)", text)
+               for a in range(int(lo, 0), int(hi, 0))}
 
     # one directory per source file, so several files can be matched at once
     work = os.path.join(BUILD, "cmatch", f"{module}-{os.path.splitext(os.path.basename(src))[0]}")
@@ -288,7 +293,11 @@ def main():
     if missing:
         sys.exit("unknown external symbols: " + ", ".join(missing))
     bad = [(a, n) for a, n in code_syms_hi if a < base + csize]
-    if bad:
+    if bad and only:      # the function is too long: still show where (calls to these look wrong)
+        lo = sorted(set(a for a, _ in bad))
+        code_syms_hi = [(base + csize + lo.index(a), n) if a in lo else (a, n) for a, n in code_syms_hi]
+        print("too long: reaches", ", ".join(Names.cname(n) for _, n in bad))
+    elif bad:
         sys.exit("externals inside the compiled range: " + ", ".join(Names.cname(n) for _, n in bad))
 
     if any(a >= OWN_DATA for a, _ in data_syms):
@@ -352,9 +361,12 @@ def main():
                             diffs = [d for d in diffs if d not in (w, w + 1)]
                         break
         # the next game byte must not continue the function (size check)
+        npatch = sum(start + k in patched for k in diffs)
+        if len(mine) == len(theirs):
+            diffs = [k for k in diffs if start + k not in patched]
         ok = not diffs and len(mine) == len(theirs)
         total_ok &= ok
-        status = "MATCH" if ok else f"DIFF ({len(diffs)} bytes)"
+        status = "MATCH" + f", {npatch} bytes hand-patched" * (npatch > 0) if ok else f"DIFF ({len(diffs)} bytes)"
         print(f"{Names.cname(n)} @ {module} CS:{start:04x}-{end:04x} ({end - start} bytes): {status}")
         for addr, mv, gv, same in lits:
             if udata_base is not None and mv >= own_lo + dsize:
