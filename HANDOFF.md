@@ -1,0 +1,91 @@
+# Handoff
+
+Where the work stands and how to pick it up. Last updated 2026-12-19.
+
+## State
+
+- `tools/check_all.sh`: **162 functions match (44,475 bytes), 0 differ.**
+- Done (byte-for-byte):
+  - WROOT C code (CS:0000-1462)
+  - WINIT (`src/WINIT/`)
+  - WBASE (`src/WBASE/base.c`)
+  - WMELE (`src/WMELE/mele.c`, CS:4572-92e8, 61 functions)
+- Not started: WDOPT, WPCMK, WPOPS, WTREA, WMAZE, WMEXE, WMNPC, WPCVW, and WROOT's hand-written asm (CS:1462-36DC).
+- `src/WPCVW/sub_fa10.c` is an early experiment, not real progress.
+- The repo is private on GitHub (Daemongar/wiz6-decomp). Commit and push after each batch. Game files are never committed.
+
+## Suggested next step
+
+Do WMAZE next. It should reuse the maze structures worked out in WMELE: `struct maze` (DS:4faa), `struct mevents` (DS:4fa8), the view arrays at DS:511a-518e, `dq`/`ndq`, and the party position at DS:4f9a-4fa4. Move these into `include/wiz.h` when a second module needs them.
+
+## Workflow per overlay
+
+1. **Dump function boundaries and disassembly.** Overlay code starts at CS:4572; data and BSS start at DS:4FEE. File offset in `build/split/<MOD>/code.bin` = address - 0x4572. The WMELE session dumped one text file per function into a scratch dir. The splitter can produce these again; the rizin/REA tools also work.
+   - Check the boundaries: WMELE had a 12-byte function with no stack frame (92dc) hidden inside the "last" one.
+2. **Write C in `src/<MOD>/<file>.c`** with `#include "wiz.h"`. Match it:
+   `python3 -I tools/cmatch.py <MOD> src/<MOD>/file.c`
+   - Always wrap it in `timeout 100`. Afterwards kill a stuck dosbox with:
+     `pkill -f "cmatch/<MO>[D]\" -c d:"`
+     The bracket trick keeps pkill from matching its own shell.
+   - **A hang usually means an undeclared identifier.** The Aztec compiler waits at an error prompt instead of exiting.
+3. **Single-function iteration.** Run `tools/only.py SRC NAME OUT` and then cmatch the result. For quick A/B tests of a variant, copy the file, apply a string replacement and cmatch it.
+4. **Decode switch jump tables from code.bin.**
+   - Dense switches use `cmp ax,N; jae` followed by a CS table of N words.
+   - Sparse switches use `repnz scasw` over a values table.
+   - Code order follows source case order, which can differ from the table order (WMELE 898a's source order is 3,1,4,0,2,5).
+5. **Names go in `names.txt`.**
+   - Root names are for CS<4572 and DS<4FEE. Use the module prefix for overlay CS and overlay BSS (e.g. `WMELE  DS:51a6`).
+   - External names are significant to only 8 characters, so don't add clashes.
+   - Then run `tools/sync_names.sh` with the Ghidra GUI closed.
+6. **Finish each module:** run `tools/check_all.sh`, update the README status, commit and push.
+
+## Codegen rules (Aztec C86 4.10d, default flags)
+
+The longer list is in the README and the memory notes. These are the ones that matter most:
+
+- **Locals:** allocated downward in declaration order; unused locals still take space (e.g. `char unused[0x322]`, or old struct temps).
+- **Register variables:**
+  - First `register` → SI, second → DI.
+  - A `push di` with no DI use means a second register variable that is never used.
+  - SI/DI are also used by the compiler itself for `[bx+si]` indexing and `rep movsw`.
+  - A parameter loaded into SI at entry is a `register` parameter.
+- **Loops:**
+  - `for` jumps to a test at the bottom, unless the initial condition is constant-true.
+  - `while` tests at the top.
+  - `do/while` has no initial jump.
+- **Ternaries:**
+  - Both arms constant → `mov ax,F; cmp; j!c; mov ax,T`.
+  - One constant arm → it is preloaded.
+  - `&&`/`||` give the jump form.
+  - Byte arms need `(unsigned char)` casts.
+- **Assignment and comparison:**
+  - `if ((x = f()) == K)` reuses the register; a separate `x = f(); if (x == K)` sometimes differs. Try both.
+  - `x += f() + 1` differs from `x = f() + x + 1`.
+  - `0 - x` gives `mov ax,0; sub`; `-x` gives `neg`.
+- **Constants:**
+  - A literal constant already in a register is reused. `sizeof(struct x)` is not.
+- **Index expression order:**
+  - Array index sub-expressions are evaluated in source order. If the game computes them in another order, write pointer arithmetic (`name[0][0] + (a*16 + b*32)`).
+  - Constant offsets fold into the displacement (`a[i + 4]` gives `[bx+base+4]`). This is why the view arrays use `[d][off + 1]`.
+- **Types:**
+  - Struct-by-value parameters work.
+  - Long K&R parameter lists are common; WMELE draw_square has 35 ints.
+  - `unsigned char` vs `char` shows up as `sub ah,ah` vs `cbw`.
+  - `char` params are read as bytes.
+- **`(long)a * k / n`** compiles to `imul` followed by `$ldv`.
+
+## Key shared structures
+
+All are in `include/wiz.h` or at the top of `src/WMELE/mele.c`.
+
+- `struct pc`: party member, 0x1b0 bytes, `party[]` at DS:43e8. `skill[]` starts at +0x134.
+- `struct picslot`: picture slot, 0x13a bytes, `dat_36de[]`.
+  - +6: width table
+  - +39: y offsets
+  - +7b: `cels[]`
+  - +11c: `off[2][5][2]`
+  - +134: `n`
+- `struct group` (0x1a0 bytes) and `struct member` (0x2c bytes), in `dat_43a8[7]`. Group 0 is the party.
+- `struct monster`: 0xde bytes, in `dat_43b6[7]`.
+- `grid[2][5]` (DS:4362) records which group stands at each combat position.
+- `sprites[]` / `nsprites` form the combat draw list.
