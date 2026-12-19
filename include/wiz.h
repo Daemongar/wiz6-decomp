@@ -63,7 +63,8 @@ struct pc {			/* party member, 0x1b0 bytes */
 	unsigned char cond[10];		/* +122 */
 	unsigned char stats[8];		/* +12c: str int pie vit dex spd per kar */
 	unsigned char skill[0x30];	/* +134 */
-	char f164[0x24];
+	char f164[4];
+	char react[0x20];		/* +168: from karma */
 	char spells[0x14];		/* +188: bit set of known spells */
 	unsigned char portrait;		/* +19c */
 	unsigned char race;		/* +19d */

@@ -6,6 +6,9 @@ struct rect { unsigned char a, b, c, d; };
 extern struct rect dat_3598[];
 extern char dat_541e[];
 struct window *open_window();
+extern struct window *prompt_win, *menu_win;	/* DS:56ca, 56cc */
+extern int bonus;			/* DS:56ac: stat points to place */
+extern int class_ok[];			/* DS:56ae */
 extern struct window *sheet;		/* DS:546e */
 extern struct pc newpc;			/* DS:5470 */
 extern int dat_0004[];
@@ -386,7 +389,7 @@ clear_face()
 	}
 }
 
-/* Name, race initial, alignment and class. */
+/* Name, sex initial, race and class. */
 show_ident()
 {
 	char buf[10];
@@ -1110,4 +1113,480 @@ int kind;
 	newpc.f28[n].cur += i;
 	newpc.f118[kind]--;
 	show_pools(win);
+}
+
+/* The eight stats, the bonus points left, hit points and stamina. */
+show_stats()
+{
+	register int i;
+
+	for (i = 0; i < 8; i++) {
+		msg_at(i + 0xcc, sheet, 1, i + 5, 5);
+		sheet->cx++;
+		print_int(sheet, newpc.stats[i], 2, 1);
+	}
+	if (bonus >= 0) {
+		set_cursor(sheet, 10, 11);
+		print_message(0x453, sheet, -7);
+		sheet->cx++;
+		print_int(sheet, bonus, 2, 7);
+	}
+	msg_at(0xd4, sheet, 10, 5, 4);
+	sheet->cx++;
+	print_int(sheet, newpc.hp, 4, 6);
+	win_putc(sheet, '/', 8);
+	set_cursor(sheet, 14, 6);
+	print_int(sheet, newpc.maxhp, 4, 6);
+	msg_at(0xd5, sheet, 10, 8, 4);
+	sheet->cx += 2;
+	print_int(sheet, newpc.sp, 3, 6);
+	win_putc(sheet, '/', 8);
+	set_cursor(sheet, 15, 9);
+	print_int(sheet, newpc.maxsp, 3, 6);
+}
+
+/* Raise each stat to the minimum in tab ('A' = 0). */
+raise_stats(tab)
+char *tab;
+{
+	register int i;
+
+	for (i = 0; i < 8; i++)
+		if (newpc.stats[i] < tab[i] - 'A')
+			newpc.stats[i] = tab[i] - 'A';
+}
+
+/* Can the bonus points meet class k's minimum stats in tab? With apply set,
+   spend them. */
+need_stats(k, tab, apply)
+int k;
+char *tab;
+int apply;
+{
+	int v, left;
+	register int i;
+
+	left = bonus;
+	for (i = 0; i < 8; i++) {
+		v = newpc.stats[i];
+		while (tab[i] - 'A' > v) {
+			v++;
+			left--;
+			if (apply == 1) {
+				newpc.stats[i]++;
+				bonus--;
+				show_stats();
+			}
+		}
+	}
+	class_ok[k] = left >= 0 ? 1 : 0;
+}
+
+/* Which classes are open to the new character? */
+open_classes()
+{
+	int k;
+
+	for (k = 0; k <= 13; k++)
+		switch (k) {
+		case 0:
+			need_stats(k, "MAAAAAAA", 0);
+			break;
+		case 1:
+			need_stats(k, "AMAAAAAA", 0);
+			break;
+		case 2:
+			need_stats(k, "AAMAAAIA", 0);
+			break;
+		case 3:
+			need_stats(k, "AAAAMIAA", 0);
+			break;
+		case 4:
+			need_stats(k, "KIILKIIA", 0);
+			break;
+		case 5:
+			need_stats(k, "ANAANAAA", 0);
+			break;
+		case 6:
+			need_stats(k, "AKAAMIMA", 0);
+			break;
+		case 7:
+			need_stats(k, "KOAOAAKA", 0);
+			break;
+		case 8:
+			if (newpc.sex == 1)
+				need_stats(k, "KALLKLIA", 0);
+			else
+				class_ok[k] = 0;
+			break;
+		case 9:
+			need_stats(k, "APPAAAIA", 0);
+			break;
+		case 10:
+			need_stats(k, "MJMMJJOA", 0);
+			break;
+		case 11:
+			need_stats(k, "MLAJMOIA", 0);
+			break;
+		case 12:
+			need_stats(k, "NINAKNIA", 0);
+			break;
+		case 13:
+			need_stats(k, "MKKMMMAA", 0);
+			break;
+		}
+}
+
+/* Spend bonus points on the minimum stats of class k. */
+class_stats(k)
+int k;
+{
+	switch (k) {
+	case 0:
+		need_stats(k, "MAAAAAAA", 1);
+		break;
+	case 1:
+		need_stats(k, "AMAAAAAA", 1);
+		break;
+	case 2:
+		need_stats(k, "AAMAAAIA", 1);
+		break;
+	case 3:
+		need_stats(k, "AAAAMIAA", 1);
+		break;
+	case 4:
+		need_stats(k, "KIILKIIA", 1);
+		break;
+	case 5:
+		need_stats(k, "ANAANAAA", 1);
+		break;
+	case 6:
+		need_stats(k, "AKAAMIMA", 1);
+		break;
+	case 7:
+		need_stats(k, "KOAOAAKA", 1);
+		break;
+	case 8:
+		need_stats(k, "KALLKLIA", 1);
+		break;
+	case 9:
+		need_stats(k, "APPAAAIA", 1);
+		break;
+	case 10:
+		need_stats(k, "MJMMJJOA", 1);
+		break;
+	case 11:
+		need_stats(k, "MLAJMOIA", 1);
+		break;
+	case 12:
+		need_stats(k, "NINAKNIA", 1);
+		break;
+	case 13:
+		need_stats(k, "MKKMMMAA", 1);
+		break;
+	}
+}
+
+/* Base stats of race r. */
+race_stats(r)
+int r;
+{
+	switch (r) {
+	case 0:
+		raise_stats("JIIJJIIA");
+		break;
+	case 1:
+		raise_stats("HKKHJJIA");
+		break;
+	case 2:
+		raise_stats("LGKMHHHA");
+		break;
+	case 3:
+		raise_stats("KHNKIGGA");
+		break;
+	case 4:
+		raise_stats("IHGJKHNA");
+		break;
+	case 5:
+		raise_stats("FLGGKOMA");
+		break;
+	case 6:
+		raise_stats("MFFOIKDA");
+		break;
+	case 7:
+		raise_stats("KHGMKIGA");
+		break;
+	case 8:
+		raise_stats("HKHHKMKA");
+		break;
+	case 9:
+		raise_stats("IGMKIIKA");
+		break;
+	case 10:
+		raise_stats("KKGKHHJA");
+		break;
+	}
+}
+
+sex_stats(sex)
+int sex;
+{
+	if (sex == 1) {
+		newpc.stats[0] = newpc.stats[0] - 2;
+		newpc.stats[6]++;
+		newpc.stats[7]++;
+	}
+}
+
+pick_race()
+{
+	int r, i, flags[20];
+
+	for (i = 0; i <= 10; i++)
+		flags[i] = 1;
+	flags[11] = -1;
+	sub_32be(prompt_win, 0x20, 3, 0);
+	sub_2b19(prompt_win);
+	set_cursor(prompt_win, 9, 1);
+	print_message(0x450, prompt_win, 0x12);
+	sub_32be(menu_win, 0x20, 3, 0);
+	sub_2b19(menu_win);
+	show_title(0x45c);
+	r = menu(menu_win, 0x64, flags, 1, 1, 10, 11, 5, 0);
+	clear_status();
+	sub_32be(menu_win, 0x20, 3, 0);
+	sub_2b19(menu_win);
+	newpc.race = r;
+	set_cursor(sheet, 15, 1);
+	msg_puts(newpc.race + 0x64, sheet, 1);
+	race_stats(r);
+	show_stats();
+}
+
+pick_sex()
+{
+	int r, i;
+	char buf[80];
+	int flags[20];
+
+	for (i = 0; i <= 1; i++)
+		flags[i] = 1;
+	flags[2] = -1;
+	sub_32be(prompt_win, 0x20, 3, 0);
+	sub_2b19(prompt_win);
+	set_cursor(prompt_win, 10, 1);
+	print_message(0x451, prompt_win, 0x12);
+	sub_32be(menu_win, 0x20, 3, 0);
+	sub_2b19(menu_win);
+	show_title(0x45d);
+	r = menu(menu_win, 0x8c, flags, 1, 1, 10, 11, 5, 0);
+	clear_status();
+	sub_32be(menu_win, 0x20, 3, 0);
+	sub_2b19(menu_win);
+	newpc.sex = r;
+	set_cursor(sheet, 13, 1);
+	get_message(newpc.sex + 0x8c, buf);
+	win_putc(sheet, (unsigned char)buf[0], 1);
+	win_putc(sheet, '-', 1);
+	sex_stats(r);
+	show_stats();
+}
+
+pick_class()
+{
+	int k, i, flags[20];
+
+	open_classes();
+	for (i = 0; i <= 13; i++)
+		if (class_ok[i] == 1)
+			flags[i] = 1;
+		else
+			flags[i] = 0;
+	flags[14] = -1;
+	sub_32be(prompt_win, 0x20, 3, 0);
+	sub_2b19(prompt_win);
+	set_cursor(prompt_win, 7, 1);
+	print_message(0x452, prompt_win, 0x12);
+	sub_32be(menu_win, 0x20, 3, 0);
+	sub_2b19(menu_win);
+	show_title(0x45e);
+	k = menu(menu_win, 0x78, flags, 1, 1, 10, 11, 5, 0);
+	clear_status();
+	sub_32be(menu_win, 0x20, 3, 0);
+	sub_2b19(menu_win);
+	newpc.klass = k;
+	msg_at(newpc.klass + 0x78, sheet, 13, 2, 1);
+	class_stats(k);
+	show_stats();
+}
+
+/* Distribute the remaining bonus points over the stats. */
+place_bonus()
+{
+	int key, i, added[8];
+
+	sub_32be(prompt_win, 0x20, 3, 0);
+	sub_2b19(prompt_win);
+	set_cursor(prompt_win, 7, 1);
+	print_message(0x460, prompt_win, 0x12);
+	set_cursor(prompt_win, 1, 2);
+	print_message(0x454, prompt_win, 0x12);
+	prompt_win->cx += 2;
+	print_message(0x455, prompt_win, 0x12);
+	setmem(added, 16, 0);
+	i = 0;
+	set_cursor(sheet, 7, i + 5);
+	win_putc(sheet, 'b', 7);
+	sub_0c16(0, prompt_win->x + 1, prompt_win->y + 2, prompt_win->x + 1, prompt_win->y + 2);
+	sub_0c16(1, prompt_win->x + 2, prompt_win->y + 2, prompt_win->x + 2, prompt_win->y + 2);
+	sub_0c16(2, prompt_win->x + 0x15, prompt_win->y + 2, prompt_win->x + 0x15, prompt_win->y + 2);
+	sub_0c16(3, prompt_win->x + 0x16, prompt_win->y + 2, prompt_win->x + 0x16, prompt_win->y + 2);
+	sub_0c16(4, 0xff, 0, 0, 0);
+	do {
+		set_cursor(prompt_win, 12, 3);
+		if (bonus == 0) {
+			print_message(0x456, prompt_win, 0x12);
+			sub_0c16(4, prompt_win->x + 0x12, prompt_win->y + 3,
+			    prompt_win->x + 0x12, prompt_win->y + 3);
+			sub_0c16(5, 0xff, 0, 0, 0);
+		} else {
+			while (prompt_win->cx < 0x26)
+				sub_23e3(prompt_win, ' ', 3);
+			sub_0c16(4, 0xff, 0, 0, 0);
+		}
+		key = choose_key(dat_541e, dat_3598);
+		if (dat_4fc4 == 1)
+			switch (key) {
+			case 0:
+				key = 1;
+				break;
+			case 1:
+				key = 3;
+				break;
+			case 2:
+				key = 2;
+				break;
+			case 3:
+				key = 4;
+				break;
+			case 4:
+				key = 5;
+				break;
+			}
+		switch (key) {
+		case 1:
+			if (added[i] > 0) {
+				newpc.stats[i]--;
+				added[i]--;
+				bonus++;
+				play_sound(1);
+				show_stats();
+			} else
+				play_sound(0);
+			break;
+		case 2:
+			set_cursor(sheet, 7, i + 5);
+			win_putc(sheet, ' ', 7);
+			if (i > 0)
+				i--;
+			else
+				i = 6;
+			set_cursor(sheet, 7, i + 5);
+			win_putc(sheet, 'b', 7);
+			break;
+		case 3:
+			if (newpc.stats[i] < 18 && bonus > 0) {
+				newpc.stats[i]++;
+				added[i]++;
+				bonus--;
+				play_sound(1);
+				show_stats();
+			} else
+				play_sound(0);
+			break;
+		case 4:
+			set_cursor(sheet, 7, i + 5);
+			win_putc(sheet, ' ', 7);
+			if (i < 6)
+				i++;
+			else
+				i = 0;
+			set_cursor(sheet, 7, i + 5);
+			win_putc(sheet, 'b', 7);
+			break;
+		}
+		if (key == 5 && bonus > 0)
+			play_sound(0);
+	} while (key != 5 || bonus > 0);
+	set_cursor(sheet, 7, i + 5);
+	win_putc(sheet, ' ', 7);
+}
+
+/* Spin the karma value until Enter or a click stops it. */
+roll_karma()
+{
+	int spin;
+
+	sub_32be(prompt_win, 0x20, 3, 0);
+	sub_2b19(prompt_win);
+	set_cursor(prompt_win, 9, 1);
+	print_message(0x457, prompt_win, 0x12);
+	spin = 1;
+	do {
+		newpc.stats[7] = rnd(19);
+		if (newpc.sex == 1)
+			newpc.stats[7]++;
+		set_cursor(sheet, 5, 12);
+		print_int(sheet, newpc.stats[7], 2, 1);
+		if (sub_0c42())
+			spin = 0;
+		if (sub_2643(1) == 1 && (unsigned char)sub_2724(1) == '\r')
+			spin = 0;
+	} while (spin);
+	show_stats();
+}
+
+#define ABS(x) ((x) < 0 ? -(x) : (x))
+
+/* The closer the karma is to k, the better the reaction. */
+set_react(i, k)
+int i, k;
+{
+	newpc.react[i] = 40 - ABS(newpc.stats[7] - k) * 4;
+}
+
+init_react()
+{
+	set_react(0, 9);
+	set_react(1, 9);
+	set_react(2, 9);
+	set_react(3, 9);
+	set_react(4, 9);
+	set_react(5, 9);
+	set_react(6, 9);
+	set_react(7, 9);
+	set_react(8, 9);
+	set_react(9, 9);
+	set_react(10, 9);
+	set_react(11, 9);
+	set_react(12, 9);
+	set_react(13, 9);
+	set_react(14, 9);
+	set_react(15, 9);
+	set_react(16, 9);
+	set_react(17, 9);
+	set_react(18, 9);
+	set_react(19, 9);
+	set_react(20, 9);
+	set_react(21, 9);
+	set_react(22, 9);
+	set_react(23, 9);
+	set_react(24, 9);
+	set_react(25, 9);
+	set_react(26, 9);
+	set_react(27, 9);
+	set_react(28, 9);
+	set_react(29, 9);
+	set_react(30, 9);
+	set_react(31, 9);
 }
