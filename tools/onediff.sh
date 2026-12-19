@@ -18,7 +18,7 @@ key = lambda s: re.sub(r'^(j\w+) .*', r'\1', s[5:])		# jump targets shift
 n = 0
 for t, i, j, k, l in difflib.SequenceMatcher(None, [*map(key, mine)], [*map(key, game)], False).get_opcodes():
     # literals live at f000+ in the compiled copy; cmatch compares their text
-    if t == 'equal' or j - i == l - k and all(re.search(r'\$0xf[0-9a-f]{3},', x) for x in mine[i:j]): continue
+    if t == 'equal' or j - i == l - k and all(re.search(r'\$0xf[0-7][0-9a-f]{2},', x) for x in mine[i:j]): continue
     print(t)
     for s in mine[i:j]: print('   mine', s)
     for s in game[k:l]: print('   game', s)

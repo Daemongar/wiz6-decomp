@@ -29,6 +29,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, ".."))
@@ -77,19 +78,13 @@ class Names:
         return self.by_name.get(n)
 
 
-_starts = None
-
-
-def game_starts():
-    """Function starts Ghidra found (all modules), for --only."""
-    global _starts
-    if _starts is None:
-        _starts = set()
-        d = os.path.join(BUILD, "ghidra", "decomp")
-        for f in os.listdir(d):
-            if f.endswith(".c"):
-                _starts |= {int(a, 16) for a in re.findall(r"^/\* 1000:([0-9a-f]{4}) \*/", open(os.path.join(d, f)).read(), re.M)}
-    return sorted(_starts)
+def game_starts(module, names):
+    """Function starts of one module: those Ghidra found plus the ones in names.txt."""
+    path = os.path.join(BUILD, "ghidra", "decomp", f"{module}.c")
+    starts = {off for seg, off in names.by_name.values() if seg == "CS"}
+    if os.path.exists(path):
+        starts |= {int(a, 16) for a in re.findall(r"^/\* 1000:([0-9a-f]{4}) \*/", open(path).read(), re.M)}
+    return sorted(starts)
 
 
 def module_images(module):
@@ -183,11 +178,12 @@ def load_link(work):
 
 
 def disasm(code, start, end):
-    tmp = os.path.join(BUILD, "cmatch", "_dis.bin")
-    open(tmp, "wb").write(code)
-    out = subprocess.run(["objdump", "-D", "-b", "binary", "-m", "i8086",
-                          f"--start-address={start}", f"--stop-address={end}", tmp],
-                         capture_output=True, text=True).stdout
+    with tempfile.NamedTemporaryFile(suffix=".bin") as tmp:     # several matches may run at once
+        tmp.write(code)
+        tmp.flush()
+        out = subprocess.run(["objdump", "-D", "-b", "binary", "-m", "i8086",
+                              f"--start-address={start}", f"--stop-address={end}", tmp.name],
+                             capture_output=True, text=True).stdout
     rows = []
     for line in out.splitlines():
         m = re.match(r"\s*([0-9a-f]+):\s+((?:[0-9a-f]{2} )+)\s*(.*)", line)
@@ -329,7 +325,7 @@ def main():
         mine = ccode[start:end]
         theirs = gcode[start:end]
         if only:   # the game function's own extent, from Ghidra's function starts
-            gend = next((a for a in game_starts() if a > start), len(gcode))
+            gend = next((a for a in game_starts(module, names) if a > start), len(gcode))
             theirs = gcode[start:gend]
             end = max(end, gend)
         diffs = [k for k in range(len(mine)) if k >= len(theirs) or mine[k] != theirs[k]]

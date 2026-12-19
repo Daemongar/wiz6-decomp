@@ -2215,9 +2215,9 @@ init_char()
 {
 	int i;
 
-	newpc.f1a9[0] = 1;
-	newpc.f1a9[1] = 1;
-	newpc.f1a9[2] = newpc.stats[5] + 1;
+	newpc.f1a9 = 1;
+	newpc.f1aa = 1;
+	newpc.f1ab = newpc.stats[5] + 1;
 	newpc.f1ae[0] = 100;
 	roll_vitals();
 	init_magic();

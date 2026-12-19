@@ -82,56 +82,7 @@ int mon, slot;
 	}
 }
 
-struct dice { int base; unsigned char n, sides; };	/* base + n d sides */
-
-struct member {			/* one monster of a group, 0x2c bytes */
-	int f0, hp, maxhp, sp, maxsp;
-	char fa[4];
-	unsigned char cond[10];	/* +0e */
-	char f18[10];
-	unsigned char f22;	/* 3 = dead */
-	unsigned char f23, f24;
-	char f25, f26, f27, f28, f29;
-	char pos;		/* +2a: row*10 + col, -1 = none */
-	char f2b;
-};
-
-struct group {			/* 0x1a0 bytes, DS:43a8 */
-	struct member m[9];
-	unsigned char f18c[6];	/* timed effects */
-	unsigned char f192[4];
-	char f196[4];
-	unsigned char mon;	/* +19a */
-	unsigned char slot;	/* +19b picture slot */
-	unsigned char f19c;
-	unsigned char count;	/* +19d */
-	char f19e[2];
-};
-
-struct monster {		/* MONSTERS database record (db_io 4) */
-	char name[2][2][16];	/* [identified][plural] */
-	char f40[0x34];
-	struct dice num;	/* +74 group size */
-	struct dice hp;		/* +78 */
-	struct dice f7c;
-	char f80[0x22];
-	unsigned char fa2[2];
-	unsigned char ally[2];	/* +a4 */
-	unsigned char ally_pct[2];
-	unsigned char fa8, fa9, faa, fab;
-	char fac[0x25];
-	unsigned char pic;	/* +d1 */
-	unsigned char music;	/* +d2 */
-	char fd3[4];
-	unsigned char fd7;
-	char fd8[2];
-	unsigned char fda, fdb, fdc, fdd;
-};				/* 0xde bytes */
-
-extern struct group *dat_43a8[];
-extern int grid[][5];			/* DS:4362: group at row, col */
-extern char dat_4376[];
-extern int dat_4360, dat_4356, dat_4358;
+#include "combat.h"
 
 clear_groups()
 {
@@ -198,7 +149,6 @@ int mon;
 	return found;
 }
 
-extern struct monster *dat_43b6[];
 extern unsigned char dat_3593;
 extern int dat_4338;
 
@@ -307,9 +257,6 @@ party_group()
 	}
 }
 
-struct frame { unsigned char a, b, c; };
-extern struct frame dat_3648[][10];
-
 /* Pick picture frames for the members of group g, into row `row`. */
 pick_frames(g, row)
 int g, row;
@@ -337,7 +284,6 @@ int g, row;
 	}
 }
 
-extern unsigned char dat_4348[][5], dat_433e[][5];
 extern char dat_00ba[][5];		/* where each position advances to */
 
 /* Close up the ranks of group g. */
@@ -824,14 +770,6 @@ char *buf;
 	buf[n] = 0;
 }
 
-struct sprite {			/* draw list entry, 0x18 bytes */
-	int x, y, f4, f6;
-	char str[12];
-	unsigned char key, f15, f16, f17;
-};
-extern int nsprites;			/* DS:438e */
-extern struct sprite *sprites[];	/* DS:4390 */
-
 /* Insert a sprite into the draw list, kept sorted by key. */
 add_sprite(key, slot, x, y, c, d, e, str)
 int key, slot, x, y, c, d, e;
@@ -857,9 +795,6 @@ char *str;
 	strcpy(sprites[i]->str, str);
 	nsprites++;
 }
-
-extern int dat_433c;
-extern unsigned char dat_00b0[][5];
 
 /* Queue the monster at row, col, shifted dx pixels. */
 queue_monster(row, col, dx)
@@ -1012,7 +947,6 @@ deploy()
 	}
 }
 
-extern int anim_frame;			/* DS:3646 */
 extern char *dat_4fbc;
 
 /* One animation tick: -3 flip, -2 clear the sprite list, -1 queue the
@@ -1093,7 +1027,7 @@ int dir;
 	dat_5010 = 0;
 }
 
-extern struct window *dat_438a, *dat_438c, *dat_4fb0;
+extern struct window *dat_4fb0;
 
 /* Close the combat windows and free the combat buffers. */
 end_combat()

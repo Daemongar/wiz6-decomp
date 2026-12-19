@@ -80,8 +80,10 @@ struct pc {			/* party member, 0x1b0 bytes */
 	unsigned char f1a5;
 	unsigned char f1a6, f1a7;
 	unsigned char points;		/* +1a8: unspent bonus points */
-	char f1a9[3];
-	unsigned char f1ac;
+	unsigned char f1a9;
+	unsigned char f1aa;		/* +1aa: attacks per round */
+	unsigned char f1ab;		/* +1ab: initiative bonus */
+	unsigned char f1ac;		/* +1ac: items in the first list */
 	unsigned char f1ad;		/* +1ad: items in the second list (from items[10]) */
 	char f1ae[2];
 };

@@ -4,7 +4,7 @@ Where the work stands and how to pick it up. Last updated 2026-12-19.
 
 ## State
 
-- `tools/check_all.sh`: **434 functions match (129,324 bytes), 0 differ** (takes a few seconds).
+- `tools/check_all.sh`: **496 functions match (155,167 bytes), 0 differ** (takes a few seconds).
 - Done (byte-for-byte):
   - WROOT C code (CS:0000-1462)
   - WINIT (`src/WINIT/`)
@@ -13,13 +13,14 @@ Where the work stands and how to pick it up. Last updated 2026-12-19.
   - WMAZE (CS:4572-dbd0, 128 functions): `maze.c` (movement, camp menu, save, flee), `view.c` (includes `include/mazeview.c`, shared with WMELE), `event.c` (maze events, doors, puzzles, lock picking)
   - WDOPT (CS:4572-9e8f, 69 functions): `dopt.c` (the out-of-combat Use and Cast menus, spell effects, the automap, spell and item lists), `view.c` (includes `include/mazeview.c`)
   - WPCMK (CS:4572-a168, 75 functions): `pcmk.c` (character creation: roster, race/sex/class, bonus and skill points, starting spells and items)
-- Not started: WPOPS, WTREA, WMEXE, WMNPC, WPCVW, and WROOT's hand-written asm (CS:1462-36DC).
+  - WPOPS (CS:4572-aa65, 62 functions): `pops.c` (a combat round's commands: party action menu, target picking, then the monsters' and allies' choices), `view.c` (includes `include/mazeview.c`)
+- Not started: WTREA, WMEXE, WMNPC, WPCVW, and WROOT's hand-written asm (CS:1462-36DC).
 - `src/WPCVW/sub_fa10.c` is an early experiment, not real progress.
 - The repo is private on GitHub (Daemongar/wiz6-decomp). Commit and push after each batch. Game files are never committed.
 
 ## Suggested next step
 
-Pick the next overlay by size: WPOPS (26 KB), WTREA (30 KB), then WMEXE, WMNPC, WPCVW. Overlays that include `mazeview.c` only need `view.c` plus names.txt entries: CS names at the WMAZE address plus the code delta, and the view's BSS names (vdepth ... vk_sider) at the WMAZE address plus the BSS delta (WDOPT: +0x5b8 code, +0x3d2 BSS). Get the deltas by comparing the `draw_maze` disassembly. `struct maze` and `struct mevents` are now in `include/maze.h`; the party position is DS:4f9a (facing), 4f9c (map z), 4f9e (y), 4fa0 (x). Event records: `mevents.n[]` is the event type (dispatcher `run_events`, CS:c8eb).
+Pick the next overlay by size: WTREA (30 KB), then WMEXE, WMNPC, WPCVW. Compare its functions with the finished modules first: WPOPS shared 23 with the maze view, 11 with WDOPT and 6 with WMELE, so over half needed no new work. WMEXE (game_state 13, presumably) should reuse the sprite functions in `mele.c`/`pops.c`. Overlays that include `mazeview.c` only need `view.c` plus names.txt entries: CS names at the WMAZE address plus the code delta, and the view's BSS names (vdepth ... vk_sider) at the WMAZE address plus the BSS delta (WDOPT: +0x5b8 code, +0x3d2 BSS; WPOPS: +0x118e code, WDOPT's BSS - 0x398). Get the deltas by comparing the `draw_maze` disassembly. `struct maze` and `struct mevents` are now in `include/maze.h`; the party position is DS:4f9a (facing), 4f9c (map z), 4f9e (y), 4fa0 (x). Event records: `mevents.n[]` is the event type (dispatcher `run_events`, CS:c8eb).
 
 ## Workflow per overlay
 
@@ -32,7 +33,7 @@ Pick the next overlay by size: WPOPS (26 KB), WTREA (30 KB), then WMEXE, WMNPC, 
      `pkill -f "cmatch/<MO>[D]-<file>\" -c d:"`
      The bracket trick keeps pkill from matching its own shell.
    - **A hang usually means an undeclared identifier.** The Aztec compiler waits at an error prompt instead of exiting.
-3. **Single-function iteration.** `tools/onediff.sh MOD SRC FUNCTION` prints only the instructions that differ, aligned even when the size is wrong. For quick A/B tests of a variant, copy the file, apply a string replacement and cmatch it.
+3. **Single-function iteration.** `tools/onediff.sh MOD SRC FUNCTION` prints only the instructions that differ, aligned even when the size is wrong. `tools/alldiff.sh MOD SRC` does that for every function of a file in parallel: write a whole module, run it, and fix what it lists. For quick A/B tests of a variant, copy the file, apply a string replacement and cmatch it.
 4. **Decode switch jump tables from code.bin.**
    - Dense switches use `cmp ax,N; jae` followed by a CS table of N words.
    - Sparse switches use `repnz scasw` over a values table.
@@ -91,7 +92,7 @@ The longer list is in the README and the memory notes. These are the ones that m
 
 ## Key shared structures
 
-All are in `include/wiz.h` or at the top of `src/WMELE/mele.c`.
+All are in `include/wiz.h`, `include/combat.h` (groups, members, monsters, sprites) or `include/maze.h`.
 
 - `struct pc`: party member, 0x1b0 bytes, `party[]` at DS:43e8. `skill[]` starts at +0x134. `items[22]` +40, `slots[2]` +f0, `equip[8]` +110, `stats[8]` +12c (str int pie vit dex spd per kar), `skill[30]` +134, `resist[14]` +152, `ac[8]` +160, `spells[]` +188 (known-spell bits), `race` +19d, `sex` +19e, `klass` +19f.
 - `struct item`: +0 item number, +2 weight, +4 kind, +6 charges, +7 flags (bit 0 = identified).
@@ -101,7 +102,7 @@ All are in `include/wiz.h` or at the top of `src/WMELE/mele.c`.
   - +7b: `cels[]`
   - +11c: `off[2][5][2]`
   - +134: `n`
-- `struct group` (0x1a0 bytes) and `struct member` (0x2c bytes), in `dat_43a8[7]`. Group 0 is the party.
+- `struct group` (0x1a0 bytes) and `struct member` (0x2c bytes), in `dat_43a8[7]`. Group 0 is the party, 1-3 (up to 5) the monsters, 6 the allies. Action codes are in `member.f1e` (0 fight, 1 parry, 3 spell, 4 item, 5 swap?, 6 hide?, 7 run, 8 breath).
 - `struct monster`: 0xde bytes, in `dat_43b6[7]`.
 - `grid[2][5]` (DS:4362) records which group stands at each combat position.
 - `sprites[]` / `nsprites` form the combat draw list.
