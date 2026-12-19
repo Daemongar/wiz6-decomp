@@ -918,3 +918,95 @@ int n;
 	gauge(win, x + 5, y + 1, party[n].hp, party[n].maxhp, 0x56);
 	gauge(win, x + 6, y + 1, party[n].sp, party[n].maxsp, 0x63);
 }
+
+/* Message at column x of the prompt window. */
+prompt_at(str, x)
+char *str;
+int x;
+{
+	sub_09fb(active_window, 0);
+	sub_0a42(active_window, 0);
+	sub_3118(active_window);
+	set_cursor(active_window, x, 0);
+	sub_251d(active_window, str, 3);
+	active_window->cx++;
+	sub_31d1(active_window);
+}
+
+glyph_at(win, x, y, ch)
+struct window *win;
+int x, y;
+unsigned char ch;
+{
+	set_cursor(win, x, y);
+	sub_23e3(win, ch, 2);
+}
+
+/* Clear the roster window and draw its scroll bar. */
+roster_frame(win, show)
+struct window *win;
+int show;
+{
+	register int i;
+
+	sub_32be(win, 0x20, 3, 0);
+	sub_3118(win);
+	glyph_at(win, 1, 0, 0x45);
+	for (i = 1; i < 4; i++)
+		glyph_at(win, 1, i, 0x47);
+	glyph_at(win, 1, 4, 0x46);
+	sub_31d1(win);
+	if (show)
+		sub_2b19(win);
+}
+
+extern char roster_name[][8];			/* DS:507a */
+extern int roster_race[], roster_align[], roster_class[];	/* DS:50fa, 511a, 513a */
+
+/* Roster entries sel-2..sel+2 of n; the selected one highlighted if hilite. */
+draw_roster(win, sel, hilite, n)
+struct window *win;
+int sel, hilite, n;
+{
+	register int k;
+	char buf[20];
+
+	roster_frame(win, 0);
+	sub_3118(win);
+	for (k = -2; k <= 2; k++) {
+		if (sel + k >= 0 && sel + k < n) {
+			set_cursor(win, 2, k + 2);
+			if (hilite == 1 && k == 0) {
+				win_puts(win, roster_name[sel + k], 5);
+				while (win->cx < 10)
+					win_putc(win, ' ', 1);
+				get_message(roster_race[sel + k] + 0x8c, buf);
+				win_putc(win, (unsigned char)buf[0], 7);
+				win_putc(win, '-', 9);
+				get_message(roster_align[sel + k] + 0x64, buf);
+				buf[3] = 0;
+				win_puts(win, buf, 6);
+				win_putc(win, ' ', 1);
+				get_message(roster_class[sel + k] + 0x78, buf);
+				buf[3] = 0;
+				win_puts(win, buf, 3);
+			} else {
+				sub_251d(win, roster_name[sel + k], 3);
+				while (win->cx < 10)
+					sub_23e3(win, ' ', 3);
+				get_message(roster_race[sel + k] + 0x8c, buf);
+				sub_23e3(win, (unsigned char)buf[0], 3);
+				sub_23e3(win, '-', 3);
+				get_message(roster_align[sel + k] + 0x64, buf);
+				buf[3] = 0;
+				sub_251d(win, buf, 3);
+				win->cx++;
+				get_message(roster_class[sel + k] + 0x78, buf);
+				buf[3] = 0;
+				sub_251d(win, buf, 3);
+			}
+		}
+	}
+	sub_31d1(win);
+	sub_2b19(win);
+}

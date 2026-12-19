@@ -96,3 +96,11 @@ WROOT  DS:43ce nparty
 WBASE  CS:5f71 start_game
 WBASE  CS:5fb0 gauge
 WBASE  CS:6091 draw_member
+WBASE  CS:6372 prompt_at
+WBASE  CS:63ce glyph_at
+WBASE  CS:63f7 roster_frame
+WBASE  CS:6475 draw_roster
+WBASE  DS:507a roster_name               # char [16][8]
+WBASE  DS:50fa roster_race
+WBASE  DS:511a roster_align
+WBASE  DS:513a roster_class
