@@ -1745,3 +1745,139 @@ int d, kind, a, b, w0, w1, w2, w3, w4, w5, w6, w7, w8, w9, w10, w11;
 			break;
 		}
 }
+
+/* Draw the side wall and door of the square at depth d. */
+sub_8718(d, off, w0, w1, w2, w3, w4, w5)
+int d, off, w0, w1, w2, w3, w4, w5;
+{
+	if (dat_511a[d][off] == 0)
+		sub_36ac(dat_52f2 ? w1 + d : w0 + d, 1, dat_52f2 ? w0 + d : -1);
+	if (dat_5182[d][off] == 0) {
+		if (dat_5126[d][off] == 0)
+			sub_36ac(dat_52f2 ? w3 + d : w2 + d, 1, dat_52f2 ? w2 + d : -1);
+		else
+			sub_36ac((dat_52f2 + anim_frame) % 2 ? w5 + d : w4 + d, 1,
+			    (dat_52f2 + anim_frame) % 2 ? w4 + d : -1);
+	}
+}
+
+extern int dat_52f6;
+
+/* A wall ahead at depth d hides what is behind it. */
+sub_8807(d, kind)
+int d, kind;
+{
+	if (kind == 2 || kind >= 5 || dat_513e[d][1] == 1) {
+		dat_514a[3][d + 1] = 0;
+		dat_514a[3][d + 2] = 0;
+		dat_514a[3][d + 3] = 0;
+		dat_514a[1][d + 1] = 0;
+		dat_514a[4][d + 1] = 0;
+		dat_514a[0][d + 2] = 0;
+		dat_514a[1][d + 2] = 0;
+		dat_514a[4][d + 2] = 0;
+		dat_514a[5][d + 2] = 0;
+		if (d + 3 < dat_52f6)
+			dat_52f6 = d + 3;
+	}
+}
+
+/* Left side wall at depth d. */
+sub_886a(d, kind)
+int d, kind;
+{
+	if (kind != 0 || dat_513e[d][1] == 1) {
+		dat_514a[1][d] = 0;
+		dat_514a[0][d + 1] = 0;
+		dat_514a[2][d + 2] = 0;
+	}
+}
+
+/* Right side wall at depth d. */
+sub_889b(d, kind)
+int d, kind;
+{
+	if (kind != 0 || dat_513e[d][1] == 1) {
+		dat_514a[4][d] = 0;
+		dat_514a[5][d + 1] = 0;
+		dat_514a[6][d + 2] = 0;
+	}
+}
+
+/* Wall ahead-left at depth d. */
+sub_88cc(d, kind)
+int d, kind;
+{
+	if (kind == 2 || kind >= 5 || dat_513e[d][0] == 1)
+		dat_514a[2][d + 1] = 0;
+}
+
+/* Wall ahead-left, one further. */
+sub_88f9(d, kind)
+int d, kind;
+{
+	if (kind == 2 || kind >= 5 || dat_513e[d][0] == 1) {
+		dat_514a[0][d + 1] = 0;
+		dat_514a[2][d + 2] = 0;
+	}
+}
+
+/* Wall ahead-right, one further. */
+sub_892b(d, kind)
+int d, kind;
+{
+	if (kind == 2 || kind >= 5 || dat_513e[d][2] == 1) {
+		dat_514a[5][d + 1] = 0;
+		dat_514a[6][d + 2] = 0;
+	}
+}
+
+/* Wall ahead-right at depth d. */
+sub_895d(d, kind)
+int d, kind;
+{
+	if (kind == 2 || kind >= 5 || dat_513e[d][2] == 1)
+		dat_514a[6][d + 1] = 0;
+}
+
+extern int dat_4ec8[][2], dat_4f86;
+extern char *dat_4fac;
+
+/* Draw the active-spell icons. */
+sub_898a()
+{
+	int i, g, f;
+
+	for (i = 0; i < 6; i++) {
+		switch (i) {
+		case 3:
+			g = 0x15a;
+			f = anim_frame + 1;
+			break;
+		case 1:
+			g = 0x15d;
+			f = anim_frame + 1;
+			break;
+		case 4:
+			g = 0x160;
+			f = anim_frame + 1;
+			break;
+		case 0:
+			g = 0x169;
+			f = dat_4f9a + 1;
+			break;
+		case 2:
+			g = 0x163;
+			f = anim_frame * dat_4f86 + 1;
+			break;
+		case 5:
+			g = 0x166;
+			f = anim_frame + 1;
+			break;
+		}
+		if (dat_4ec8[i][0] > 0)
+			g += f;
+		sub_36ac(g, 0, -1);
+	}
+	sub_36a0(dat_4fac);
+}
