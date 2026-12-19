@@ -437,3 +437,4 @@ WPCMK  CS:6216 stat_frame
 WPCMK  CS:66ea known_spells
 WPCMK  CS:673f spell_lines
 WPCMK  CS:6800 pick_spell
+WPCMK  CS:6e38 learn_spell

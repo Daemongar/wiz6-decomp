@@ -1045,3 +1045,69 @@ struct window *win, *win2;
 	close_window(w2, 0);
 	return result;
 }
+
+/* Let the new character learn a first-level spell of caster kind `kind`. */
+learn_spell(win, win2, kind)
+struct window *win, *win2;
+int kind;
+{
+	int i, n, spell, lvl, mask, glyph;
+	char saved[12];
+	int pools[6];
+
+	switch (kind) {
+	case 0:
+		mask = 8;
+		glyph = 0x1c;
+		break;
+	case 1:
+		mask = 4;
+		glyph = 0x1a;
+		break;
+	case 3:
+		mask = 2;
+		glyph = 0x1b;
+		break;
+	case 2:
+		mask = 1;
+		glyph = 0x19;
+		break;
+	}
+	movmem(newpc.spells, saved, 12);
+	setmem(newpc.spells, 12, 0);
+	lvl = 1;
+	n = 0;
+	for (i = 0; i < 0x52; i++)
+		if ((mask & dat_00de[i].f5) && dat_00de[i].lvl <= lvl &&
+		    sub_28af(saved, i) == 0) {
+			sub_2881(newpc.spells, i, 1);
+			n++;
+		}
+	if (n == 0) {
+		movmem(saved, newpc.spells, 12);
+		return;
+	}
+	sub_32be(win2, 0x20, 3, 0);
+	sub_3118(win2);
+	set_cursor(win2, 1, 1);
+	print_message(0x2bf, win2, 0x12);
+	sub_31d1(win2);
+	for (i = 0; i < 6; i++) {
+		pools[i] = newpc.f28[i].cur;
+		newpc.f28[i].cur = 999;
+	}
+	while ((spell = pick_spell(win, win2, 0)) == -1)
+		;
+	movmem(saved, newpc.spells, 12);
+	for (i = 0; i < 6; i++)
+		newpc.f28[i].cur = pools[i];
+	sub_2881(newpc.spells, spell, 1);
+	i = dat_00de[spell].lvl * 2 + 1;
+	n = dat_00de[spell].school;
+	if (dat_00de[spell].cost > newpc.f28[n].max + i)
+		i = dat_00de[spell].cost - newpc.f28[n].max;
+	newpc.f28[n].max += i;
+	newpc.f28[n].cur += i;
+	newpc.f118[kind]--;
+	show_pools(win);
+}
