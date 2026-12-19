@@ -104,3 +104,7 @@ WBASE  DS:507a roster_name               # char [16][8]
 WBASE  DS:50fa roster_race
 WBASE  DS:511a roster_align
 WBASE  DS:513a roster_class
+WBASE  CS:66a7 pick_roster
+WBASE  CS:6a9e add_member
+WROOT  DS:4fd8 pc_status                 # per PCFILE record: 1 roster, 2 party
+WBASE  DS:515a roster_slot

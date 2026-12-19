@@ -608,8 +608,9 @@ struct pc {			/* party member, 0x1b0 bytes */
 	unsigned char cond[10];		/* +122 */
 	char f12c[0x70];
 	unsigned char portrait;		/* +19c */
-	char f19d[2];
-	unsigned char f19f;
+	unsigned char align;		/* +19d */
+	unsigned char race;		/* +19e */
+	unsigned char klass;		/* +19f */
 	char f1a0;
 	unsigned char f1a1;
 	char f1a2[0xe];
@@ -906,7 +907,7 @@ int n;
 		sub_23e3(win, ' ', 3);
 	set_cursor(win, x + 3, y + 2);
 	for (k = 0; k < 2; k++)
-		sub_23e3(win, (unsigned char)(party[n].f19f * 2 + k + 0x3a), 1);
+		sub_23e3(win, (unsigned char)(party[n].klass * 2 + k + 0x3a), 1);
 	set_cursor(win, x + 3, y + 1);
 	for (k = 0; k < 2; k++) {
 		if (party[n].hands[k] != 0xff &&
@@ -1009,4 +1010,134 @@ int sel, hilite, n;
 	}
 	sub_31d1(win);
 	sub_2b19(win);
+}
+
+extern unsigned char pc_status[];	/* DS:4fd8: 1 in roster, 2 in party */
+extern int roster_slot[];		/* DS:515a */
+extern int dat_43dc[];
+
+/* Pick a character from PCFILE.DBS to add; returns roster index or -1. */
+pick_roster()
+{
+	struct window *win1, *win2;
+	int c, n, sel, hilite;
+	struct pc rec;
+	int count;
+	char title[80];
+	char label[10];
+
+	n = 0;
+	for (c = 0; c < pcfile.f2; c++) {
+		if (pc_status[c] == 1) {
+			pcfile_io(&rec, c, 0);
+			strcpy(roster_name[n], rec.name);
+			roster_race[n] = rec.race;
+			roster_align[n] = rec.align;
+			roster_class[n] = rec.klass;
+			roster_slot[n] = c;
+			n++;
+		}
+	}
+	if (n == 0)
+		return -1;
+	count = n;
+	win1 = open_window(0, 0x13, 0x13, 5, 0xa, -4, 0, 0);
+	sub_32be(win1, 0x20, 3, 0);
+	win2 = open_window(0x14, 0x13, 0x14, 5, 0x14, -5, 0, 0);
+	sub_32be(win2, 0x20, 3, 0);
+	get_message(0x4b1, title);
+	prompt_at(title, 10 - (strlen(title) + 1) / 2);
+	sub_0a42(dat_4fb2, 0);
+	sub_3118(win1);
+	set_cursor(win1, 6, 1);
+	print_message(0x4b6, win1, 0x12);
+	sub_31d1(win1);
+	roster_frame(win2, 0);
+	sub_2a63();
+	get_message(0x4b7, label);
+	sel = 0;
+	hilite = 0;
+	sub_0c16(0, win2->x + 2, win2->y + 2, win2->x + 0x12, win2->y + 2);
+	sub_0c16(1, win2->x + 1, win2->y, win2->x + 1, win2->y);
+	sub_0c16(2, win2->x + 1, win2->y + 4, win2->x + 1, win2->y + 4);
+	sub_0c16(3, win1->x + 7, win1->y + 3,
+	    strlen(label) + win1->x + 6, win1->y + 3);
+	sub_0c16(4, 0xff, 0, 0, 0);
+	do {
+		if (dat_0846 == 0 && hilite == 1) {
+			set_cursor(win1, 7, 3);
+			win_puts(win1, label, -5);
+			draw_roster(win2, sel, 0, count);
+		} else {
+			set_cursor(win1, 7, 3);
+			sub_251d(win1, label, 3);
+			draw_roster(win2, sel, 1, count);
+		}
+		c = get_choice(dat_5066, dat_3598);
+		if (dat_4fc4 == 1)
+			switch (c) {
+			case 0:
+				c = 5;
+				break;
+			case 1:
+				c = 2;
+				break;
+			case 2:
+				c = 4;
+				break;
+			case 3:
+				hilite = 1;
+				c = 5;
+				break;
+			}
+		switch (c) {
+		case 1:
+			if (hilite != 1)
+				hilite = 1;
+			break;
+		case 2:
+			if (hilite == 1)
+				hilite = 0;
+			else if (sel > 0)
+				sel--;
+			break;
+		case 3:
+			if (hilite == 1)
+				hilite = 0;
+			break;
+		case 4:
+			if (hilite == 1)
+				hilite = 0;
+			else if (sel + 1 < count)
+				sel++;
+			break;
+		}
+	} while (c != 5);
+	close_window(win1, 0);
+	close_window(win2, 0);
+	sub_09fb(active_window, 0);
+	sub_0a42(dat_4fb2, 0);
+	if (hilite == 0)
+		return sel;
+	return -1;
+}
+
+/* Add a roster character to the party. */
+add_member()
+{
+	int idx;
+	struct pc rec;
+	int r;
+
+	if ((r = pick_roster()) != -1) {
+		idx = roster_slot[r];
+		pcfile_io(&rec, idx, 0);
+		pc_status[idx] = 2;
+		dat_43dc[nparty] = idx;
+		dat_43d0[nparty] = free_id(nparty);
+		load_portrait(rec.portrait, dat_43d0[nparty]);
+		party[nparty] = rec;
+		draw_member(nparty);
+		nparty++;
+	}
 }
