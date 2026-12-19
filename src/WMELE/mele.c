@@ -1263,3 +1263,238 @@ sub_72d1()
 	sub_5c7a();
 	game_state = 11;
 }
+
+struct maze {			/* DS:4faa -> */
+	char f0[0x60];
+	unsigned char seen[0xc0];	/* +060 automap bits */
+	unsigned char f120[0xc0];	/* +120 bits */
+	unsigned char ox[12];	/* +1e0 region origins */
+	unsigned char oy[12];	/* +1ec */
+	unsigned char f1f8[0x180];	/* +1f8 4-bit fields */
+	unsigned char f378[0xc0];	/* +378 2-bit fields */
+	char f438[2];
+	unsigned char f43a[0x60];	/* +43a bits */
+	unsigned char f49a[0x60];	/* +49a bits */
+};
+extern struct maze *dat_4faa;
+
+struct mevents {		/* DS:4fa8 -> */
+	char f0[0x360];
+	unsigned char n[0x90];	/* +360 */
+	unsigned char x[0x90];	/* +3f0 */
+	unsigned char y[0x90];	/* +480 */
+	unsigned char z[0x90];	/* +510 */
+	unsigned char flag[0x90];	/* +5a0 */
+};
+extern struct mevents *dat_4fa8;
+extern int dat_4fa6;
+extern char dat_4eec[][10];
+
+/* i if region i contains x, y; else -1. */
+sub_74ef(i, x, y)
+int i, x, y;
+{
+	if (dat_4faa->ox[i] <= x && dat_4faa->ox[i] + 7 >= x
+	    && dat_4faa->oy[i] <= y && dat_4faa->oy[i] + 7 >= y)
+		return i;
+	return -1;
+}
+
+/* Find the region holding x, y; make x, y local to it. */
+sub_752c(px, py, pz, x, y)
+int *px, *py, *pz, x, y;
+{
+	register int i, r;
+
+	if ((r = sub_74ef(*pz, x, y)) == -1 && (r = sub_74ef(dat_4fa6, x, y)) == -1) {
+		i = (*pz + 1) % 12;
+		while ((r = sub_74ef(i, x, y)) == -1) {
+			i = (i + 1) % 12;
+			if (i == *pz)
+				return 1;
+		}
+	}
+	*px = x - dat_4faa->ox[r];
+	*py = y - dat_4faa->oy[r];
+	*pz = r;
+	dat_4fa6 = r;
+	return 0;
+}
+
+/* The next live event at x, y, z from event i on, or -1. */
+sub_75e3(x, y, z, i)
+int x, y, z;
+register int i;
+{
+	for (; i < 0x90; i++) {
+		if (dat_4fa8->z[i] != z)
+			return -1;
+		if (dat_4fa8->x[i] == x && dat_4fa8->y[i] == y && dat_4fa8->n[i] > 0
+		    && sub_28af(dat_4eec[game_state_arg], dat_4fa8->flag[i]) == 0)
+			return i;
+	}
+	return -1;
+}
+
+/* Automap bit for a, b. */
+sub_7652(a, b, x, y, z)
+int a, b, x, y, z;
+{
+	if (sub_752c(&x, &y, &z, a, b - 1) != 0)
+		return game_state_arg != 10 && game_state_arg != 12 ? 2 : 0;
+	return sub_2925(dat_4faa->seen, z * 64 + y * 8 + x, 2);
+}
+
+/* The +120 bit for a, b. */
+sub_76b7(a, b, x, y, z)
+int a, b, x, y, z;
+{
+	if (sub_752c(&x, &y, &z, a - 1, b) != 0)
+		return game_state_arg != 10 && game_state_arg != 12 ? 2 : 0;
+	return sub_2925(dat_4faa->f120, z * 64 + y * 8 + x, 2);
+}
+
+extern int dat_4f9a;			/* facing: 0-3 */
+
+/* Move *px, *py by fwd ahead and side to the right, then locate it. */
+sub_771c(px, py, x, y, z, fwd, side)
+int *px, *py, *x, *y, *z, fwd, side;
+{
+	switch (dat_4f9a) {
+	case 0:
+		*px += fwd;
+		*py += side;
+		break;
+	case 1:
+		*px += side;
+		*py -= fwd;
+		break;
+	case 2:
+		*px -= fwd;
+		*py -= side;
+		break;
+	case 3:
+		*px -= side;
+		*py += fwd;
+		break;
+	}
+	return sub_752c(x, y, z, *px, *py);
+}
+
+extern int dat_5118;
+extern char dat_511b[][3], dat_513f[][3], dat_5183[][3];
+extern int dat_5128[][3], dat_5190[][3];
+extern char dat_514a[][8];
+
+/* Look at the square off to the side (-1, 0, 1) at depth dat_5118 and
+   note what to draw there. */
+sub_779d(mx, my, x, y, z, off)
+int mx, my, x, y, z, off;
+{
+	int u, r, f, d;
+	register int bit, v;
+
+	if (off != 0 && sub_771c(&mx, &my, &x, &y, &z, off, 0) != 0) {
+		if (dat_5118 == 0 && off == 0)
+			dat_433c = 0;
+		if (game_state_arg == 10 || game_state_arg == 12) {
+			dat_511b[dat_5118][off] = 1;
+			dat_5128[dat_5118][off] = 1;
+			return 0;
+		}
+		return 2;
+	}
+	bit = z * 64 + y * 8 + x;
+	if (sub_28af(dat_4faa->f43a, bit) == 1) {
+		switch (game_state_arg) {
+		case 0: case 4: case 5: case 12:
+			if (game_state_arg == 12 && z < 9)
+				dat_5128[dat_5118][off] = 1;
+			else {
+				dat_513f[dat_5118][off] = 1;
+				switch (off) {
+				case -1:
+					dat_514a[0][dat_5118] = 0;
+					dat_514a[1][dat_5118] = 0;
+					dat_514a[2][dat_5118] = 0;
+					break;
+				case 0:
+					dat_514a[3][dat_5118] = 0;
+					break;
+				case 1:
+					dat_514a[4][dat_5118] = 0;
+					dat_514a[5][dat_5118] = 0;
+					dat_514a[6][dat_5118] = 0;
+					break;
+				}
+				return 0;
+			}
+			break;
+		case 1:
+			dat_5183[dat_5118][off] = 1;
+			dat_511b[dat_5118][off] = 1;
+			break;
+		case 2: case 3: case 6: case 11: case 13:
+			dat_5183[dat_5118][off] = 1;
+			break;
+		case 8: case 10:
+			dat_5128[dat_5118][off] = 1;
+			break;
+		}
+	}
+	if (sub_28af(dat_4faa->f49a, bit) == 1) {
+		switch (game_state_arg) {
+		case 0: case 1: case 3: case 4: case 6: case 8:
+		case 10: case 11: case 12: case 13:
+			dat_511b[dat_5118][off] = 1;
+			break;
+		}
+	}
+	r = 0;
+	switch (dat_4f9a) {
+	case 0:
+		r = sub_2925(dat_4faa->seen, bit, 2);
+		break;
+	case 1:
+		r = sub_2925(dat_4faa->f120, bit, 2);
+		break;
+	case 2:
+		r = sub_7652(mx, my, x, y, z);
+		break;
+	case 3:
+		r = sub_76b7(mx, my, x, y, z);
+		break;
+	}
+	f = sub_2925(dat_4faa->f1f8, bit, 4);
+	d = sub_2925(dat_4faa->f378, bit, 2);
+	if (d == dat_4f9a || f == 6 || f > 12) {
+		switch (f) {
+		case 1: r = 5; break;
+		case 2: r = 6; break;
+		case 3: r = 8; break;
+		case 4: r = 9; break;
+		case 5: r = 14; break;
+		case 6:
+			dat_5190[dat_5118][off] = 1;
+			break;
+		case 7: r = 4; break;
+		case 8: r = 7; break;
+		case 9: r = 10; break;
+		case 10: r = 11; break;
+		case 11: r = 12; break;
+		case 12: r = 13; break;
+		case 13:
+			dat_5128[dat_5118][off] = 1;
+			break;
+		case 14:
+			dat_5183[dat_5118][off] = 1;
+			break;
+		case 15:
+			dat_511b[dat_5118][off] = 1;
+			break;
+		}
+	}
+	if (r != 0 && dat_5118 == 0 && off == 0)
+		dat_433c = 0;
+	return r;
+}
