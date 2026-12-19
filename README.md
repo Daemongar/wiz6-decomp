@@ -96,7 +96,14 @@ Source lives in `src/<MODULE>/*.c`, written in K&R C for Aztec C86 4.10d. Check 
 ```sh
 tools/cmatch.py WINIT src/WINIT/load.c     # one file: MATCH, or a side-by-side diff
 tools/check_all.sh                         # every file, with a summary
+
+# one function from the middle of a file (keeps the declarations, drops the other bodies)
+tools/only.py src/WBASE/base.c gauge /tmp/t.c && tools/cmatch.py WBASE /tmp/t.c --only gauge
 ```
+
+Shared structs and externs go in `include/wiz.h`; the harness copies `include/*.h`
+into the compile directory. Aztec keeps only 8 significant characters in external
+names, so names such as `put_glyph`/`put_glyph2` collide.
 
 `cmatch.py` compiles the file in dosbox-x, then links it at its real address between
 generated layout objects that define every external symbol at its real game address.
