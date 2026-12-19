@@ -300,3 +300,17 @@ WMAZE  CS:b9a2 random_ev
 WMAZE  CS:baed feature_ev
 WMAZE  CS:bbe7 swap_flags
 WMAZE  CS:bc93 puzzle_ev
+WMAZE  CS:c0bf item_ev
+WMAZE  CS:c182 riddle_ev
+WMAZE  CS:c363 flag_ev
+WMAZE  CS:c3c7 clamp
+WMAZE  CS:c3e5 banner
+WMAZE  CS:c477 fountain_ev
+WMAZE  CS:c8eb run_events
+WMAZE  CS:ca32 clear_bits
+WMAZE  CS:ca72 open_wall
+WMAZE  CS:cc10 use_switch
+WMAZE  CS:ccd2 use_wall
+WMAZE  CS:ce13 set_bits
+WMAZE  CS:ce81 close_wall
+WMAZE  CS:ceb2 put_cell

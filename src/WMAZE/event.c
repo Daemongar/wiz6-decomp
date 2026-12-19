@@ -1123,3 +1123,411 @@ puzzle_ev()
 	close_window(dat_522a, 0);
 	sub_0a42(dat_4fb2, 0);
 }
+
+item_ev()
+{
+	int i, j, id, ok;
+
+	ok = 1;
+	id = dat_4fa8->msg[dat_4ee8];
+	for (i = 0; i < nparty; i++)
+		for (j = 0; j < party[i].f1ac; j++)
+			if (party[i].items[j].count == id
+			    && ((unsigned char)party[i].items[j].f6[1] & 1))
+				ok = 0;
+	swap_flags(dat_4fa8->delay[dat_4ee8], dat_4fa8->f630[dat_4ee8], ok);
+	if (ok == 0)
+		set_flag(sub_2962(dat_4fa8->bits[dat_4ee8], 0, 2));
+}
+
+riddle_ev()
+{
+	int unused1, unused2, bits, msg;
+	char answer[80], text[80];
+	int ok, fl;
+
+	bits = dat_4fa8->bits[dat_4ee8];
+	if (sub_2962(bits, 11, 1) == 1
+	    && (dat_4f8a = sub_2962(bits, 9, 2)) != dat_4f9a)
+		return;
+	show_text(dat_4fa8->msg[dat_4ee8], 0);
+	fl = sub_2962(bits, 8, 1);
+	msg = sub_2962(bits, 0, 8) + dat_4fa8->msg[dat_4ee8];
+	sub_3118(active_window);
+	sub_3118(dat_4fb2);
+	dat_522a = open_window(0, 0x13, 0x28, 5, 0x14, -1, 0, 0);
+	sub_2a63();
+	set_cursor(dat_522a, 2, 0);
+	print_message(0x7f7, dat_522a, 1);
+	read_line(dat_522a, answer, 20, 6, 0);
+	ok = 1;
+	get_message(msg, text);
+	while (msg_missing == 0) {
+		if (text[0] == '$') {
+			strcpy(text, text + 1);
+			if (sub_3384(answer, text) != -1)
+				ok = 0;
+		} else if (strcmp(answer, text) == 0)
+			ok = 0;
+		msg++;
+		get_message(msg, text);
+	}
+	swap_flags(dat_4fa8->delay[dat_4ee8], dat_4fa8->f630[dat_4ee8], ok);
+	if (ok == 0)
+		set_flag(fl + 1);
+	close_window(dat_522a, 0);
+	sub_31d1(active_window);
+	sub_31d1(dat_4fb2);
+}
+
+extern char dat_3498[];
+
+flag_ev()
+{
+	int v;
+
+	v = sub_28af(dat_3498, dat_4fa8->msg[dat_4ee8]);
+	swap_flags(dat_4fa8->delay[dat_4ee8], dat_4fa8->f630[dat_4ee8], v);
+	set_flag(sub_2962(dat_4fa8->bits[dat_4ee8], 0, 2));
+}
+
+clamp(v, lo, hi)
+{
+	return lo > v ? lo : v > hi ? hi : v;
+}
+
+banner(msg)
+{
+	char text[80];
+
+	sub_3118(active_window);
+	sub_09fb(active_window, 0);
+	sub_0a42(active_window, 0);
+	get_message(msg, text);
+	set_cursor(active_window, 10 - (strlen(text) + 1) / 2, 0);
+	sub_251d(active_window, text, 3);
+	sub_31d1(active_window);
+	sub_2b19(active_window);
+	play_sound(0);
+	sub_533b(dat_4fca);
+}
+
+fountain_ev()
+{
+	int i, j, who, bits, n, sides, amt, good, bad;
+
+	if ((dat_4f8a = dat_4fa8->f630[dat_4ee8]) != dat_4f9a)
+		return;
+	if (dat_4fa8->msg[dat_4ee8] > 0)
+		show_text(dat_4fa8->msg[dat_4ee8], 0);
+	bits = dat_4fa8->bits[dat_4ee8];
+	n = dat_4fa8->delay[dat_4ee8] / 16;
+	sides = dat_4fa8->delay[dat_4ee8] % 16;
+	while ((who = choose_member(0x7ff, 1)) != -1) {
+		good = 0;
+		bad = 0;
+		if (party[who].f1a1 < 3) {
+			amt = roll(mkdice(n, sides, n));
+			for (i = 0; i < 16; i++) {
+				if (sub_2962(bits, i, 1) != 1)
+					continue;
+				if (i < 7)
+					good = 1;
+				if (i > 7 && i < 15)
+					bad = 2;
+				switch (i) {
+				case 0:
+					party[who].sp = clamp(party[who].sp + amt, 0, party[who].maxsp);
+					break;
+				case 1:
+					for (j = 0; j < 6; j++)
+						party[who].f28[j].cur = clamp(roll(mkdice(n, sides, n))
+						    + party[who].f28[j].cur, 0, party[who].f28[j].max);
+					break;
+				case 2:
+					party[who].hp = clamp(party[who].hp + amt, 0, party[who].maxhp);
+					break;
+				case 3:
+					party[who].f1a4 = 0;
+					party[who].cond[5] = 0;
+					break;
+				case 4:
+					party[who].cond[3] = 0;
+					break;
+				case 5:
+					if (party[who].f1a1 == 2)
+						party[who].f1a1 = 0;
+					break;
+				case 6:
+					for (j = 1; j <= 9; j++)
+						if (j == 1 || j == 2 || j == 4 || j == 8 || j == 9)
+							party[who].cond[j] = 0;
+					break;
+				case 8:
+					party[who].sp = clamp(party[who].sp - amt, 0, party[who].maxsp);
+					if (party[who].sp <= 0)
+						party[who].cond[2] += rnd(6) + 6;
+					break;
+				case 9:
+					for (j = 0; j < 6; j++)
+						party[who].f28[j].cur = clamp(party[who].f28[j].cur
+						    - roll(mkdice(n, sides, n)), 0, party[who].f28[j].max);
+					break;
+				case 10:
+					party[who].hp = clamp(party[who].hp - amt, 0, party[who].maxhp);
+					if (party[who].hp <= 0) {
+						party[who].f1a1 = 3;
+						party[who].hp = 0;
+						party[who].sp = 0;
+						play_sound(party[who].race + 8);
+					}
+					break;
+				case 11:
+					if (party[who].f1a4 < n)
+						party[who].f1a4 = n;
+					if (party[who].cond[5] < amt)
+						party[who].cond[5] = amt;
+					break;
+				case 12:
+					if (party[who].cond[3] < amt)
+						party[who].cond[3] = amt;
+					break;
+				case 13:
+					if (party[who].f1a1 < 2)
+						party[who].f1a1 = 2;
+					break;
+				case 14:
+					if (party[who].cond[2] < amt)
+						party[who].cond[2] = amt;
+					break;
+				}
+			}
+		}
+		draw_member(who);
+		banner(good + bad + 0x800);
+	}
+	sub_2a63();
+}
+
+run_events()
+{
+	dat_4f8a = -1;
+	dat_5230 = 0;
+	while ((dat_4ee8 = find_event(dat_4fa0, dat_4f9e, dat_4f9c, dat_4ee8)) != -1) {
+		dat_5232 = 1;
+		switch (dat_4fa8->n[dat_4ee8]) {
+		case 1:
+			warp_ev();
+			break;
+		case 2:
+			if (dat_5034)
+				spinner();
+			break;
+		case 3:
+			fight_ev();
+			break;
+		case 4:
+			encounter_ev();
+			break;
+		case 5:
+			npc_ev();
+			break;
+		case 6:
+			item_ev();
+			break;
+		case 7:
+			wall_ev();
+			break;
+		case 8:
+			if (dat_4fa8->msg[dat_4ee8] > 0)
+				show_text(dat_4fa8->msg[dat_4ee8], 0);
+			else
+				search();
+			break;
+		case 9:
+			trap_ev();
+			break;
+		case 10:
+			walls_ev();
+			break;
+		case 11:
+			switch_ev();
+			break;
+		case 12:
+			puzzle_ev();
+			break;
+		case 13:
+			riddle_ev();
+			break;
+		case 14:
+		case 15:
+			break;
+		case 16:
+			msg_ev();
+			break;
+		case 17:
+			sub_a68d();
+			break;
+		case 18:
+			sub_a385();
+			break;
+		case 19:
+			break;
+		case 20:
+			break;
+		case 21:
+			door_ev();
+			break;
+		case 22:
+			random_ev();
+			break;
+		case 23:
+			feature_ev();
+			break;
+		case 24:
+			flag_ev();
+			break;
+		case 25:
+			fountain_ev();
+			break;
+		}
+		if (game_state != 5)
+			return;
+		if (dat_5232 == 1)
+			dat_4ee8++;
+	}
+	if (dat_5230 == 1)
+		sub_2a63();
+}
+
+clear_bits(p, start)
+char *p;
+int start;
+{
+	register int i;
+
+	for (i = start; i < start + 2; i++)
+		p[i / 8] &= ~(1 << i % 8);
+}
+
+open_wall(ev)
+{
+	int bits, nx, ny, z, x, y, cell;
+
+	bits = dat_4fa8->bits[dat_4ee8];
+	x = dat_4fa0;
+	y = dat_4f9e;
+	z = dat_4f9c;
+	nx = dat_4faa->ox[z] + x;
+	ny = dat_4faa->oy[z] + y;
+	cell = z * 64 + y * 8 + x;
+	switch (dat_4f9a) {
+	case 0:
+		sub_28da(dat_4faa->seen, cell, 2, 1);
+		break;
+	case 1:
+		sub_28da(dat_4faa->f120, cell, 2, 1);
+		break;
+	case 2:
+		if (locate(&x, &y, &z, nx, ny - 1) == 0) {
+			cell = z * 64 + y * 8 + x;
+			sub_28da(dat_4faa->seen, cell, 2, 1);
+		}
+		break;
+	case 3:
+		if (locate(&x, &y, &z, nx - 1, ny) == 0) {
+			cell = z * 64 + y * 8 + x;
+			sub_28da(dat_4faa->f120, cell, 2, 1);
+		}
+		break;
+	}
+	set_door(nx, ny, 0, 0, 1);
+	show_maze();
+	play_sound(4);
+	clear_bits(&dat_4fa8->bits[ev], dat_4f9a * 2 + 8);
+}
+
+use_switch(ev)
+{
+	int bits, fl, on;
+
+	bits = dat_4fa8->bits[ev];
+	if (sub_2962(bits, 14, 1) == 1 && sub_2962(bits, 12, 2) != dat_4f9a)
+		return 0;
+	fl = sub_2962(bits, 0, 8);
+	on = sub_2962(bits, 10, 1);
+	sub_2881(dat_4eec[game_state_arg], fl, on);
+	dat_4ee8 = ev;
+	fl = sub_2962(bits, 8, 2);
+	set_flag(fl);
+	dat_4ee8 = ev + 1;
+	dat_5034 = 1;
+	return 1;
+}
+
+use_wall()
+{
+	int cell, ev, fail;
+
+	cell = dat_4f9c * 64 + dat_4f9e * 8 + dat_4fa0;
+	if (sub_2925(dat_4faa->f1f8, cell, 4) == 5
+	    && sub_2925(dat_4faa->f378, cell, 2) == dat_4f9a) {
+		sub_53e5(0x7fc);
+		play_sound(4);
+		sub_533b(2);
+		fail = 0;
+	} else {
+		sub_53e5(0x7fb);
+		sub_533b(dat_4fca);
+		fail = 1;
+	}
+	ev = dat_4fa8->first[dat_4f9c];
+	while ((ev = find_event(dat_4fa0, dat_4f9e, dat_4f9c, ev)) != -1) {
+		if (dat_4fa8->n[ev] == 7
+		    && sub_2962(dat_4fa8->bits[ev], dat_4f9a * 2 + 8, 2) == 2) {
+			open_wall(ev);
+			return;
+		}
+		if (dat_4fa8->n[ev] == 8 && use_switch(ev) == 1)
+			return;
+		ev++;
+	}
+	if (fail == 1) {
+		sub_53e5(0x7fd);
+		play_sound(0);
+		sub_533b(dat_4fca / 2);
+	}
+	sub_09fb(active_window, 1);
+}
+
+set_bits(ev)
+{
+	int b;
+	char *p;
+
+	p = (char *)&dat_4fa8->bits[ev];
+	b = dat_4f9a * 2;
+	p[b / 8] &= ~(1 << b % 8);
+	p[(b + 1) / 8] |= 1 << (b + 1) % 8;
+}
+
+close_wall(ev)
+{
+	dat_4ee0[dat_4f9a] = 0;
+	clear_bits(&dat_4fa8->bits[ev], dat_4f9a * 2);
+	play_sound(4);
+}
+
+struct grid {
+	unsigned char w;
+	char f1[15];
+	char cell[1][2];
+};
+
+put_cell(g, x, y, c)
+struct grid *g;
+int x, y;
+char c;
+{
+	g->cell[g->w * y + x][0] = c;
+}
