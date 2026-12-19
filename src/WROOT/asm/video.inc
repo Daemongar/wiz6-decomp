@@ -11,7 +11,7 @@ has_mouse	db	0
 
 ; Memory blocks: size in paragraphs, segment. The sizes of the fonts depend on the mode.
 ; The driver gets a copy of this table.
-blk_first	dw	2000h,0		; 128 KB for the pictures in the slots
+blk_pieces	dw	2000h,0		; 128 KB for MAZEDATA, the pictures of the maze view
 blk_page	dw	800h,0		; 32 KB: hidden page
 blk_cells	dw	69,0		; which window covers each of 40 x 25 characters
 blk_font0	dw	40h,0
@@ -19,7 +19,7 @@ blk_font1	dw	100h,0
 blk_font2	dw	100h,0
 blk_font3	dw	100h,0
 blk_font4	dw	100h,0
-blk_pieces	dw	1c00h,0		; MAZEDATA
+blk_slots	dw	1c00h,0		; 112 KB for the other pictures, in ten slots
 blk_load	dw	140h,0		; for unpacking: tree, then 4 KB of the file
 blk_tree	dw	40h,0		; MISC.HDR
 blk_driver	dw	240h,0
@@ -445,7 +445,7 @@ drv_segs:
 	mov	di,word ptr cs:drv_blocks
 	mov	ax,cs
 	mov	ds,ax
-	mov	si,offset blk_first
+	mov	si,offset blk_pieces
 	mov	cx,offset blk_end
 	sub	cx,si
 	rep	movsb
@@ -595,7 +595,7 @@ gm_fonts:
 	mov	word ptr cs:blk_font2,ax
 	mov	word ptr cs:blk_font3,ax
 	mov	word ptr cs:blk_font4,ax
-	lea	si,blk_first
+	lea	si,blk_pieces
 gm_next:
 	mov	bx,word ptr cs:[si]
 	or	bx,bx

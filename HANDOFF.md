@@ -4,10 +4,11 @@ Where the work stands and how to pick it up. Last updated 2026-12-19.
 
 ## State
 
-- `tools/check_all.sh`: **914 C functions match (321,154 bytes), and so does the assembler source (8,826 bytes); 0 differ**. It also builds the whole program, and **all 12 files come out identical to the game's** but for 53 bytes the makers patched by hand, see below (11 seconds in all).
+- `tools/check_all.sh`: **914 C functions match (321,154 bytes), and so does the assembler source (8,826 bytes); 0 differ**. It also builds the whole program, and **all 16 files (WROOT.EXE, 11 overlays, 4 graphics drivers) come out identical to the game's** but for 53 bytes the makers patched by hand, see below (11 seconds in all).
 - Done (byte-for-byte):
   - WROOT C code (CS:0000-1462)
   - WROOT assembler code (CS:1462-36DC), `src/WROOT/asm/` (see below)
+  - The graphics drivers EGA.DRV, CGA.DRV, HERC.DRV and TANDY.DRV (32,824 bytes), `src/DRV/` (see below)
   - WINIT (`src/WINIT/`)
   - WBASE (`src/WBASE/base.c`)
   - WMELE (`src/WMELE/mele.c`, CS:4572-92e8, 61 functions)
@@ -20,8 +21,19 @@ Where the work stands and how to pick it up. Last updated 2026-12-19.
   - WMNPC (CS:4572-f6ca, 140 functions): meeting people in the maze. `npc.c` (pictures, windows, menus, member items, then from CS:6a6d `ovmain`, scripts, spells, trade, theft, the main loop), `talk.c` (the typed conversation parser; CS:bb01-d8d1), `view.c`
   - WPCVW (CS:4572-fadb, 101 functions): looking at a party member (game_state 0x11) and gaining levels after a fight (0x16). `cvw1.c` (sheet, menus, item lists, spell casting and learning; CS:4572-8891), `cvw2.c` (choosing members, using, trading and merging items, class changes, portrait, the main menu; CS:8891-b139), `cvw3.c` (what an item does, equipping, skills, levels; CS:b139-fadb)
 - The data files are described in `FORMATS.md`. `tools/data.py` (records, maps, characters, saves) and `tools/media.py` (PNG, WAV) read them; `check` in both proves the layouts against the files. `data.py` takes its layouts from the structs in `include/`, so keep those headers parseable: plain fields, arrays and nested structs.
-- **All of the game's own code in WROOT.EXE and the eleven overlays is done.** Not started: the graphics drivers (EGA.DRV and the others), which are separate files loaded at run time.
+- **All of the game's own code is done:** WROOT.EXE, the eleven overlays and the four graphics drivers.
 - The repo is private on GitHub (Daemongar/wiz6-decomp). Commit and push after each batch. Game files are never committed.
+
+## The graphics drivers
+
+`tools/drvmatch.py` builds `src/DRV/<name>.asm` and compares the whole file (half a second for all four; `-v` lists every difference). `build.py` and `play.sh` build them too.
+
+- **Same tools as the game:** Aztec `as`, then `ln -o X.COM`. `ln` puts `E9 00 00` in front of every `.COM` file, so that jump isn't in the source.
+- **Files:** `entry.inc`, `load.inc`, `mshow.inc`, `mouse.inc`, `click.inc` and `mark.inc` are the same in all four; a few `equ` lines at the top of each `.asm` hold the differences. `cga*.inc` is shared by CGA and Hercules, `arrow.inc` by EGA and Hercules. The order of the includes is the order in the game.
+- **Interface:** 17 far entries from 103h, then the driver's copy of the block table, which WROOT fills in. The drivers read their parameters from the caller's frame, see `driver.inc`.
+- **Mouse cursor:** it covers up to 3 x 3 character cells, marked with 40h in `blk_cells` while something is drawn. Drawing into a marked cell goes through a buffer, so the cursor never has to be hidden.
+- **Differences between the cards:** only EGA can draw frames straight on the screen (`direct`); the others do nothing then. Hercules has no cursor for `show_rect`, and carries the EGA's arrow, but the program never uses a mouse with it.
+- **Leftovers:** a copy of the way over the cursor's buffer in HERC.DRV and a few lone `ret`s are never reached.
 
 ## The whole build
 
@@ -38,9 +50,9 @@ Where the work stands and how to pick it up. Last updated 2026-12-19.
 
 ## Suggested next step
 
-**The graphics drivers** (EGA.DRV and the others): assembler again, called through the table at the start of the file (see `driver.inc` and `video.inc`). `tools/asmmatch.py` would need to learn a second module. With them, every program file of the game would come from source.
+Nothing is left to decompile. What could follow: playing through a build with everything moved (only the title screen and main menu have been run that way), `media.py` for the `.CGA` files, whose layout is now known from the drivers, or changes to the game itself.
 
-`FORMATS.md` already explains the `.PIC` and `MAZEDATA` routines in EGA.DRV. All functions and variables the C uses have names, apart from one that is written but never read (`dat_5280`). The struct fields still called `fNN` are ones the C code never reads. `tools/data.py` shows what is in a field across all records.
+All functions and variables the C uses have names, apart from one that is written but never read (`dat_5280`). The struct fields still called `fNN` are ones the C code never reads. `tools/data.py` shows what is in a field across all records.
 
 What worked for WTREA, WMNPC and WPCVW: sketch the whole overlay, put all names in `names.txt` with a script, copy the shared functions by script (address map from `shared.py`), write the rest from the sketch in one go, then run `alldiff.sh`. In WMNPC 95 of the 115 functions outside the view matched on the first compile, in WPCVW 92 of 101. `tools/msg.py` shows the texts behind message numbers, which explains most of the code. Overlays that include `mazeview.c` only need `view.c` plus names.txt entries: CS names at the WMAZE address plus the code delta, and the view's BSS names (vdepth ... vk_sider) at the WMAZE address plus the BSS delta (WDOPT: +0x5b8 code, +0x3d2 BSS; WPOPS: +0x118e code, WDOPT's BSS - 0x398; WTREA: +0x1c00 from WDOPT's code, its BSS - 0x190; WMNPC: +0x583b from WDOPT's code, its BSS + 0x1692). Get the deltas by comparing the `draw_maze` disassembly. `struct maze` and `struct mevents` are now in `include/maze.h`; the party position is DS:4f9a (facing), 4f9c (map z), 4f9e (y), 4fa0 (x). Event records: `mevents.kind[]` is the event type (dispatcher `run_events`, CS:c8eb).
 

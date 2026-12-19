@@ -26,7 +26,7 @@ Don't commit their output: it is the game's copyrighted data.
 | `TITLEPAG.*`, `DRAGONSC.*`, `GRAVEYRD.*` | full-screen pictures |
 | `WFONTn.*`, `WPORTn.*` | fonts and portraits |
 | `SOUNDnn.SND` | sounds |
-| `*.DRV` | graphics drivers |
+| `*.DRV` | graphics drivers, loaded at offset 100h like `.COM` files; source in `src/DRV/` |
 
 ## Database: SCENARIO.DBS
 
@@ -118,7 +118,7 @@ entries that starts at file offset 3, four bytes each. The WROOT functions in fr
 | WROOT | EGA.DRV | Does |
 |---|---|---|
 | `unpack_pic(fd, offset, length, slot)` | 1c25 | unpack a `.PIC` into a slot |
-| `put_frames(slot, x, y, left, right, flip, direct, frames)` | 1c94 | draw a list of frames on top of each other, cut off at left and right; flip 1 mirrors, 2 turns upside down; direct 1 draws on the screen instead of the hidden page |
+| `put_frames(slot, x, y, left, right, flip, direct, frames)` | 1c94 | draw a list of frames on top of each other, cut off at left and right; flip 1 mirrors, 2 turns upside down; direct 1 draws on the screen instead of the hidden page (EGA only, the other drivers draw nothing then) |
 | `load_screen(fd)` | 05f0 | load a full-screen picture (-1: show the last one again) |
 | `load_pieces(fd)` | 0631 | load `MAZEDATA` |
 | `fill_rect(rect, byte)` | 0735 | fill a rectangle of the hidden page |
@@ -162,14 +162,20 @@ file name.
 A piece is drawn over the full height of its bitmap. `draw_maze` in `include/mazeview.c` picks
 the pieces.
 
-The `.CGA` file has the same tables, with two bits per pixel for the bitmaps.
+The `.CGA` file has the same tables, with two bits per pixel for the bitmaps: lines one after the
+other, two bytes for each byte of width. `.T16` has four.
+
+On CGA and Hercules each of the 16 colours of a `.PIC` becomes one of four (`cga_dots` in
+`src/DRV/cgapics.inc`): black 0; white and yellow 3; light blue, light green, light cyan, light
+grey and green 1; the others 2. Colour 15 stays see-through.
 
 ### Screens, fonts and portraits
 
 - **Screens** are 320 x 200. In `.EGA` each plane takes 8192 bytes (8000 used), in `.T16` the
   lines are 160 bytes. `.CGA` is the layout of CGA memory: even lines at 0, odd lines at 8192.
 - **Fonts** have 128 characters of 8 x 8, 32 bytes each. `WFONT0.EGA` has a single plane (8 bytes
-  per character) and gets its colour when drawn.
+  per character) and gets its colour when drawn. In `.CGA` files characters take 16 bytes, two for
+  each line.
 - **Portraits**: a `WPORTn` file has 14 of 3 x 3 characters, numbered row by row.
 
 ## Sounds: .SND
@@ -186,5 +192,5 @@ the sample rate is `16572 * (255 - slow) / 256`: 10,940 Hz for the common value 
 ## Not known yet
 
 - The fields still called `fNN` in the structs.
-- The pixel layout of the CGA fonts, portraits and `MAZEDATA.CGA` has not been checked by drawing
-  them, only that the sizes fit.
+- Nothing in the `.CGA` files, but `media.py` can't draw them yet. Their layout above comes from the
+  code of CGA.DRV; fonts, portraits and `MAZEDATA.CGA` drawn that way look right.

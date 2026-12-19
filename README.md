@@ -120,8 +120,8 @@ tools/build.py            # compile and link everything, compare the files with 
 tools/play.sh             # build it and play it in dosbox-x
 ```
 
-`build.py` (7 seconds) compiles `src/`, links WROOT.EXE and the eleven overlays with Aztec's
-linker, and compares all twelve files byte for byte. They are identical, except for 53 bytes in
+`build.py` (7 seconds) compiles `src/`, links WROOT.EXE, the eleven overlays and the four graphics
+drivers with Aztec's linker, and compares all sixteen files byte for byte. They are identical, except for 53 bytes in
 WMEXE.OVR that the makers patched by hand. `tables.c` and `vars.c` of each module define its
 tables and shared variables.
 
@@ -138,6 +138,7 @@ Source lives in `src/<MODULE>/*.c`, written in K&R C for Aztec C86 4.10d. Check 
 ```sh
 tools/cmatch.py WINIT src/WINIT/load.c     # one file: MATCH, or a side-by-side diff
 tools/asmmatch.py                          # WROOT's assembler source
+tools/drvmatch.py                          # the graphics drivers, src/DRV
 tools/check_all.sh                         # every file and the whole build, with a summary
 
 # one function from the middle of a file (keeps the declarations, drops the other bodies)
@@ -168,7 +169,8 @@ Rules:
 
 The part of WROOT that was written in assembler is in `src/WROOT/asm/`, for Aztec's `as`.
 `asmmatch.py` assembles and links it at CS:1462, compares every byte with the game and checks
-its public names against `names.txt`.
+its public names against `names.txt`. The graphics drivers are in `src/DRV/`; `drvmatch.py` does
+the same for them.
 
 `tools/dosrun.sh WORKDIR 'cmd' …` runs DOS commands with the Aztec environment set
 (the work dir is `D:`, the compiler is `C:\AZTECC86`).
@@ -181,6 +183,7 @@ its public names against `names.txt`.
 - [x] Matching harness (`tools/cmatch.py`)
 - [x] WROOT C code (CS:0000-1462, 38 functions) matches byte-for-byte
 - [x] WROOT hand-written assembler code (CS:1462-36DC, 8,826 bytes: sound, windows, text, keyboard, random numbers) matches
+- [x] The graphics drivers EGA.DRV, CGA.DRV, HERC.DRV and TANDY.DRV (assembler, 32,824 bytes) match
 - [x] The whole game builds from source, identical to the original (`tools/build.py`)
 - [x] WINIT overlay C code (CS:4572-575d, 16 functions) matches
 - [x] WBASE overlay C code (CS:4572-7e9f, 46 functions) matches

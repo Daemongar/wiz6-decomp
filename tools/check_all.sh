@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Match every src/<MODULE>/*.c, and WROOT's assembly, against the game and summarize. Without
-# arguments it also builds the whole program (build.py) and compares the files.
+# arguments it also builds the whole program with the graphics drivers (build.py) and compares
+# the files.
 #   tools/check_all.sh [MODULE ...]      JOBS=n files at a time (default 6)
 cd "$(dirname "$0")/.."
-mods=("$@"); [ ${#mods[@]} -eq 0 ] && mods=($(ls src))
+mods=("$@"); [ ${#mods[@]} -eq 0 ] && mods=($(ls src | grep -vx DRV))
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 build=0; [ $# -eq 0 ] && { build=1; python3 -I tools/build.py > "$tmp/build" 2>&1 & buildpid=$!; }
 asm=0; asmrc=0; [[ " ${mods[*]} " == *" WROOT "* ]] && asm=1

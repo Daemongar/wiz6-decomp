@@ -5,8 +5,8 @@
     build.py --play [--keep]        build a game to play, see play.sh
 
 Compiles every C file and WROOT's assembler code with Aztec C86 4.10d, links WROOT.EXE,
-then each overlay against it, all with Aztec's own linker, and compares every byte of the
-twelve files with your copy of the game. The result is in build/game/; play.sh runs it. cmatch.py checks one
+then each overlay against it, and the four graphics drivers, all with Aztec's own assembler and
+linker, and compares every byte of the sixteen files with your copy of the game. The result is in build/game/; play.sh runs it. cmatch.py checks one
 file at its known address; here nothing is told where it goes, so a match also proves the
 order of the files, the sizes and order of all variables, and the contents of the tables.
 
@@ -25,6 +25,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cmatch  # noqa: E402
+import drvmatch  # noqa: E402
 from split import DEFAULT_GAME, OVR_HEADER  # noqa: E402
 
 GAME = os.environ.get("GAME", DEFAULT_GAME)
@@ -117,6 +118,11 @@ def link(mod, objs):
     return path
 
 
+def driver(name):
+    path = drvmatch.build(name, os.path.join(OUT, "link", name))
+    return shutil.copy(path, os.path.join(OUT, name + ".DRV"))
+
+
 def patched(mod):
     """File offsets in the .OVR that the sources mark as patched by hand."""
     text = "".join(read(os.path.join(SRC, mod, n + ".c")) for n in MODULES[mod])
@@ -138,7 +144,7 @@ def compare(mod, path):
     name = os.path.basename(path)
     a, b = open(path, "rb").read(), open(os.path.join(GAME, name), "rb").read()
     diff = [i for i in range(max(len(a), len(b))) if a[i:i + 1] != b[i:i + 1]]
-    hand = [i for i in diff if i in patched(mod)] if len(a) == len(b) else []
+    hand = [i for i in diff if i in patched(mod)] if mod and len(a) == len(b) else []
     rest = [i for i in diff if i not in set(hand)]
     print(f"{name} ({len(b)} bytes): " + (
         f"DIFF ({len(rest)} bytes" + (f", and it is {len(a)} long" if len(a) != len(b) else "") + ")" if rest
@@ -164,11 +170,13 @@ def main():
     jobs = [(m, f) for m, files in MODULES.items() for f in files]
     try:
         with ThreadPoolExecutor(JOBS) as pool:
+            drivers = [pool.submit(driver, n) for n in drvmatch.DRIVERS]
             objs = dict(zip(jobs, pool.map(lambda j: compile_one(*j), jobs)))
             mods = {m: [objs[m, f] for f in files] for m, files in MODULES.items()}
             paths = {"WROOT": link("WROOT", mods["WROOT"])}
             rest = [m for m in mods if m != "WROOT"]
             paths.update(zip(rest, pool.map(lambda m: link(m, mods[m]), rest)))
+            drivers = [d.result() for d in drivers]
     except (RuntimeError, subprocess.CalledProcessError) as e:
         sys.exit(str(e))
     for m, p in paths.items():
@@ -177,7 +185,7 @@ def main():
     if PLAY:
         print(f"== built in {os.path.relpath(OUT, cmatch.ROOT)}")
         return
-    good = [compare(m, p) for m, p in paths.items()]
+    good = [compare(m, p) for m, p in paths.items()] + [compare(None, p) for p in drivers]
     print(f"== build: {sum(good)} of {len(good)} files match")
     sys.exit(0 if all(good) else 1)
 
