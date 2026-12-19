@@ -889,7 +889,7 @@ int spell, power;
 	g = m->tgroup;
 	i = m->tmember;
 	has_paused = 0;
-	/* patched: 0x941b-0x9452 by hand, it seems: the game leaves the level
+	/* patched: 0x941b-0x9452 by a player, see BUGS.md: the game leaves the level
 	   difference out if g is 0xff (no target). This is the likely original, which
 	   reads past the end of groups then; a game built to play has the fix in C. */
 #ifndef PLAY

@@ -46,8 +46,14 @@ and no prototypes. The bugs in play are fixed in the native version,
 
 Two places in the game's files were edited by hand, after the compiler:
 
-- **`cast_spell`** (WMEXE): the fix for a bug. The C read past the end of `groups` for a spell without a
-  target. `src/` has the C from before the fix, marked `patched:`; `build.py --play` uses the fix.
+- **`cast_spell`** (WMEXE): the fix for the "level 7 spell bug", which makes monsters immune to Nuclear Blast,
+  Deadly Air, Mind Flay and Word of Death. Those have no single target, so `tgroup` is 0xff, but the C compares
+  the caster's level with that of `groups[tgroup]->m[0]` anyway. What it takes for a pointer there is the upper
+  half of the second member's experience. Depending on that number the "level" can be so high that everything
+  resists: with 1,638,405 points every cast is "UNAFFECTED!", with 1,048,581 they work. The fix leaves the
+  comparison out. It isn't from Sir-Tech but by a player, Portable Gorilla, in 2010; the WMEXE.OVR used here is
+  exactly the file of that patch. `src/` has the C from before it, marked `patched:`; `build.py --play` uses
+  the fix.
 - **The question from the manual** (`protection`, WBASE): the correct answer is overwritten with what the
   player typed, so every answer is right. That is in the sources as `#asm`, because the files from GOG
   have it.

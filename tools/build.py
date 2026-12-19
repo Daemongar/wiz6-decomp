@@ -13,7 +13,7 @@ order of the files, the sizes and order of all variables, and the contents of th
 Bytes the sources mark as patched by hand (see cmatch.py) are counted separately. -v lists
 the places that differ. --keep reuses objects newer than their sources.
 
---play doesn't compare. It defines PLAY, which replaces code that the makers patched by hand
+--play doesn't compare. It defines PLAY, which replaces code that was patched by hand
 in the finished file with C that does the same, and leaves the result in build/game-play/.
 """
 import os

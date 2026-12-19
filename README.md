@@ -169,7 +169,7 @@ tools/play.sh             # build it and play it in dosbox-x
 
 `build.py` (7 seconds) compiles `src/`, links WROOT.EXE, the eleven overlays and the four graphics
 drivers with Aztec's linker, and compares all sixteen files byte for byte. They are identical, except for 53 bytes in
-WMEXE.OVR that the makers patched by hand. `tables.c` and `vars.c` of each module define its
+WMEXE.OVR that come from a patch by a player (see [BUGS.md](BUGS.md)). `tables.c` and `vars.c` of each module define its
 tables and shared variables.
 
 To change the game, edit `src/` and run `play.sh`. It runs in its own copy of the game in

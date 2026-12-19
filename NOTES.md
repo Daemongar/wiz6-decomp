@@ -8,7 +8,7 @@ another Aztec C game.
 
 Everything is done. `tools/check_all.sh` (11 seconds) compiles each function and compares it with the game:
 914 C functions (321,154 bytes) and the assembler code (8,826 bytes) match, and so do all 16 files of the
-whole build, but for 53 bytes the makers patched by hand (see below). Run it after every change here.
+whole build, but for 53 bytes of a patch by a player (see below). Run it after every change here.
 
 `tools/data.py` takes the layouts of the data files from the structs in `include/`, so keep those headers
 parseable: plain fields, arrays and nested structs.
@@ -166,7 +166,7 @@ These are the ones that matter most:
 
 ## A hand patch in the game
 
-`cast_spell` in WMEXE (CS:941b-9452) appears to have been edited in the binary after compiling: the caster-target level difference is skipped when the target group is 0xff. Evidence: a byte is stored as a word without widening (safe only because ah happens to be 0), and an int is compared as a byte. Neither occurs anywhere else in the modules done so far, and none of 675 source variants produced them. The C there is the likely original, chosen because it has exactly the same length. It is marked `/* patched: 0xFROM-0xTO ... */` (see the notes at the top of `tools/cmatch.py`).
+`cast_spell` in WMEXE (CS:941b-9452) was edited in the binary after compiling. It is Portable Gorilla's patch of 2010 for the "level 7 spell bug": the WMEXE.OVR used here is byte for byte the one in that patch (`w6wmexe.zip` on zimlab.com, MD5 b54d721a207714aab76f2089e20967cc). So the C before the fix is what Sir-Tech shipped, at least in some version. What follows was found before that was known: the caster-target level difference is skipped when the target group is 0xff. Evidence: a byte is stored as a word without widening (safe only because ah happens to be 0), and an int is compared as a byte. Neither occurs anywhere else in the modules done so far, and none of 675 source variants produced them. The C there is the likely original, chosen because it has exactly the same length. It is marked `/* patched: 0xFROM-0xTO ... */` (see the notes at the top of `tools/cmatch.py`).
 
 Try hard before using that mark: `act` first looked patched too, but `m->sp += rnd(msg) + 1` instead of `m->sp = rnd(msg) + m->sp + 1` gave the exact code.
 
