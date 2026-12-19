@@ -1,15 +1,7 @@
 # Names for game symbols, used by tools/cmatch.py.
 # MODULE SEG:OFF name     (WROOT names apply to every module)
-WROOT  CS:00d5 die                       # shut down, then exit(code)
-WROOT  CS:0c82 copy_thru                 # copy src to dst through the first ch, then NUL
-WROOT  CS:0cd6 make_path                 # prefix (by drive/disk) + file name, into a static buffer
-WROOT  DS:363a game_state                # selects the overlay main() runs next
-WROOT  DS:363c game_state_arg
-WROOT  DS:4fe8 pic_fd
-WINIT  CS:45a3 load_file
-WINIT  CS:469f read_file_into
-WINIT  CS:4721 load_monster_pic
 WROOT  CS:0000 shutdown                  # release resources by exit code
+WROOT  CS:00d5 die                       # shut down, then exit(code)
 WROOT  CS:00ea far_alloc
 WROOT  CS:00fe far_move
 WROOT  CS:011a open_window
@@ -19,3 +11,17 @@ WROOT  CS:033f clear_lines
 WROOT  CS:0396 pad_to
 WROOT  CS:03e4 newline
 WROOT  CS:040e strrev
+WROOT  CS:0453 ltoa
+WROOT  CS:04f1 itoa
+WROOT  CS:0507 print_long                # right-aligned in a field
+WROOT  CS:05a5 print_int
+WROOT  CS:0c82 copy_thru                 # copy src to dst through the first ch, then NUL
+WROOT  CS:0cd6 make_path                 # prefix (by drive/disk) + file name, into a static buffer
+WROOT  CS:22b7 win_putc                  # (win, ch, color)
+WROOT  CS:24e9 win_puts                  # (win, str, color)
+WROOT  DS:363a game_state                # selects the overlay main() runs next
+WROOT  DS:363c game_state_arg
+WROOT  DS:4fe8 pic_fd
+WINIT  CS:45a3 load_file
+WINIT  CS:469f read_file_into
+WINIT  CS:4721 load_monster_pic

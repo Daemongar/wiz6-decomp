@@ -112,7 +112,7 @@ int col, row, endcol, endrow;
 	buf[endcol - col + 1] = 0;
 	for (; row <= endrow; row++) {
 		set_cursor(win, col, row);
-		sub_24e9(win, buf, 0);
+		win_puts(win, buf, 0);
 	}
 }
 
@@ -125,7 +125,7 @@ int col, n;
 			sub_23e3(win, ' ', n - 15);
 	} else {
 		while (win->cx < col)
-			sub_22b7(win, ' ', 1);
+			win_putc(win, ' ', 1);
 	}
 }
 
@@ -147,4 +147,59 @@ char *s;
 		s[i] = s[j];
 		s[j] = c;
 	}
+}
+
+ltoa(n, buf)
+long n;
+char *buf;
+{
+	long sign;
+	register int i;
+
+	if ((sign = n) < 0)
+		n = -n;
+	i = 0;
+	do {
+		buf[i++] = n % 10 + '0';
+	} while ((n /= 10) > 0);
+	if (sign < 0)
+		buf[i++] = '-';
+	buf[i] = 0;
+	strrev(buf);
+}
+
+itoa(n, buf)
+int n;
+char *buf;
+{
+	ltoa((long)n, buf);
+}
+
+/* Print n right-aligned in a field of `width` characters. */
+print_long(win, n, width, color)
+struct window *win;
+long n;
+int width, color;
+{
+	char buf[80];
+
+	ltoa(n, buf);
+	while (strlen(buf) - width < 0) {
+		if (color >= 16)
+			sub_23e3(win, ' ', color - 15);
+		else
+			win_putc(win, ' ', color);
+		width--;
+	}
+	if (color >= 16)
+		sub_251d(win, &buf[strlen(buf) - width], color - 15);
+	else
+		win_puts(win, &buf[strlen(buf) - width], color);
+}
+
+print_int(win, n, width, color)
+struct window *win;
+int n, width, color;
+{
+	print_long(win, (long)n, width, color);
 }
