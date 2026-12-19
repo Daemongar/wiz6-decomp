@@ -64,7 +64,8 @@ struct pc {			/* party member, 0x1b0 bytes */
 	unsigned char f130;		/* +130 */
 	char f131[3];
 	unsigned char skill[0x30];	/* +134 */
-	char f164[0x38];
+	char f164[0x24];
+	char spells[0x14];		/* +188: bit set of known spells */
 	unsigned char portrait;		/* +19c */
 	unsigned char align;		/* +19d */
 	unsigned char race;		/* +19e */

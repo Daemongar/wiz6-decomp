@@ -935,3 +935,205 @@ cast_effect(caster, spell, power, target)
 		break;
 	}
 }
+
+extern int dat_4ee8;
+
+/* Use item k of member n on the square: keyed events and locked doors. */
+use_item_here(n, k)
+{
+	int u1, u2, key, ev, fl;
+
+	ev = dat_4fa8->first[dat_4f9c];
+	while ((ev = find_event(dat_4fa0, dat_4f9e, dat_4f9c, ev)) != -1) {
+		if (dat_4fa8->n[ev] == 0x13
+		    && party[n].items[k].count == dat_4fa8->msg[ev]) {
+			fl = sub_2962(dat_4fa8->bits[ev], 0, 8);
+			sub_2881(dat_4eec[game_state_arg], fl, 0);
+			if ((fl = sub_2962(dat_4fa8->bits[ev], 8, 8)) != 0)
+				sub_2881(dat_4eec[game_state_arg], fl, 1);
+			if (dat_4fa8->f630[ev] > 0) {
+				if (dat_4fa8->f630[ev] >= 14) {
+					if (dat_4fa8->f630[ev] != cur_music)
+						load_music(dat_4fa8->f630[ev]);
+					play_sound(14);
+				} else
+					play_sound(dat_4fa8->f630[ev]);
+			}
+			dat_4ee8 = ev + 1;
+			return 1;
+		}
+		if (dat_4fa8->n[ev] == 7
+		    && (sub_2962(dat_4fa8->bits[ev], dat_4f9a * 2, 2) == 1
+		    || sub_2962(dat_4fa8->bits[ev], dat_4f9a * 2, 2) == 2)) {
+			key = dat_4fa8->delay[ev];
+			if (party[n].items[k].count == key) {
+				close_wall(ev);
+				dat_502a = 0x841;
+				dat_502c = 0;
+				return 1;
+			}
+		}
+		ev++;
+	}
+	return 0;
+}
+
+put_char(win, x, y, c)
+struct window *win;
+int x, y;
+unsigned char c;
+{
+	set_cursor(win, x, y);
+	win_putc(win, c, 5);
+}
+
+put_glyph(win, x, y, c)
+struct window *win;
+int x, y;
+unsigned char c;
+{
+	set_cursor(win, x, y);
+	sub_23e3(win, c, 2);
+}
+
+/* Draw slot k of the 3x3 grid (-1 is the centre). */
+draw_slot(win, k)
+struct window *win;
+int k;
+{
+	if (k == -1)
+		put_glyph(win, 0xd, 3, 0x22);
+	else
+		put_glyph(win, k / 3 * 6 + 1, k % 3 * 2 + 1, k + 0x23);
+}
+
+draw_frame(win, flush)
+struct window *win;
+int flush;
+{
+	register int i;
+
+	sub_32be(win, 0x20, 3, 0);
+	sub_3118(win);
+	put_glyph(win, 1, 0, 0x45);
+	for (i = 1; i < 4; i++)
+		put_glyph(win, 1, i, 0x47);
+	put_glyph(win, 1, 4, 0x46);
+	sub_31d1(win);
+	if (flush)
+		sub_2b19(win);
+}
+
+struct grid {
+	unsigned char w;
+	char f1[15];
+	char cell[1][2];
+};
+
+put_cell(g, x, y, c)
+struct grid *g;
+int x, y;
+char c;
+{
+	g->cell[g->w * y + x][0] = c;
+}
+
+struct seg { unsigned char x, y, c, n; };	/* n: length, +128 vertical */
+extern struct seg dat_02ca[];
+
+/* Draw the 49 line segments of the compass frame. */
+draw_shape(win)
+struct window *win;
+{
+	int len, dir;
+	register int i, k;
+
+	for (k = 0; k < 49; k++) {
+		len = dat_02ca[k].n % 128;
+		dir = dat_02ca[k].n / 128;
+		if (len == 0)
+			put_cell(win, dat_02ca[k].x, dat_02ca[k].y, dat_02ca[k].c);
+		else if (dir == 0)
+			for (i = dat_02ca[k].x; i < len; i++)
+				put_cell(win, i, dat_02ca[k].y, dat_02ca[k].c);
+		else
+			for (i = dat_02ca[k].y; i < len; i++)
+				put_cell(win, dat_02ca[k].x, i, dat_02ca[k].c);
+	}
+}
+
+extern int dat_0004[];
+
+/* The member's attribute panel. */
+draw_stats(win, n)
+struct window *win;
+int n;
+{
+	register int i;
+
+	sub_3118(win);
+	sub_32be(win, 0, 1, 0);
+	draw_shape(win);
+	put_glyph(win, 1, 1, 0x23);
+	put_glyph(win, 1, 3, 0x24);
+	put_glyph(win, 1, 5, 0x25);
+	put_glyph(win, 7, 1, 0x26);
+	put_glyph(win, 7, 3, 0x27);
+	put_glyph(win, 7, 5, 0x28);
+	put_glyph(win, 0xd, 3, 0x22);
+	for (i = 0; i < 6; i++) {
+		set_cursor(win, i < 3 ? 3 : 9, i % 3 * 2 + 1);
+		print_int(win, party[n].f28[i].cur, 3, dat_0004[i]);
+	}
+	for (i = 0; i < 6; i++)
+		put_char(win, i + 0xf, 3, i + 0x18);
+	set_cursor(win, 0xd, 5);
+	print_message(0xf75, win, 0x12);
+	set_cursor(win, 0xd, 6);
+	for (i = 0; i < 4; i++)
+		sub_23e3(win, 0x20, 3);
+	sub_31d1(win);
+	sub_2b19(win);
+}
+
+struct spell { unsigned char school; char f1[5]; };
+extern struct spell dat_00de[];
+
+/* List the spells of a school that member n knows; returns the count. */
+known_spells(n, school, out)
+int n, school, *out;
+{
+	int cnt;
+	register int i;
+
+	cnt = 0;
+	for (i = 0; i < 0x52; i++)
+		if (dat_00de[i].school == school && sub_28af(party[n].spells, i) == 1) {
+			out[cnt] = i;
+			cnt++;
+		}
+	return cnt;
+}
+
+/* Five lines of a spell list around entry pos; the middle one is highlighted. */
+draw_spell_list(win, unused, c, pos, active, cnt, list)
+struct window *win;
+int unused, c, pos, active, cnt, *list;
+{
+	register int i;
+
+	draw_frame(win, 0);
+	sub_3118(win);
+	for (i = -2; i <= 2; i++) {
+		if (pos + i >= 0 && pos + i < cnt) {
+			set_cursor(win, 2, i + 2);
+			print_message(list[pos + i] + 0xfa0, win,
+			    active == 1 && i == 0 ? dat_0004[c] : 0x12);
+			if (active == 1 && i == 0)
+				while (win->cx < 0x11)
+					win_putc(win, 0x20, dat_0004[c]);
+		}
+	}
+	sub_31d1(win);
+	sub_2b19(win);
+}
