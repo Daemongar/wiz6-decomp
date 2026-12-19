@@ -68,6 +68,22 @@ set to DGROUP for the decompiler. Library functions are labelled by their C name
 Every `push bp; mov bp,sp` prologue is seeded as a function, and all functions use
 `__cdecl16near`.
 
+#### Names
+
+```sh
+tools/sync_names.sh               # close the project in Ghidra first
+```
+
+`names.txt` (in git) and the Ghidra programs are kept in step. Name things in either
+place: in Ghidra (any program) or by editing `names.txt`, then sync. A name for root code
+or data (CS below 4572, DS below 4FEE) is shared by all 12 programs; overlay names stay in
+their overlay. The merge is three-way against the last sync (`ghidra/.names_base.json`):
+a change on one side wins, and changes on both sides that disagree are reported as
+conflicts, with `names.txt` kept. Removing a name on either side removes it everywhere.
+Programs re-imported since the last sync get their names back rather than losing them,
+and `ghidra_import.sh` runs a sync itself at the end. `cmatch.py` reads `names.txt`
+too, so source can use these names in place of `sub_XXXX`/`dat_XXXX`.
+
 A reference decompilation of every function is written to `build/ghidra/decomp/<MODULE>.c`.
 Modules already in the project are skipped so your GUI annotations survive. Use
 `FORCE=1 tools/ghidra_import.sh MODULE` to re-import one (this discards its edits).
@@ -105,5 +121,6 @@ Rules:
 - [x] Library identification (all library code in every module is labelled)
 - [x] Ghidra project: 1,070 functions, all decompile; all 158 switch jump tables recovered
 - [x] Matching harness (`tools/cmatch.py`); first 6 functions match with default flags
-- [ ] Name game functions and globals; share names between root and overlay programs
+- [x] Name sync between `names.txt` and all Ghidra programs (`tools/sync_names.sh`)
+- [ ] Name game functions and globals
 - [ ] Data file formats (SCENARIO.DBS, MSG.DBS, *.PIC, *.SND, saves)

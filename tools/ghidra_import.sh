@@ -43,3 +43,8 @@ for m in "${mods[@]}"; do
   touch "$DONE/$m"
   grep -h -E 'WizSetup [A-Z]|WizPost [A-Z]' "$LOG/$m.log" | sed 's/^.*\(Wiz[SP]\)/  \1/;s/ *(GhidraScript) *$//'
 done
+
+# put the names from names.txt (and any made in Ghidra) into the new programs
+if grep -q '^[A-Z]' names.txt 2>/dev/null; then
+  tools/sync_names.sh
+fi
