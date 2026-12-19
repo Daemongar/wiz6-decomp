@@ -115,14 +115,14 @@ WROOT  DS:203e msg_cache
 WROOT  DS:303e msg_cur_page
 WROOT  DS:3040 msg_cache_next
 WROOT  DS:3042 msg_missing
-WROOT  DS:3044 disk_id                   # DISK.HDR is read here (700 bytes)
+WROOT  DS:3044 disk_hdr                  # struct diskhdr
 WROOT  DS:3048 db_base
 WROOT  DS:3070 map_index                 # record number on this disk of each map
 WROOT  DS:3080 npc_index
 WROOT  DS:30c0 chest_index
 WROOT  DS:31c0 mon_index
 WROOT  DS:32c0 pic_index
-WROOT  DS:3300 db_recsize
+WROOT  DS:3300 master                    # struct masterhdr
 WROOT  DS:3304 map_size                  # = db_recsize[2]
 WROOT  DS:3306 events_size               # = db_recsize[3]
 WROOT  DS:3318 map_count
@@ -196,8 +196,7 @@ WROOT  DS:4e68 has_event                 # bit set of squares
 WROOT  DS:4ec8 effects                   # spells on the party, see struct timed
 WROOT  DS:4ee0 side_rule                 # change to each side of this square made by an event
 WROOT  DS:4ee8 cur_event
-WROOT  DS:4eea events_old
-WROOT  DS:4eeb map_old
+WROOT  DS:4eea reload                    # char [2]: events, map were changed
 WROOT  DS:4eec event_bits                # of each map, [map][10]
 WROOT  DS:4f78 rested                    # time since the last rest
 WROOT  DS:4f7c last_rest

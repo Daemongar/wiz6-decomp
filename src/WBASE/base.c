@@ -254,8 +254,6 @@ int mon, slot;
 	}
 }
 
-extern unsigned char pic4_x[][2], pic4_y[];
-extern unsigned char pic2_x[][2], pic2_y[];
 
 pic4_draw(ch, dx, x, y)
 int ch, dx, x, y;
@@ -264,7 +262,7 @@ int ch, dx, x, y;
 
 	s[0] = ch;
 	s[1] = 0;
-	put_frames(4, pic4_x[ch][0] + dx, pic4_y[ch], x, y, 0, 0, s);
+	put_frames(4, picslots[4].fx[ch * 2 - 2] + dx, picslots[4].fy[ch], x, y, 0, 0, s);
 }
 
 pic2_draw(ch)
@@ -274,7 +272,7 @@ int ch;
 
 	s[0] = ch;
 	s[1] = 0;
-	put_frames(2, pic2_x[ch][0], pic2_y[ch], 0x48, 0xf8, 0, 0, s);
+	put_frames(2, picslots[2].fx[ch * 2 - 2], picslots[2].fy[ch], 0x48, 0xf8, 0, 0, s);
 }
 
 /* Redraw the camp scene: frame 0/1 of the fire, sprites offset by x, y. */
@@ -571,7 +569,6 @@ protection()
 	return 0;
 }
 
-extern struct scenhdr scen_hdr;
 
 
 extern int cur_x, cur_y, cur_lx, cur_ly, cur_region, cur_facing;
@@ -579,7 +576,7 @@ extern int last_map, old_x, old_y, old_lx, old_ly, old_region;
 extern int old_facing;
 extern long game_time, last_rest, rested;
 
-extern int map_size, events_size, map_count, msg_delay, disk_id;
+extern int msg_delay;
 extern long map_store[], event_store[];
 
 #define LOAD_FAILED(beep) { \
@@ -615,7 +612,7 @@ int mode;
 	int reopen;
 
 	swapped = 0;
-	disk = disk_id;
+	disk = disk_hdr.id;
 	disk = scen_hdr.layout == 5 && disk > 0 ? disk + 2 : disk;
 	wait_sound();
 	get_message(0x4bc, msg1);
@@ -669,10 +666,10 @@ int mode;
 	scen_hdr.mouse = hdr.mouse;
 	scen_hdr.adapter = hdr.adapter;
 	msg_delay = scen_hdr.msg_speed;
-	for (j = 0; j < map_count; j++) {
-		if ((n = read(fd, buf1, map_size)) <= 0)
+	for (j = 0; j < master.count[2]; j++) {
+		if ((n = read(fd, buf1, master.recsize[2])) <= 0)
 			LOAD_FAILED(0);
-		if ((n = read(fd, buf2, events_size)) <= 0)
+		if ((n = read(fd, buf2, master.recsize[3])) <= 0)
 			LOAD_FAILED(0);
 		if (j < 14) {
 			far_move((char far *)buf1, map_store[j], 0x542);
@@ -725,7 +722,6 @@ int mode;
 extern int sidestep, secret_found;
 extern struct window *cmd_win, *bottom_win, *msg_win;
 extern char side_rule[];
-extern char slot4_pic[], slot4_busy[];
 
 /* Draw the camp menu screen. */
 camp_screen()
@@ -766,8 +762,8 @@ camp_screen()
 	maze = 0;
 	events = 0;
 	for (i = 0; i < 3; i++) {
-		slot4_pic[i] = 0xff;
-		slot4_busy[i] = 0;
+		slot_pic[i + 4] = 0xff;
+		slot_busy[i + 4] = 0;
 	}
 }
 

@@ -43,18 +43,18 @@ int n;
 
 	cur_music = n;
 	wait_sound();
-	db_io(9, &music, n, 0);
-	if (music.len == 0) {
-		n = music.data;
+	db_io(9, &sounds[14], n, 0);
+	if (sounds[14].len == 0) {
+		n = sounds[14].data;
 		db_io(9, &tmp, n, 0);
-		music.len = tmp.len;
+		sounds[14].len = tmp.len;
 	}
 	strcpy(name, "SOUND00.SND");
 	name[5] = n / 10 + '0';
 	name[6] = n % 10 + '0';
 	if ((fd = open(make_path(name, 1), 0)) == -1)
 		die(15);
-	if (read_sound(fd, 0L, music.len, 14))
+	if (read_sound(fd, 0L, sounds[14].len, 14))
 		die(16);
 	close(fd);
 }
@@ -149,7 +149,6 @@ int mon;
 	return found;
 }
 
-extern unsigned char difficulty;
 extern int in_lair;
 
 /* Roll monster `mon` into group g, then maybe an ally group after it. */
@@ -168,7 +167,7 @@ int mon, g;
 		else
 			cur_music = -1;
 	}
-	switch (difficulty) {
+	switch (scen_hdr.difficulty) {
 	case 1:
 		if (mon_recs[g]->num.base > 0)
 			mon_recs[g]->num.base--;
@@ -187,7 +186,7 @@ int mon, g;
 		groups[g]->wards[i] = 0;
 	for (i = 0; i < 4; i++)
 		groups[g]->clouds[i] = 0;
-	if (difficulty == 2)
+	if (scen_hdr.difficulty == 2)
 		mon_recs[g]->hp.n++;
 	for (i = 0; i < groups[g]->count; i++) {
 		groups[g]->m[i].level = mon_recs[g]->hp.n;
@@ -196,7 +195,7 @@ int mon, g;
 		groups[g]->m[i].maxsp = roll(mon_recs[g]->sp);
 		groups[g]->m[i].sp = groups[g]->m[i].maxsp;
 		groups[g]->m[i].pos = 0xff;
-		switch (difficulty) {
+		switch (scen_hdr.difficulty) {
 		case 1:
 			groups[g]->m[i].ac_mod = 2;
 			groups[g]->m[i].hit_mod = 2;
@@ -213,7 +212,7 @@ int mon, g;
 	if (in_lair > 0)
 		i++;
 	i = i < 5 ? i : 5;
-	chance = difficulty == 1 ? 150 : difficulty == 2 ? 75 : 100;
+	chance = scen_hdr.difficulty == 1 ? 150 : scen_hdr.difficulty == 2 ? 75 : 100;
 	if (g < i) {
 		i = 0;
 		mon = -1;
@@ -320,7 +319,6 @@ int g;
 	anim_delay(4);
 }
 
-extern char killed[];
 
 /* Apply a, less b and armour, to member i of group g; tick its conditions.
    Returns 1 if it died. */
@@ -362,7 +360,7 @@ int g, i, a, b;
 				m->pos = 0xff;
 			}
 			if (mon_recs[g]->flags & 1)
-				set_bit(killed, mon_recs[g]->kill_bit, 1);
+				set_bit(scen_hdr.killed, mon_recs[g]->kill_bit, 1);
 		}
 	}
 	for (j = 0; j < 10; j++)
@@ -708,14 +706,14 @@ int n;
 	gauge(win, x + 6, y + 1, party[n].sp, party[n].maxsp, 0x63);
 }
 
-extern int dat_43c8, fight_exp, loot_rec, fight_mon, no_escape;
+extern long fight_exp;
+extern int loot_rec, fight_mon, no_escape;
 
 /* Start a fight against encounter fight_mon. */
 encounter()
 {
 	int a, b;
 
-	dat_43c8 = 0;
 	fight_exp = 0;
 	if (fight_mon == 0x80 || fight_mon == 0x97 || fight_mon == 0x99)
 		no_escape = 1;

@@ -4,7 +4,7 @@ Where the work stands and how to pick it up. Last updated 2026-12-19.
 
 ## State
 
-- `tools/check_all.sh`: **914 C functions match (321,154 bytes), and so does the assembler source (8,826 bytes); 0 differ** (takes about 11 seconds). 53 of those bytes are hand-patched in the game (see below).
+- `tools/check_all.sh`: **914 C functions match (321,154 bytes), and so does the assembler source (8,826 bytes); 0 differ**. It also builds the whole program, and **all 12 files come out identical to the game's** but for 53 bytes the makers patched by hand, see below (11 seconds in all).
 - Done (byte-for-byte):
   - WROOT C code (CS:0000-1462)
   - WROOT assembler code (CS:1462-36DC), `src/WROOT/asm/` (see below)
@@ -17,20 +17,30 @@ Where the work stands and how to pick it up. Last updated 2026-12-19.
   - WPOPS (CS:4572-aa65, 62 functions): `pops.c` (a combat round's commands: party action menu, target picking, then the monsters' and allies' choices), `view.c` (includes `include/mazeview.c`)
   - WMEXE (CS:4572-f2c2, 93 functions): carries out the combat round. `exec1.c` (the physical attack `strike`, side effects of hits, sprites, message printing, use_charge; CS:4572-7230), `exec2.c` (spells `cast_spell`, items, breath, hide/run/move, the round loop `run_round`; CS:7230-d4c9), `view.c`
   - WTREA (CS:4572-ba8f, 85 functions): treasure after a fight (game_state 15) or in the maze (21). `trea.c` (chest menu, trap inspection, disarming and effects, sharing the loot; CS:4572-9c96), `view.c`
-  - WMNPC (CS:4572-f6ca, 140 functions): meeting people in the maze. `npc1.c` (pictures, windows, menus, member items; CS:4572-6a6d), `npc2.c` (`ovmain`, scripts, spells, trade, theft, the main loop; CS:6a6d-bb01), `talk.c` (the typed conversation parser; CS:bb01-d8d1), `view.c`
-  - WPCVW (CS:4572-fadb, 101 functions): looking at a party member (game_state 0x11) and gaining levels after a fight (0x16). `cvw1.c` (sheet, menus, item lists, spell casting and learning; CS:4572-8891), `cvw2.c` (choosing members, using, trading and merging items, class changes, portrait, the main menu; CS:8891-b139), `cvw3.c` (what an item does, equipping; CS:b139-dd93), `cvw4.c` (skills, levels; CS:dd93-fadb)
+  - WMNPC (CS:4572-f6ca, 140 functions): meeting people in the maze. `npc.c` (pictures, windows, menus, member items, then from CS:6a6d `ovmain`, scripts, spells, trade, theft, the main loop), `talk.c` (the typed conversation parser; CS:bb01-d8d1), `view.c`
+  - WPCVW (CS:4572-fadb, 101 functions): looking at a party member (game_state 0x11) and gaining levels after a fight (0x16). `cvw1.c` (sheet, menus, item lists, spell casting and learning; CS:4572-8891), `cvw2.c` (choosing members, using, trading and merging items, class changes, portrait, the main menu; CS:8891-b139), `cvw3.c` (what an item does, equipping, skills, levels; CS:b139-fadb)
 - The data files are described in `FORMATS.md`. `tools/data.py` (records, maps, characters, saves) and `tools/media.py` (PNG, WAV) read them; `check` in both proves the layouts against the files. `data.py` takes its layouts from the structs in `include/`, so keep those headers parseable: plain fields, arrays and nested structs.
 - **All of the game's own code in WROOT.EXE and the eleven overlays is done.** Not started: the graphics drivers (EGA.DRV and the others), which are separate files loaded at run time.
 - The repo is private on GitHub (Daemongar/wiz6-decomp). Commit and push after each batch. Game files are never committed.
 
+## The whole build
+
+`tools/build.py` compiles everything and links it as the makers did; nothing is told its address.
+
+- **Commands:** `ln -r +c b800 +d 2000 -o WROOT.EXE <files> OVLD.O -lc` writes WROOT.EXE and WROOT.RSM. The two options leave room for the overlays. Each overlay is `ln -o X.OVR <files> OVBGN.O WROOT.RSM -lc`.
+- **Order of variables:** file statics come first. Then come the shared variables, in the order in which the objects first mention them, whether they define them or not. Variables a file declares but never uses come last, in reverse order of declaration. So `vars.c` of WROOT lists the variables that only overlays use backwards; its first line says so. Declare a new variable in the right `vars.c`.
+- **Headers:** their `extern` lines are under `#ifndef VARS`, because an `extern` before the definition would change that order.
+- **File boundaries:** the data of each file starts on an even address. That showed that some files I had split were one: `npc.c` and `cvw3.c` were two each. A boundary after an even number of bytes can't be checked this way.
+- **Structs from the link:** `DISK.HDR`, `MASTER.HDR` and the settings are one struct each (`include/hdr.h`), the music is `sounds[14]`, and the pictures of the camp are slots 2 and 4 of `picslots`. names.txt still has names for some members, such as `difficulty`, for Ghidra.
+- **Unused:** nine ints after `school_colors`, two after `door_frame`, one next to `bottom_win`, 80 bytes at the end of WPCMK. `click_rects` has two bytes more than 20 rects.
+- **Tested with everything moved:** with extra code, data and variables at the start of WROOT, the title screen and the main menu still came up right. The other overlays have not been run that way.
+- **`PLAY`:** `build.py --play` (used by `play.sh`) defines it. It replaces the hand patch below with C.
+
 ## Suggested next step
 
-Either of these:
+**The graphics drivers** (EGA.DRV and the others): assembler again, called through the table at the start of the file (see `driver.inc` and `video.inc`). `tools/asmmatch.py` would need to learn a second module. With them, every program file of the game would come from source.
 
-- **Rebuild the game from source:** compile and link everything into a WROOT.EXE and overlays, and compare the whole files with the game's. Each file matches at its own address now, but nothing proves yet that they link together in that order. The resident data (DS:0000-06BE) has to come from the sources too.
-- **The graphics drivers** (EGA.DRV and the others): assembler again, called through the table at the start of the file (see `driver.inc` and `video.inc`). `tools/asmmatch.py` would need to learn a second module.
-
-`FORMATS.md` already explains the `.PIC` and `MAZEDATA` routines in EGA.DRV. All functions and variables the C uses have names, apart from two that are written but never read (`dat_43c8`, `dat_5280`). The struct fields still called `fNN` are ones the C code never reads. `tools/data.py` shows what is in a field across all records.
+`FORMATS.md` already explains the `.PIC` and `MAZEDATA` routines in EGA.DRV. All functions and variables the C uses have names, apart from one that is written but never read (`dat_5280`). The struct fields still called `fNN` are ones the C code never reads. `tools/data.py` shows what is in a field across all records.
 
 What worked for WTREA, WMNPC and WPCVW: sketch the whole overlay, put all names in `names.txt` with a script, copy the shared functions by script (address map from `shared.py`), write the rest from the sketch in one go, then run `alldiff.sh`. In WMNPC 95 of the 115 functions outside the view matched on the first compile, in WPCVW 92 of 101. `tools/msg.py` shows the texts behind message numbers, which explains most of the code. Overlays that include `mazeview.c` only need `view.c` plus names.txt entries: CS names at the WMAZE address plus the code delta, and the view's BSS names (vdepth ... vk_sider) at the WMAZE address plus the BSS delta (WDOPT: +0x5b8 code, +0x3d2 BSS; WPOPS: +0x118e code, WDOPT's BSS - 0x398; WTREA: +0x1c00 from WDOPT's code, its BSS - 0x190; WMNPC: +0x583b from WDOPT's code, its BSS + 0x1692). Get the deltas by comparing the `draw_maze` disassembly. `struct maze` and `struct mevents` are now in `include/maze.h`; the party position is DS:4f9a (facing), 4f9c (map z), 4f9e (y), 4fa0 (x). Event records: `mevents.kind[]` is the event type (dispatcher `run_events`, CS:c8eb).
 
@@ -42,9 +52,7 @@ What worked for WTREA, WMNPC and WPCVW: sketch the whole overlay, put all names 
 3. **Write C in `src/<MOD>/<file>.c`** with `#include "wiz.h"`. Match it:
    `python3 -I tools/cmatch.py <MOD> src/<MOD>/file.c`
    - dosbox-x runs with `cycles=max` and turbo (`tools/dosrun.sh`), so a match takes 1-2 s. Each source file has its own work directory, `build/cmatch/<MOD>-<file>`, and check_all.sh runs several at once.
-   - A hung compile is stopped after 30 s (`DOSRUN_TIMEOUT`). To stop one sooner, kill the stuck dosbox with:
-     `pkill -f "cmatch/<MO>[D]-<file>\" -c d:"`
-     The bracket trick keeps pkill from matching its own shell.
+   - A hung compile is stopped after 30 s (`DOSRUN_TIMEOUT`).
    - **A hang usually means an undeclared identifier.** The Aztec compiler waits at an error prompt instead of exiting.
 4. **Single-function iteration.** `tools/onediff.sh MOD SRC FUNCTION` prints only the instructions that differ, aligned even when the size is wrong. `tools/alldiff.sh MOD SRC` does that for every function of a file in parallel: write a whole module, run it, and fix what it lists. For quick A/B tests of a variant, copy the file, apply a string replacement and cmatch it.
 5. **Decode switch jump tables from code.bin.**
@@ -131,7 +139,7 @@ The longer list is in the README and the memory notes. These are the ones that m
 - **`(long)a * k / n`** compiles to `imul` followed by `$ldv`. `x * 100L / y` gives the same `imul` form.
 - **Constant ternaries:** the false arm is preloaded and the jump is taken when the condition is false. `a >= b ? 0 : 1` gives `mov ax,1; cmp; jl; mov ax,0`.
 - **for with constant init and constant bound** (`for (j = 0; j < 6; ...)`) has no initial jump; with a variable bound it jumps to the test.
-- **A loop that stops matching though its C didn't change:** the compiler's output for such a `for` loop sometimes depends on the length of the source and on the name of the work directory. `sheet_frame` in WPCMK changed when only a comment in `wiz.h` grew, and one more character in a comment brought it back. Change the length of a comment before looking for a mistake in the C.
+- **A loop that stops matching though its C didn't change:** the compiler reads memory it never set, so its output for such a `for` loop can depend on what was there. `sheet_frame` in WPCMK changed when only a comment in `wiz.h` grew, and one more character in a comment brought it back. A loop in WMNPC depended on the length of the work directory's path; `dosrun.sh` now mounts every directory under the same name, so that can't happen any more. Change the length of a comment before looking for a mistake in the C.
 - **while vs for:** `while (c) {...}` tests at the top and jumps back; `for` tests at the bottom. `continue` in `while (1)` jumps straight to the top, in `for (;;)` to the bottom.
 - **`p->b -= 5`** is a single byte `add` only when `b` is signed `char`; `unsigned char` loads and widens it. `+= 2` becomes two `inc`s.
 - **Boolean vs ternary:** `x = a || b;` and `x = a || b ? 1 : 0;` lay the 0 and 1 arms out in opposite order.

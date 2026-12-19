@@ -1,12 +1,8 @@
 /* WROOT: messages. MSG.DBS is read in 1 KB pages through a four-page cache;
  * a block table locates each message's page and offset. */
 
-struct range {
-	int first;		/* first message number in this block */
-	int offset;		/* offset of the first message in its page */
-	unsigned char count;
-	unsigned char page;	/* 1 KB page of the message file */
-};
+#include "hdr.h"
+#include "range.h"
 
 extern int msg_nblocks;			/* DS:0848 */
 extern struct range msg_blocks[];	/* DS:084A */
@@ -117,10 +113,6 @@ int color;
 }
 
 extern int db_fd;			/* DS:0842 */
-extern long db_base[];			/* DS:3048: file offset of each record type */
-extern unsigned char map_index[], npc_index[], chest_index[], mon_index[], pic_index[];
-extern int db_recsize[];		/* DS:3300 */
-extern char db_packed[];		/* DS:3338: records are compressed */
 
 /* Read (mode 0) or write (mode 1) record `index` of type `type`. */
 db_io(type, buf, index, mode)
@@ -133,30 +125,30 @@ int index, mode;
 	switch (type) {
 	case 2:
 	case 3:
-		index = map_index[index];
+		index = disk_hdr.maps[index];
 		break;
 	case 5:
-		index = npc_index[index];
+		index = disk_hdr.npcs[index];
 		break;
 	case 7:
-		index = chest_index[index];
+		index = disk_hdr.chests[index];
 		break;
 	case 4:
-		index = mon_index[index];
+		index = disk_hdr.mons[index];
 		break;
 	case 8:
-		index = pic_index[index];
+		index = disk_hdr.pics[index];
 		break;
 	}
 	wait_sound();
-	lseek(db_fd, (long)index * db_recsize[type] + db_base[type], 0);
-	if (db_packed[type] == 0) {
+	lseek(db_fd, (long)index * master.recsize[type] + disk_hdr.base[type], 0);
+	if (master.packed[type] == 0) {
 		if (mode == 0)
-			read(db_fd, buf, db_recsize[type]);
+			read(db_fd, buf, master.recsize[type]);
 		else if (mode == 1)
-			write(db_fd, buf, db_recsize[type]);
+			write(db_fd, buf, master.recsize[type]);
 	} else if (mode == 0) {
-		read(db_fd, tmp, db_recsize[type]);
+		read(db_fd, tmp, master.recsize[type]);
 		huff_decode(tmp, buf);
 	}
 }

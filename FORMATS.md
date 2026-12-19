@@ -46,11 +46,11 @@ index, mode)` in `src/WROOT/msg.c` reads them.
 | 8 | 64 | 0x13a | `picslot` | how to place and animate the frames of `MONnn.PIC` |
 | 9 | 64 | 0x0c | `sound` | sounds |
 
-**MASTER.HDR** (66 bytes, loaded at DS:3300): ten words of record sizes, ten words of record
+**MASTER.HDR** (66 bytes, loaded at DS:3300, `masterhdr` in `include/hdr.h`): ten words of record sizes, ten words of record
 counts, and at +38 a byte per table that is 1 if its records are Huffman-packed like the
 messages. None is in this version.
 
-**DISK.HDR** (700 bytes, DS:3044): a word with the disk number, a word no C code uses, then
+**DISK.HDR** (700 bytes, DS:3044, `diskhdr`): a word with the disk number, a word no C code uses, then
 ten longs with the offset of each table. From +2c on are bytes that map a record number to its
 place on this disk, for the floppy versions: 16 for maps and events, 64 for people, 256 for
 treasures, 256 for monsters and 64 for pictures. On a hard disk they map each number to itself.
@@ -97,7 +97,7 @@ character at node 0.
 
 ## Saved games
 
-The structs are in `include/save.h`.
+The structs are in `include/save.h`, and `scenhdr` in `include/hdr.h`.
 
 - **SCENARIO.HDR** (0x19e bytes, `scenhdr`): event flags (ten bytes per map), the directories
   of the game's files, sound mode and display adapter.

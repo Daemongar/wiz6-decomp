@@ -2,7 +2,6 @@
 
 #include "wiz.h"
 
-extern unsigned char sound_mode; /* DS:3590 */
 extern int mouse_on, mouse_click;
 
 struct rect { unsigned char x1, y1, x2, y2; };
@@ -14,7 +13,7 @@ int n;
 	int id, vol;
 
 	vol = sounds[n].vol;
-	switch (sound_mode) {
+	switch (scen_hdr.sound_mode) {
 	case 1:
 		if (is_bump(n))
 			vol /= 2;

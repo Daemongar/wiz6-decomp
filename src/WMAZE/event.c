@@ -3,17 +3,15 @@
 #include "wiz.h"
 #include "maze.h"
 
-extern int map_size, events_size;
 extern long map_store[], event_store[];
-extern char scen_hdr[][10];
 extern int idle_count, anim_frame;
 
 /* Copy the current map and its events back to far memory. */
 store_maze()
 {
-	movmem(event_bits[game_state_arg], scen_hdr[game_state_arg], 10);
-	far_move((char far *)maze, map_store[game_state_arg], map_size);
-	far_move((char far *)events, event_store[game_state_arg], events_size);
+	movmem(event_bits[game_state_arg], scen_hdr.bits[game_state_arg], 10);
+	far_move((char far *)maze, map_store[game_state_arg], master.recsize[2]);
+	far_move((char far *)events, event_store[game_state_arg], master.recsize[3]);
 }
 
 load_music(n)
@@ -25,18 +23,18 @@ int n;
 
 	cur_music = n;
 	wait_sound();
-	db_io(9, &music, n, 0);
-	if (music.len == 0) {
-		n = music.data;
+	db_io(9, &sounds[14], n, 0);
+	if (sounds[14].len == 0) {
+		n = sounds[14].data;
 		db_io(9, &tmp, n, 0);
-		music.len = tmp.len;
+		sounds[14].len = tmp.len;
 	}
 	strcpy(name, "SOUND00.SND");
 	name[5] = n / 10 + '0';
 	name[6] = n % 10 + '0';
 	if ((fd = open(make_path(name, 1), 0)) == -1)
 		die(15);
-	if (read_sound(fd, 0L, music.len, 14))
+	if (read_sound(fd, 0L, sounds[14].len, 14))
 		die(16);
 	close(fd);
 }
@@ -356,7 +354,7 @@ int n;
 	if (n > 0 && events->flag[cur_event] > 0) {
 		set_bit(event_bits[game_state_arg], events->flag[cur_event], 1);
 		if (n > 1)
-			set_bit(scen_hdr[game_state_arg], events->flag[cur_event], 1);
+			set_bit(scen_hdr.bits[game_state_arg], events->flag[cur_event], 1);
 	}
 }
 
@@ -579,7 +577,7 @@ switch_ev()
 		break;
 	}
 	if (bits_of(bits, 14, 1) == 1)
-		set_bit(scen_hdr[lvl], flag, get_bit(event_bits[lvl], flag));
+		set_bit(scen_hdr.bits[lvl], flag, get_bit(event_bits[lvl], flag));
 }
 
 /* "Name a b c" centred on line 1 of the event window. */
@@ -993,10 +991,10 @@ random_ev()
 	flag = rnd(range) < thr ? events->msg[cur_event] : events->delay[cur_event];
 	set_bit(event_bits[game_state_arg], flag, 0);
 	if (bits_of(bits, 8, 1) == 1)
-		set_bit(scen_hdr[game_state_arg], flag, 0);
+		set_bit(scen_hdr.bits[game_state_arg], flag, 0);
 	if (game_state_arg == 7 && flag == 0x18) {
 		set_bit(event_bits[game_state_arg], 0x12, 1);
-		set_bit(scen_hdr[game_state_arg], 0x12, 1);
+		set_bit(scen_hdr.bits[game_state_arg], 0x12, 1);
 	}
 	set_flag(bits_of(events->bits[cur_event], 9, 2));
 }
@@ -1030,11 +1028,11 @@ int a, b, which;
 	on = which == 0 ? b : a;
 	if (off) {
 		set_bit(event_bits[game_state_arg], off, 0);
-		set_bit(scen_hdr[game_state_arg], off, 0);
+		set_bit(scen_hdr.bits[game_state_arg], off, 0);
 	}
 	if (on) {
 		set_bit(event_bits[game_state_arg], on, 1);
-		set_bit(scen_hdr[game_state_arg], on, 1);
+		set_bit(scen_hdr.bits[game_state_arg], on, 1);
 	}
 }
 
@@ -1178,13 +1176,12 @@ riddle_ev()
 	win_show(bottom_win);
 }
 
-extern char killed[];
 
 flag_ev()
 {
 	int v;
 
-	v = get_bit(killed, events->msg[cur_event]);
+	v = get_bit(scen_hdr.killed, events->msg[cur_event]);
 	swap_flags(events->delay[cur_event], events->arg[cur_event], v);
 	set_flag(bits_of(events->bits[cur_event], 0, 2));
 }

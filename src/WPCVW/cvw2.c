@@ -5,8 +5,7 @@
 
 extern int mouse_click, anim_frame, msg_missing, event_color, hardware;
 extern int label_next;
-extern int disk_id;
-extern unsigned char event_bits[][10], scen_hdr[][10];
+extern unsigned char event_bits[][10];
 extern int class_ok[];
 extern struct { int a, b, result; } recipes[];
 long atol();
@@ -281,9 +280,9 @@ int n, k;
 		case 4:		/* change the level it belongs to */
 			if (game_state_arg == rec.dmg.base) {
 				set_bit(event_bits[rec.dmg.base], rec.dmg.n, 0);
-				set_bit(scen_hdr[rec.dmg.base], rec.dmg.n, 0);
+				set_bit(scen_hdr.bits[rec.dmg.base], rec.dmg.n, 0);
 				set_bit(event_bits[rec.dmg.base], rec.dmg.sides, 1);
-				set_bit(scen_hdr[rec.dmg.base], rec.dmg.sides, 1);
+				set_bit(scen_hdr.bits[rec.dmg.base], rec.dmg.sides, 1);
 				use_charge(n, k);
 			}
 			break;
@@ -950,9 +949,9 @@ int n;
 	char dir[20];
 
 	asked = 0;
-	disk = disk_id;
-	disk = cfg_layout == 5 && disk_id > 0 ? disk_id + 2 : disk;
-	copy_thru(dir, data_dirs[0], ':');
+	disk = disk_hdr.id;
+	disk = scen_hdr.layout == 5 && disk_hdr.id > 0 ? disk_hdr.id + 2 : disk;
+	copy_thru(dir, scen_hdr.dirs[0], ':');
 	if (disk != 0) {
 		asked = 1;
 		insert_disk(dir, 0, 1, 1);

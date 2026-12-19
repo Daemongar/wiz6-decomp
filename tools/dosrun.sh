@@ -6,6 +6,10 @@
 # WORKDIR is mounted as D: (and is the current dir); the Aztec install is
 # mounted as C:\AZTECC86. Output of commands should be redirected to files
 # in WORKDIR, since dosbox-x has no console output here.
+#
+# Both are mounted through links with fixed names. The compiler reads some memory it never
+# set, where DOS leaves the host path: with a path of 77 to 79 characters it compiled a loop
+# in WMNPC differently. This way it always sees the same.
 set -euo pipefail
 AZTEC="${AZTEC:-$HOME/Games/gog/wizardry-6-bane-of-the-cosmic-forge/compilers/AztecC86}"
 work="$(cd "$1" && pwd)"; shift
@@ -20,10 +24,14 @@ bat="$work/_RUN.BAT"
   for c in "$@"; do echo "$c"; done
 } | sed 's/$/\r/' > "$bat"
 
+links="$(mktemp -d /tmp/dosrun.XXXXXX)"
+trap 'rm -f "$links/c" "$links/d" "$bat"; rmdir "$links"' EXIT
+ln -s "$(cd "$(dirname "$AZTEC")" && pwd)" "$links/c"
+ln -s "$work" "$links/d"
+cd "$links"
 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout "${DOSRUN_TIMEOUT:-30}" \
   dosbox-x -silent -nogui -nomenu -fastlaunch \
     -set "cpu cycles=max" -set "cpu turbo=true" \
-    -c "mount c \"$(dirname "$AZTEC")\"" \
-    -c "mount d \"$work\"" \
+    -c "mount c c" \
+    -c "mount d d" \
     -c "d:" -c "call _RUN.BAT" -c "exit" >/dev/null 2>&1
-rm -f "$bat"

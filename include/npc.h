@@ -23,7 +23,6 @@ struct npc {			/* database record (db_io 5), 0x8e bytes */
 	char music;		/* +8c: from 14 on music, below that a sound */
 	unsigned char flags;	/* +8d: 2 no trade, 4 can't be charmed, 8 or mind-read */
 };
-extern struct npc npc;
 
 struct step {			/* of a script (db_io 6: 8 to a record) */
 	int a;
@@ -47,12 +46,17 @@ struct talk {			/* the sentence being parsed, 0x42 bytes */
 	int subject, object, person;	/* in pronouns */
 	int topic2, plural2, verb2;
 };
-extern struct talk talk;
 
 struct topic {
 	int link;		/* < 0: that many topics before this one is the same */
 	unsigned char word[18];		/* singular, then how to make the plural */
 };
+
+struct rect { unsigned char x1, y1, x2, y2; };
+
+#ifndef VARS			/* vars.c and tables.c define these */
+extern struct npc npc;
+extern struct talk talk;
 extern struct topic topics[];
 extern int ntopics;
 extern struct { char from[10], to[10]; } pronouns[];
@@ -60,9 +64,8 @@ extern char verbs[][10], fillers[][10], phrases[][10], auxiliaries[][10];
 extern char questions[][10], references[][10];
 extern char syn_table[][50], word_not[], word_to[];
 extern int asked, last_kind, msg_hi, msg_bye, speaker, nown, own_msgs, common_msgs;
-
 extern char msg_buf[], num_buf[], rumor[], menu_keys[];
-extern char npc_flags[], npc_saved[][2];
+extern char npc_flags[];
 extern int npc_num, npc_leaves, npc_sound;
 extern long gold_given;
 extern int charm, show_gold, steal_heat;
@@ -70,9 +73,8 @@ extern int pose[][5], hide_part;
 extern struct window *text_win;
 extern int text_margin, text_bottom, text_row, text_col;
 extern int msg_missing, event_color, text_delay;
-
 extern struct window *active_window, *open_window();
 extern struct window *cmd_win, *bottom_win, *right_win, *left_win;
 extern int mouse_on, by_mouse, next_state;
-struct rect { unsigned char x1, y1, x2, y2; };
 extern struct rect click_rects[];
+#endif

@@ -117,7 +117,7 @@ def read_structs():
                 out.append((m[1], typ, [int(d, 0) for d in re.findall(r"\[(\w+)\]", m[2])]))
             pos = end + 1
 
-    for header in ("wiz.h", "combat.h", "maze.h", "npc.h", "save.h"):
+    for header in ("hdr.h", "wiz.h", "combat.h", "maze.h", "npc.h", "save.h"):
         text = open(os.path.join(INCLUDE, header)).read()
         text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
         for m in re.finditer(r"^struct (\w+) \{", text, re.M):

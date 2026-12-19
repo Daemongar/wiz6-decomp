@@ -4,12 +4,10 @@
 #include "maze.h"
 
 char *malloc();
-extern int map_size, events_size;
 extern long map_store[], event_store[];
-extern char map_old, events_old;
+extern char reload[];		/* 1 = must be copied from the store again: [0] events, [1] map */
 extern int cur_region, cur_ly, cur_lx, cur_y, cur_x;
 extern unsigned char lairs[], has_event[];
-extern char scen_hdr[][10];
 extern int next_state, event_side, cur_event;
 
 ovmain()
@@ -26,19 +24,19 @@ ovmain()
 load_maze()
 {
 	if (maze == 0) {
-		maze = (struct maze *)malloc(map_size);
-		map_old = 1;
+		maze = (struct maze *)malloc(master.recsize[2]);
+		reload[1] = 1;
 	}
 	if (events == 0) {
-		events = (struct mevents *)malloc(events_size);
-		events_old = 1;
+		events = (struct mevents *)malloc(master.recsize[3]);
+		reload[0] = 1;
 	}
-	if (map_old == 1)
-		far_move(map_store[game_state_arg], (char far *)maze, map_size);
-	if (events_old == 1)
-		far_move(event_store[game_state_arg], (char far *)events, events_size);
-	map_old = 0;
-	events_old = 0;
+	if (reload[1] == 1)
+		far_move(map_store[game_state_arg], (char far *)maze, master.recsize[2]);
+	if (reload[0] == 1)
+		far_move(event_store[game_state_arg], (char far *)events, master.recsize[3]);
+	reload[1] = 0;
+	reload[0] = 0;
 	cur_x = maze->ox[cur_region] + cur_lx;
 	cur_y = maze->oy[cur_region] + cur_ly;
 }
@@ -111,10 +109,10 @@ enter_map(n)
 		game_state = 7;
 		return;
 	}
-	map_old = 1;
-	events_old = 1;
+	reload[1] = 1;
+	reload[0] = 1;
 	load_maze();
-	movmem(scen_hdr[game_state_arg], event_bits[game_state_arg], 10);
+	movmem(scen_hdr.bits[game_state_arg], event_bits[game_state_arg], 10);
 	next_state = 5;
 	event_side = -1;
 	setmem(has_event, 0x60, 0);
@@ -910,7 +908,6 @@ int n, r, s, d, k;
 }
 
 extern long rested, last_rest, game_time;
-extern unsigned char difficulty;
 
 /* Rest up to 8 hours; 1 if something interrupts. */
 rest()
@@ -946,7 +943,7 @@ rest()
 		}
 		k--;
 		party[rnd(nparty)].cond[2] = 0;
-		chance = difficulty == 1 ? 0x3de : 0x3cf;
+		chance = scen_hdr.difficulty == 1 ? 0x3de : 0x3cf;
 		if (rnd(1000) >= chance)
 			return 1;
 		if (key_ready(1) && read_key(1) == 13)
@@ -985,7 +982,6 @@ char *str;
 	anim_pause(text_delay);
 }
 
-extern int map_count, disk_id;
 extern struct window *cmd_win, *bottom_win;
 
 #define SAVE_FAILED { \
@@ -1015,29 +1011,29 @@ save_game()
 	int reopen;
 
 	swapped = 0;
-	disk = disk_id;
-	disk = cfg_layout == 5 && disk > 0 ? disk + 2 : disk;
+	disk = disk_hdr.id;
+	disk = scen_hdr.layout == 5 && disk > 0 ? disk + 2 : disk;
 	get_message(0x8d1, msg);
 	get_message(0x8d2, errmsg);
 	win_pattern(active_window, 0);
 	wait_sound();
-	copy_thru(dir0, data_dirs[0], ':');
-	copy_thru(dir3, data_dirs[3], ':');
+	copy_thru(dir0, scen_hdr.dirs[0], ':');
+	copy_thru(dir3, scen_hdr.dirs[3], ':');
 	reopen = 1;
 	strcpy(path, dir0);
 	if (strlen(dir3) > 0) {
-		if (strcmp(dir0, dir3) == 0 || cfg_layout == 5)
+		if (strcmp(dir0, dir3) == 0 || scen_hdr.layout == 5)
 			swapped = 1;
 		insert_disk(dir3, -1, swapped, 0);
 		reopen = swapped != 0 ? 0 : 1;
-		strcpy(path, data_dirs[3]);
-	} else if (cfg_layout > 1) {
+		strcpy(path, scen_hdr.dirs[3]);
+	} else if (scen_hdr.layout > 1) {
 		swapped = 1;
 		insert_disk(dir0, -1, swapped, 0);
 		reopen = swapped != 0 ? 0 : 1;
 		strcpy(path, dir0);
-	} else if (strlen(data_dirs[3]) > 0)
-		strcpy(path, data_dirs[3]);
+	} else if (strlen(scen_hdr.dirs[3]) > 0)
+		strcpy(path, scen_hdr.dirs[3]);
 	strcat(path, "SAVEGAME.DBS");
 	win_ornament(bottom_win, 0);
 	win_show(cmd_win);
@@ -1050,22 +1046,22 @@ save_game()
 	}
 	lseek(fd, 0L, 0);
 	prompt_text(msg);
-	far_move((char far *)maze, map_store[game_state_arg], map_size);
-	far_move((char far *)events, event_store[game_state_arg], events_size);
-	movmem(event_bits[game_state_arg], scen_hdr[game_state_arg], 10);
-	if ((n = write(fd, scen_hdr, 0x19e)) <= 0)
+	far_move((char far *)maze, map_store[game_state_arg], master.recsize[2]);
+	far_move((char far *)events, event_store[game_state_arg], master.recsize[3]);
+	movmem(event_bits[game_state_arg], scen_hdr.bits[game_state_arg], 10);
+	if ((n = write(fd, &scen_hdr, 0x19e)) <= 0)
 		SAVE_FAILED;
-	for (j = 0; j < map_count; j++) {
+	for (j = 0; j < master.count[2]; j++) {
 		if (j < 14) {
-			far_move(map_store[j], (char far *)buf1, map_size);
-			far_move(event_store[j], (char far *)buf2, events_size);
+			far_move(map_store[j], (char far *)buf1, master.recsize[2]);
+			far_move(event_store[j], (char far *)buf2, master.recsize[3]);
 		} else {
 			setmem(buf1, 0x542, 0);
 			setmem(buf2, 0x6cc, 0);
 		}
-		if ((n = write(fd, buf1, map_size)) <= 0)
+		if ((n = write(fd, buf1, master.recsize[2])) <= 0)
 			SAVE_FAILED;
-		if ((n = write(fd, buf2, events_size)) <= 0)
+		if ((n = write(fd, buf2, master.recsize[3])) <= 0)
 			SAVE_FAILED;
 	}
 	st.x = cur_x;

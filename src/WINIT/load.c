@@ -22,12 +22,12 @@ char *name;
 	int flag;
 
 	flag = 0;
-	if (cfg_layout == 3) {
-		copy_thru(buf, data_dirs[0], 0x3a);
+	if (scen_hdr.layout == 3) {
+		copy_thru(buf, scen_hdr.dirs[0], 0x3a);
 		insert_disk(buf, 1, 0, 0);
 		flag = 1;
-	} else if (cfg_layout == 5) {
-		copy_thru(buf, data_dirs[1], 0x3a);
+	} else if (scen_hdr.layout == 5) {
+		copy_thru(buf, scen_hdr.dirs[1], 0x3a);
 		insert_disk(buf, 1, 0, 0);
 	}
 	if ((fd = open(make_path(name, 1), 0)) == -1)
@@ -123,18 +123,18 @@ int n;
 
 	cur_music = n;
 	wait_sound();
-	db_io(9, &music, n, 0);
-	if (music.len == 0) {
-		n = music.data;
+	db_io(9, &sounds[14], n, 0);
+	if (sounds[14].len == 0) {
+		n = sounds[14].data;
 		db_io(9, &tmp, n, 0);
-		music.len = tmp.len;
+		sounds[14].len = tmp.len;
 	}
 	strcpy(name, "SOUND00.SND");
 	name[5] = n / 10 + '0';
 	name[6] = n % 10 + '0';
 	if ((fd = open(make_path(name, 1), 0)) == -1)
 		die(15);
-	if (read_sound(fd, 0L, music.len, 14))
+	if (read_sound(fd, 0L, sounds[14].len, 14))
 		die(16);
 	close(fd);
 }

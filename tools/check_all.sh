@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
-# Match every src/<MODULE>/*.c, and WROOT's assembly, against the game and summarize.
+# Match every src/<MODULE>/*.c, and WROOT's assembly, against the game and summarize. Without
+# arguments it also builds the whole program (build.py) and compares the files.
 #   tools/check_all.sh [MODULE ...]      JOBS=n files at a time (default 6)
 cd "$(dirname "$0")/.."
 mods=("$@"); [ ${#mods[@]} -eq 0 ] && mods=($(ls src))
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+build=0; [ $# -eq 0 ] && { build=1; python3 -I tools/build.py > "$tmp/build" 2>&1 & buildpid=$!; }
 asm=0; asmrc=0; [[ " ${mods[*]} " == *" WROOT "* ]] && asm=1
 [ $asm = 1 ] && { python3 -I tools/asmmatch.py > "$tmp/asm" 2>&1 & asmpid=$!; }
-files=(); for m in "${mods[@]}"; do for f in src/$m/*.c; do [ -e "$f" ] && files+=("$f"); done; done
+files=(); for m in "${mods[@]}"; do for f in src/$m/*.c; do	# tables.c and vars.c have no code: build.py checks them
+  [[ -e "$f" && "$f" != */tables.c && "$f" != */vars.c ]] && files+=("$f"); done; done
 one() {		# $1 = result dir, $2 = source file
   local o="$1/$(echo "$2" | tr / _)" m
   m=$(basename "$(dirname "$2")")
@@ -32,4 +35,9 @@ if [ $asm = 1 ]; then
   echo "== assembly: $(grep -c ': MATCH' "$tmp/asm") files match ($(sed -nE 's/.*\(([0-9]+) bytes\): MATCH.*/\1/p' "$tmp/asm" | awk '{s+=$1} END {print s+0}') bytes), $(grep -c ': DIFF' "$tmp/asm") differ$([ $asmrc -ne 0 ] && echo ' -- FAILED')"
 fi
 echo "== $nmatch functions match ($bytes bytes, $npatch of them hand-patched in the game), $ndiff differ"
+if [ $build = 1 ]; then
+  wait $buildpid || fail=1
+  grep -v "== build" "$tmp/build" | sed "s|^|build: |"
+  grep "== build" "$tmp/build" || echo "== build: FAILED"
+fi
 exit $fail

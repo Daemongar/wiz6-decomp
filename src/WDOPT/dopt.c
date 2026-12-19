@@ -34,18 +34,18 @@ int n;
 
 	cur_music = n;
 	wait_sound();
-	db_io(9, &music, n, 0);
-	if (music.len == 0) {
-		n = music.data;
+	db_io(9, &sounds[14], n, 0);
+	if (sounds[14].len == 0) {
+		n = sounds[14].data;
 		db_io(9, &tmp, n, 0);
-		music.len = tmp.len;
+		sounds[14].len = tmp.len;
 	}
 	strcpy(name, "SOUND00.SND");
 	name[5] = n / 10 + '0';
 	name[6] = n % 10 + '0';
 	if ((fd = open(make_path(name, 1), 0)) == -1)
 		die(15);
-	if (read_sound(fd, 0L, music.len, 14))
+	if (read_sound(fd, 0L, sounds[14].len, 14))
 		die(16);
 	close(fd);
 }
@@ -713,8 +713,6 @@ draw_hborder(w, h)
 }
 
 extern int g_floor, g_party, view_win, cur_y, cur_x;
-extern unsigned char slot4_pic;
-extern char slot4_busy;
 
 /* Show the map of the party's surroundings (mode 1-6). */
 show_map(mode)
@@ -785,8 +783,8 @@ show_map(mode)
 	close_window(win, 0);
 	show_maze();
 	idle_count = 0;
-	slot4_pic = 0xff;
-	slot4_busy = 0;
+	slot_pic[4] = 0xff;
+	slot_busy[4] = 0;
 }
 
 /* Move v toward amt: mode 1 lowers a positive v, mode 0 raises a negative one. */
@@ -1461,7 +1459,6 @@ int n, pos, active;
 }
 
 extern struct window *cmd_win, *bottom_win;
-extern char scen_hdr[][10];
 
 
 /* The Use menu for member n. */
@@ -1590,9 +1587,9 @@ use_item(n)
 				}
 			} else if (rec.use == 4 && game_state_arg == rec.dmg.base) {
 				set_bit(event_bits[rec.dmg.base], rec.dmg.n, 0);
-				set_bit(scen_hdr[rec.dmg.base], rec.dmg.n, 0);
+				set_bit(scen_hdr.bits[rec.dmg.base], rec.dmg.n, 0);
 				set_bit(event_bits[rec.dmg.base], rec.dmg.sides, 1);
-				set_bit(scen_hdr[rec.dmg.base], rec.dmg.sides, 1);
+				set_bit(scen_hdr.bits[rec.dmg.base], rec.dmg.sides, 1);
 				use_charge(n, k);
 			} else if (rec.use == 5) {
 				if (game_state_arg == 8)

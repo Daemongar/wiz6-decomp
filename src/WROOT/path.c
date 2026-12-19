@@ -1,7 +1,7 @@
 /* WROOT: data file paths, CS:0c82-0d26 */
 
-extern unsigned char cfg_layout;	/* install layout: 0-5 */
-extern char data_dirs[][20];	/* DS:3540, "C:..." style prefixes */
+#include "hdr.h"
+
 extern char path_buf[];		/* DS:35ea */
 char *strcat();
 
@@ -22,14 +22,14 @@ char ch;
 	dst[i] = 0;
 }
 
-/* Drive prefix of data_dirs[which] (only used when cfg_layout == 5) + name. */
+/* Drive prefix of scen_hdr.dirs[which] (only used when its layout is 5) + name. */
 char *
 make_path(name, which)
 char *name;
 int which;
 {
-	which = cfg_layout == 5 && which == 1 ? 1 : 0;
-	copy_thru(path_buf, data_dirs[which], ':');
+	which = scen_hdr.layout == 5 && which == 1 ? 1 : 0;
+	copy_thru(path_buf, scen_hdr.dirs[which], ':');
 	strcat(path_buf, name);
 	return path_buf;
 }

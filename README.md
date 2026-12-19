@@ -113,6 +113,24 @@ helps to name things: code refers to all its text by number. Don't commit its ou
 `python3 -I tools/media.py all` writes the pictures and sounds to `build/media`. Both have a
 `check` command. [FORMATS.md](FORMATS.md) describes the files. Don't commit the output.
 
+### Building the whole game
+
+```sh
+tools/build.py            # compile and link everything, compare the files with the game's
+tools/play.sh             # build it and play it in dosbox-x
+```
+
+`build.py` (7 seconds) compiles `src/`, links WROOT.EXE and the eleven overlays with Aztec's
+linker, and compares all twelve files byte for byte. They are identical, except for 53 bytes in
+WMEXE.OVR that the makers patched by hand. `tables.c` and `vars.c` of each module define its
+tables and shared variables.
+
+To change the game, edit `src/` and run `play.sh`. It runs in its own copy of the game in
+`build/play`, where its saved games stay too, and includes the hand-made patch as C
+(`#ifdef PLAY`). Addresses may move, but there is little room: code of the main program and an
+overlay together must stay below 64 KB, and WPCVW, the largest, has 456 bytes left. `build.py`
+stops if an overlay gets too big.
+
 ### Matching decompilation
 
 Source lives in `src/<MODULE>/*.c`, written in K&R C for Aztec C86 4.10d. Check it with
@@ -120,7 +138,7 @@ Source lives in `src/<MODULE>/*.c`, written in K&R C for Aztec C86 4.10d. Check 
 ```sh
 tools/cmatch.py WINIT src/WINIT/load.c     # one file: MATCH, or a side-by-side diff
 tools/asmmatch.py                          # WROOT's assembler source
-tools/check_all.sh                         # every file, with a summary
+tools/check_all.sh                         # every file and the whole build, with a summary
 
 # one function from the middle of a file (keeps the declarations, drops the other bodies)
 tools/only.py src/WBASE/base.c gauge /tmp/t.c && tools/cmatch.py WBASE /tmp/t.c --only gauge
@@ -163,6 +181,7 @@ its public names against `names.txt`.
 - [x] Matching harness (`tools/cmatch.py`)
 - [x] WROOT C code (CS:0000-1462, 38 functions) matches byte-for-byte
 - [x] WROOT hand-written assembler code (CS:1462-36DC, 8,826 bytes: sound, windows, text, keyboard, random numbers) matches
+- [x] The whole game builds from source, identical to the original (`tools/build.py`)
 - [x] WINIT overlay C code (CS:4572-575d, 16 functions) matches
 - [x] WBASE overlay C code (CS:4572-7e9f, 46 functions) matches
 - [x] WMELE overlay C code (CS:4572-92e8, 61 functions: combat setup, monster groups, animation, maze view) matches

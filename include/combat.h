@@ -67,15 +67,7 @@ struct monster {		/* MONSTERS database record (db_io 4) */
 	unsigned char fdd;
 };				/* 0xde bytes */
 
-extern struct group *groups[];
-extern int grid[][5];			/* DS:4362: group at row, col */
-extern char fight_keys[];
-extern int ngroups, fight_over, draw_step;
-
-extern struct monster *mon_recs[];	/* record of each group */
-
 struct frame { unsigned char anim, cel, ticks; };	/* ticks: time left */
-extern struct frame anim_state[][10];
 
 struct sprite {			/* draw list entry, 0x18 bytes */
 	int x, y;
@@ -84,6 +76,14 @@ struct sprite {			/* draw list entry, 0x18 bytes */
 	unsigned char key;	/* +14: draw order */
 	unsigned char slot, flip, f17;
 };
+
+#ifndef VARS			/* vars.c and tables.c define these */
+extern struct group *groups[];
+extern int grid[][5];			/* DS:4362: group at row, col */
+extern char fight_keys[];
+extern int ngroups, fight_over, draw_step;
+extern struct monster *mon_recs[];	/* record of each group */
+extern struct frame anim_state[][10];
 extern int nsprites;			/* DS:438e */
 extern struct sprite *sprites[];	/* DS:4390 */
 extern unsigned char mon_dx[][5], mon_dy[][5];
@@ -91,3 +91,4 @@ extern int back_row;
 extern unsigned char draw_key[][5];
 extern int anim_frame;			/* DS:3646 */
 extern struct window *order_win, *foes_win;
+#endif

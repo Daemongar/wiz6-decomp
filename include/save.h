@@ -1,12 +1,5 @@
-/* Save files: SCENARIO.HDR, NEWGAME.DBS, SAVEGAME.DBS and PCFILE.DBS (see FORMATS.md). */
-
-struct scenhdr {		/* SCENARIO.HDR / savegame header, DS:33f8 */
-	char event_bits[0x148];	/* ten bytes of event flags per map */
-	char dirs[4][20];	/* +148 = data_dirs */
-	unsigned char sound_mode, msg_speed, layout;
-	unsigned char difficulty;	/* 0 normal, 1 easy, 2 expert */
-	unsigned char mouse, adapter;
-};
+/* Save files: NEWGAME.DBS, SAVEGAME.DBS and PCFILE.DBS (see FORMATS.md). They start
+ * with struct scenhdr from hdr.h. */
 
 struct savestate {		/* 0x42 bytes after the scenario records */
 	int map;

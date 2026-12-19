@@ -3,6 +3,8 @@
    The game links the same object into both overlays; each module's
    view.c includes this file. Its BSS lies 0xd8 lower in WMAZE. */
 
+#include "view.h"
+
 extern int back_row, anim_frame;
 extern char *view_win;
 
@@ -323,10 +325,6 @@ int mx, my, x, y, z, off;
 	return r;
 }
 
-struct dq {			/* maze draw queue entry, 11 bytes */
-	int x, y, a, b;
-	unsigned char slot, glyph, c;
-};
 extern int ndq;				/* DS:51a6 */
 extern struct dq dq[];			/* DS:51a8, 30 entries */
 

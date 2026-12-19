@@ -14,7 +14,6 @@ extern int text_row, text_col;
 extern int anim_frame, msg_missing;
 extern int event_color, school_colors[], status_icon[], cond_icon[], face_slot[];
 extern int mouse_on, mouse_click, by_mouse, text_delay, next_state, cur_event;
-extern char scen_hdr[][10];
 extern long ltoa();
 extern struct dice mkdice();
 
@@ -26,7 +25,7 @@ extern long fight_exp;			/* experience won in the fight */
 extern int chest_open, puff_step, trap_step, chest_pic, chest_frame, trap_pic, victim;
 extern int msg_row, dat_5280;
 extern char text_buf[], menu_keys[], verb_buf[], what_buf[];
-extern char trap_name[], trap_left[];
+extern char trap_name[][20];		/* [0] all letters, [1] those still to find */
 extern int trap, letter_ok[], nletters, knock_result;
 extern unsigned char letters[];
 
@@ -847,7 +846,7 @@ int who, pic;
 	}
 	get_message(0x146b, buf);
 	say_row(msg_win, msg_row, buf, 0, 7);
-	say_row(msg_win, msg_row, trap_name, 0, 1);
+	say_row(msg_win, msg_row, trap_name[0], 0, 1);
 }
 
 /* Trap n goes off on party member who. */
@@ -1031,8 +1030,8 @@ struct chest *p;
 		if (get_bit(p->traps, trap) == 1)
 			k--;
 	}
-	get_message(trap + 0x14b4, trap_name);
-	strcpy(trap_left, trap_name);
+	get_message(trap + 0x14b4, trap_name[0]);
+	strcpy(trap_name[1], trap_name[0]);
 }
 
 /* Look at the trap: cnt tries, each right with chance pct. Right and wrong
@@ -1046,9 +1045,9 @@ int n, cnt, pct;
 	for (k = 0; k < nletters && cnt > 0; k++)
 		if (letter_ok[k] == 0 && rnd(100) > 50) {
 			if (rnd(100) < pct) {
-				if ((p = find_char(trap_left, letters[k])) >= 0) {
+				if ((p = find_char(trap_name[1], letters[k])) >= 0) {
 					letter_ok[k] = 1;
-					trap_left[p] = '$';
+					trap_name[1][p] = '$';
 				} else
 					letters[k] = '*';
 			}
@@ -1056,18 +1055,18 @@ int n, cnt, pct;
 		}
 	while (cnt > 0) {
 		left = 0;
-		for (i = 0; i < strlen(trap_left); i++)
-			if (trap_left[i] != '$')
+		for (i = 0; i < strlen(trap_name[1]); i++)
+			if (trap_name[1][i] != '$')
 				left++;
 		if (rnd(100) < pct) {
 			if (left > 0 && nletters < 18) {
 				do
-					k = rnd(strlen(trap_left));
-				while (trap_left[k] == '$');
-				letters[nletters] = trap_left[k];
+					k = rnd(strlen(trap_name[1]));
+				while (trap_name[1][k] == '$');
+				letters[nletters] = trap_name[1][k];
 				letter_ok[nletters] = 1;
 				nletters++;
-				trap_left[k] = '$';
+				trap_name[1][k] = '$';
 			}
 		} else if (left > 0 && rnd(100) > 50 && nletters < 18) {
 			letters[nletters] = rnd(26) + 'A';
@@ -1080,7 +1079,7 @@ int n, cnt, pct;
 	clear_lines(win, 1, 2, 0x12, 2);
 	set_cursor(win, 1, 2);
 	if (trap == 0)
-		win_puts(win, trap_name, 6);
+		win_puts(win, trap_name[0], 6);
 	else
 		for (i = 0; i < nletters; i++) {
 			color = letter_ok[i] == 1 ? 6 : 12;
@@ -2153,11 +2152,11 @@ loot_flags()
 	k = bits_of(bits, 0, 8);
 	set_bit(event_bits[game_state_arg], k, 0);
 	if (bits_of(bits, 11, 1) == 1)
-		set_bit(scen_hdr[game_state_arg], k, 0);
+		set_bit(scen_hdr.bits[game_state_arg], k, 0);
 	if ((k = bits_of(bits, 9, 2)) > 0) {
 		set_bit(event_bits[game_state_arg], events->flag[cur_event], 1);
 		if (k > 1)
-			set_bit(scen_hdr[game_state_arg], events->flag[cur_event], 1);
+			set_bit(scen_hdr.bits[game_state_arg], events->flag[cur_event], 1);
 	}
 }
 

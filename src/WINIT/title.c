@@ -24,12 +24,9 @@ show_credits()
 extern int check_passed, snd_status, hardware, msg_delay, text_delay;
 extern int cracked, hdr_fd;
 extern char *active_window, *full_win;
-extern char scen_hdr[], pcfile[];
-extern unsigned char cfg_speed, cfg_mouse, cfg_adapter;	/* cfg_adapter: adapter */
-extern unsigned char snd_type, port_hi, port_lo;
+extern char pcfile[];
 extern int mouse_on, mouse_click;
-extern char db_recsize[];
-extern int disk_id, msg_nblocks;
+extern int msg_nblocks;
 extern int msg_cur_page, msg_cache_next, msg_cache_tag[];
 extern long map_store[14], event_store[14];
 long far_alloc();
@@ -45,11 +42,11 @@ startup()
 	cracked = 0;
 	if ((hdr_fd = open("SCENARIO.HDR", 0)) == -1)
 		die(1);
-	read(hdr_fd, scen_hdr, 0x19e);
+	read(hdr_fd, &scen_hdr, 0x19e);
 	close(hdr_fd);
 	text_delay = 16;
-	msg_delay = cfg_speed;
-	switch (cfg_adapter) {
+	msg_delay = scen_hdr.msg_speed;
+	switch (scen_hdr.adapter) {
 	case 0xff:
 		die(2);
 		break;
@@ -82,12 +79,12 @@ startup()
 		break;
 	}
 	wait_sound();
-	a = snd_type;
-	b = a == 0 ? 0 : (port_hi << 8) + port_lo;
+	a = (unsigned char)scen_hdr.dirs[2][0];
+	b = a == 0 ? 0 : ((unsigned char)scen_hdr.dirs[2][1] << 8) + (unsigned char)scen_hdr.dirs[2][2];
 	start_sound(-1, b, 0, (a << 8) + 0xff);
 	hardware = video_init(mode);
 	snd_status = wait_sound();
-	if ((hardware & 0x1000) && cfg_mouse == 1) {
+	if ((hardware & 0x1000) && scen_hdr.mouse == 1) {
 		mouse_show();
 		mouse_on = 1;
 	} else
@@ -117,8 +114,8 @@ startup()
 	} else
 		die(5);
 	show_credits();
-	read_file_into("MASTER.HDR", db_recsize, 0x42);
-	read_file_into("DISK.HDR", &disk_id, 700);
+	read_file_into("MASTER.HDR", &master, 0x42);
+	read_file_into("DISK.HDR", &disk_hdr, 700);
 	read_file_into("MSG.HDR", &msg_nblocks, 0x13ee);
 	read_file_into("PCFILE.DBS", pcfile, 0x18);
 	load_misc("MISC.HDR");
@@ -285,7 +282,6 @@ extern char *events, *maze;
 extern char *title_win, *cmd_win, *bottom_win, *msg_win, *right_win;
 extern char *left_win, *view_win;
 extern int nparty, roster_id[], fight_mon;
-extern char slot4_pic[], slot4_busy[];
 
 /* game_state 8: party wiped out; tear down and show the graveyard. */
 graveyard()
@@ -369,8 +365,8 @@ setup_screen()
 	for (i = 0; i < 6; i++)
 		roster_id[i] = -1;
 	for (j = 0; j < 3; j++) {
-		slot4_pic[j] = 0xff;
-		slot4_busy[j] = 0;
+		slot_pic[j + 4] = 0xff;
+		slot_busy[j + 4] = 0;
 	}
 	fight_mon = 0;
 	game_state = 4;

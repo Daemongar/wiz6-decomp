@@ -1,5 +1,7 @@
 /* Shared declarations for the resident (WROOT) code and data. */
 
+#include "hdr.h"
+
 struct sound {			/* 12 bytes; SOUNDnn.SND table at DS:3344 */
 	int data;		/* 0 */
 	int f2;			/* 2 */
@@ -8,14 +10,6 @@ struct sound {			/* 12 bytes; SOUNDnn.SND table at DS:3344 */
 	unsigned char vol;	/* 10 */
 	unsigned char mode;	/* 11: 1 wait for its end, 2 not while another plays */
 };
-extern struct sound sounds[];
-extern struct sound music;	/* DS:33ec */
-extern int cur_music;		/* DS:4336 */
-
-extern int game_state, game_state_arg;
-extern int msg_fd, db_fd;
-extern unsigned char cfg_layout;	/* install layout: 0-5 */
-extern char data_dirs[][20];
 
 char *make_path();
 char read_key();
@@ -95,8 +89,6 @@ struct pc {			/* party member, 0x1b0 bytes */
 	char hit_pen;			/* +1ae: to-hit penalty, better with each level */
 	unsigned char old_level;	/* +1af: level in the class left, 0 = passed it */
 };
-extern struct pc party[];		/* DS:43e8 */
-extern int nparty;			/* DS:43ce */
 
 struct picslot {
 	unsigned char hdr[4];	/* +000 */
@@ -122,10 +114,6 @@ struct picslot {
 	unsigned char nparts;	/* +138 */
 	unsigned char f139;	/* always 5 */
 };				/* 0x13a bytes */
-extern struct picslot picslots[];
-extern unsigned char slot_pic[];	/* picture loaded in each slot, 0xff = none */
-extern char slot_busy[];
-extern int pic_fd;
 
 struct spell {
 	unsigned char school, lvl, cost;
@@ -133,7 +121,6 @@ struct spell {
 	unsigned char target;
 	unsigned char casters;	/* bit set of caster kinds that can learn it */
 };
-extern struct spell spells[];		/* by spell number */
 
 struct itemrec {			/* item database record, 0x4a bytes */
 	char name[16];
@@ -158,7 +145,6 @@ struct itemrec {			/* item database record, 0x4a bytes */
 	unsigned char ways;		/* +48: bit set of ways to attack */
 	unsigned char f49;
 };
-extern unsigned char has_charges[];	/* by item kind: 1 = has charges */
 
 struct chest {			/* treasure database record (db_io 7), 0x28 bytes */
 	struct {
@@ -172,10 +158,26 @@ struct chest {			/* treasure database record (db_io 7), 0x28 bytes */
 };
 
 struct timed { int time, power; };	/* minutes left */
-extern struct timed effects[];		/* DS:4ec8: spells on the party, by: */
+				/* effects[], spells on the party, by: */
 #define DIRECTION 0			/* time: shows the compass; power: 1 = flying */
 #define BLADE 1				/* better to-hit */
 #define DETECT 2			/* percent chance of noticing secrets */
 #define ARMORPLATE 3
 #define SCREEN 4			/* magic screen */
 #define LEVITATE 5			/* no damage from traps underfoot */
+
+#ifndef VARS			/* vars.c and tables.c define these */
+extern struct sound sounds[];	/* [14] is the music */
+extern int cur_music;		/* DS:4336 */
+extern int game_state, game_state_arg;
+extern int msg_fd, db_fd;
+extern struct pc party[];		/* DS:43e8 */
+extern int nparty;			/* DS:43ce */
+extern struct picslot picslots[];
+extern unsigned char slot_pic[];	/* picture loaded in each slot, 0xff = none */
+extern char slot_busy[];
+extern int pic_fd;
+extern struct spell spells[];		/* by spell number */
+extern unsigned char has_charges[];	/* by item kind: 1 = has charges */
+extern struct timed effects[];		/* DS:4ec8 */
+#endif

@@ -16,8 +16,6 @@ extern struct window *msg_win;		/* message window */
 extern struct window *right_win, *left_win, *view_win;
 extern int msg_delay, next_state;
 extern int status_icon[], cond_icon[], face_slot[], roster_id[];
-extern char killed[];
-extern unsigned char difficulty;		/* difficulty */
 extern long fight_exp;			/* experience won */
 extern int hit_ghosts, no_escape;
 
@@ -236,7 +234,7 @@ int g, i;
 		if (act_group == 0 && act_member >= 0 && act_member < nparty)
 			party[act_member].kills += 1;
 		if (mon_recs[g]->flags & 1)
-			set_bit(killed, mon_recs[g]->kill_bit, 1);
+			set_bit(scen_hdr.killed, mon_recs[g]->kill_bit, 1);
 		if (groups[g]->m[i].pos != -1) {
 			a = groups[g]->m[i].pos / 10;
 			b = groups[g]->m[i].pos % 10;
@@ -892,8 +890,15 @@ int spell, power;
 	i = m->tmember;
 	has_paused = 0;
 	/* patched: 0x941b-0x9452 by hand, it seems: the game leaves the level
-	   difference out if g is 0xff (no target). This is the likely original. */
+	   difference out if g is 0xff (no target). This is the likely original, which
+	   reads past the end of groups then; a game built to play has the fix in C. */
+#ifndef PLAY
 	bonus = spell_base(spell, power) + (m->level - groups[g]->m[i].level);
+#else
+	bonus = spell_base(spell, power);
+	if (g != 0xff)
+		bonus += m->level - groups[g]->m[i].level;
+#endif
 	switch (spell) {
 	case 0:
 		start_fx(g, i, 2, 1);
@@ -1389,7 +1394,7 @@ struct member *m;
 			skill_up(act_member, 13, 2);
 		}
 		if (rnd(100) > chance) {
-			if (difficulty != 1 && rnd(36) > party[act_member].stats[7] + 18) {
+			if (scen_hdr.difficulty != 1 && rnd(36) > party[act_member].stats[7] + 18) {
 				fizzled = 0;
 				backfired = 1;
 			} else
@@ -1398,7 +1403,7 @@ struct member *m;
 	} else {
 		chance = groups[act_group]->m[act_member].level * 3 + 88 - spells[spell].lvl * power;
 		if (rnd(100) > chance) {
-			if (difficulty != 2 && rnd(7) == 0) {
+			if (scen_hdr.difficulty != 2 && rnd(7) == 0) {
 				fizzled = 0;
 				backfired = 1;
 			} else
@@ -1516,14 +1521,14 @@ struct member *m;
 			if (skill != -1) {
 				skill_up(act_member, skill, 3);
 				if (party[act_member].skill[skill] < chance) {
-					if (difficulty != 1 && rnd(36) > party[act_member].stats[7] + 18)
+					if (scen_hdr.difficulty != 1 && rnd(36) > party[act_member].stats[7] + 18)
 						backfired = 1;
 					else
 						fizzled = 1;
 				}
 			}
 		} else if (groups[act_group]->m[act_member].level * 5 - 2 < chance) {
-			if (difficulty != 2 && rnd(7) == 0)
+			if (scen_hdr.difficulty != 2 && rnd(7) == 0)
 				backfired = 1;
 			else
 				fizzled = 1;

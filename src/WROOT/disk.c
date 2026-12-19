@@ -1,10 +1,9 @@
 /* WROOT: "insert disk" prompt, CS:0d26-1124 */
 
+#include "hdr.h"
+
 extern int msg_fd, db_fd;
 extern char *active_window;
-extern unsigned char cfg_layout;	/* install layout: 0-5 */
-extern char data_dirs[][20];
-extern int disk_id;		/* DS:3044, first word of DISK.HDR (700 bytes) */
 char *open_window(), *make_path();
 char read_key();
 
@@ -35,7 +34,7 @@ int disk, closefiles, reopen;
 		win_pattern(active_window, 0);
 	win = open_window(0, 0x13, 0x28, 6, 0x1f, -1, 0, 0);
 	next = -2;
-	if (cfg_layout == 5) {
+	if (scen_hdr.layout == 5) {
 		if (disk == 0)
 			next = 1;
 		else if (disk > 2) {
@@ -44,7 +43,7 @@ int disk, closefiles, reopen;
 				disk = 2;
 			} else {
 				close(fd);
-				strcpy(drv, data_dirs[1]);
+				strcpy(drv, scen_hdr.dirs[1]);
 			}
 		}
 	}
@@ -85,7 +84,7 @@ int disk, closefiles, reopen;
 			win_fill(win, 0x20, 3, 0);
 			win_draw(win);
 			strcpy(tmp, drv);
-			if (cfg_layout == 5 && (disk == 1 || disk == 2)) {
+			if (scen_hdr.layout == 5 && (disk == 1 || disk == 2)) {
 				switch (disk) {
 				case 1:
 					strcat(tmp, "CREDITS.PIC");
@@ -107,9 +106,9 @@ int disk, closefiles, reopen;
 					else
 						close(fd);
 				} else if (fd != -1) {
-					nread = read(fd, &disk_id, 700);
-					want = cfg_layout == 5 && disk > 0 ? disk - 2 : disk;
-					if (nread > 0 && want == disk_id)
+					nread = read(fd, &disk_hdr, 700);
+					want = scen_hdr.layout == 5 && disk > 0 ? disk - 2 : disk;
+					if (nread > 0 && want == disk_hdr.id)
 						found = 1;
 					close(fd);
 				}
@@ -117,7 +116,7 @@ int disk, closefiles, reopen;
 		} while (found == 0);
 		disk = next;
 		next = -2;
-		strcpy(drv, data_dirs[1]);
+		strcpy(drv, scen_hdr.dirs[1]);
 	} while (disk != -2);
 	flush_keys();
 	close_window(win, 0);
@@ -131,7 +130,7 @@ int disk, closefiles, reopen;
 
 /*
  * Make sure the disk holding `what` (kind 0/2; kinds 1/3 are always on
- * disk 0) is in the drive, given the install layout in cfg_layout.
+ * disk 0) is in the drive, given the install layout in scen_hdr.
  */
 need_disk(kind, what)
 int kind, what;
@@ -140,7 +139,7 @@ int kind, what;
 	int disk, want;
 
 	disk = 0;
-	switch (cfg_layout) {
+	switch (scen_hdr.layout) {
 	case 0:
 	case 1:
 		disk = 0;
@@ -203,9 +202,9 @@ int kind, what;
 		}
 		break;
 	}
-	want = cfg_layout == 5 && disk > 0 ? disk - 2 : disk;
-	if (want != disk_id) {
-		copy_thru(path, data_dirs[0], ':');
+	want = scen_hdr.layout == 5 && disk > 0 ? disk - 2 : disk;
+	if (want != disk_hdr.id) {
+		copy_thru(path, scen_hdr.dirs[0], ':');
 		insert_disk(path, disk, 1, 1);
 		redraw_all();
 	}
