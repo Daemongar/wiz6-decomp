@@ -1141,3 +1141,127 @@ add_member()
 		nparty++;
 	}
 }
+
+/* Return member n to the roster and close up the party. */
+remove_member(n)
+int n;
+{
+	int i;
+
+	pc_status[dat_43dc[n]] = 1;
+	nparty--;
+	for (i = n; i < nparty; i++) {
+		party[i] = party[i + 1];
+		dat_43dc[i] = dat_43dc[i + 1];
+		dat_43d0[i] = dat_43d0[i + 1];
+	}
+	sub_32be(dat_4fba, 0x20, 3, 0);
+	sub_32be(dat_4fb8, 0x20, 3, 0);
+	for (i = 0; i < nparty; i++)
+		draw_member(i);
+}
+
+/* Member n's name in the chooser grid, normal colour. */
+member_name(win, n)
+struct window *win;
+int n;
+{
+	set_cursor(win, n % 2 * 9 + 2, n / 2 + 1);
+	sub_251d(win, party[n].name, 3);
+}
+
+/* Prompt with message msg and pick a member; -1 = cancel. */
+choose_member(msg)
+int msg;
+{
+	int c;
+	struct window *win;
+	int sel;
+	char prompt[80];
+	char lbl1[10];
+	char lbl2[10];
+	int px, py, x, y;
+	register int i;
+
+	if (nparty < 2)
+		return 0;
+	win = open_window(0, 0x13, 0x13, 5, 0x19, -4, 0, 0);
+	sub_32be(win, 0x20, 3, 0);
+	get_message(0x7eb, lbl1);
+	get_message(0x7ec, lbl2);
+	get_message(msg, prompt);
+	prompt_at(prompt, 10 - (strlen(prompt) + 6) / 2);
+	px = active_window->cx;
+	py = active_window->cy;
+	sub_0a42(dat_4fb2, 0);
+	sub_2a63();
+	set_cursor(active_window, px, py);
+	if (dat_0846 == 1)
+		sub_251d(active_window, lbl1, 3);
+	else
+		win_puts(active_window, lbl2, -5);
+	for (i = 0; i < nparty; i++) {
+		x = i % 2 * 9 + 2;
+		y = i / 2 + 1;
+		set_cursor(win, x, y);
+		sub_251d(win, party[i].name, 3);
+		sub_0c16(i, win->x + x, win->y + y,
+		    strlen(party[i].name) + win->x + x - 1, win->y + y);
+	}
+	sub_0c16(nparty, active_window->x + px, active_window->y + py,
+	    strlen(lbl2) + active_window->x + px - 1, active_window->y + py);
+	sub_0c16(nparty + 1, 0xff, 0, 0, 0);
+	sel = -1;
+	do {
+		if (dat_0846 == 0) {
+			if (sel == -1) {
+				set_cursor(active_window, px, py);
+				win_puts(active_window, lbl2, -5);
+			} else {
+				set_cursor(win, sel % 2 * 9 + 2, sel / 2 + 1);
+				win_puts(win, party[sel].name, -5);
+			}
+		}
+		c = get_choice(dat_5066, dat_3598);
+		if (dat_4fc4 == 1) {
+			sel = c < nparty ? c : -1;
+			c = 5;
+		} else
+			switch (c) {
+			case 1:
+				if (sel != -1 && sel % 2 > 0) {
+					member_name(win, sel);
+					sel--;
+				}
+				break;
+			case 2:
+				if (sel != -1) {
+					member_name(win, sel);
+					if (sel - 2 >= 0)
+						sel -= 2;
+					else
+						sel = -1;
+				}
+				break;
+			case 3:
+				if (sel != -1 && sel % 2 < 1 && sel + 1 < nparty) {
+					member_name(win, sel);
+					sel++;
+				}
+				break;
+			case 4:
+				if (sel == -1) {
+					set_cursor(active_window, px, py);
+					sub_251d(active_window, lbl1, 3);
+					sel = 0;
+				} else if (sel + 2 < nparty) {
+					member_name(win, sel);
+					sel += 2;
+				}
+				break;
+			}
+	} while (c != 5);
+	close_window(win, 0);
+	sub_0a42(dat_4fb2, 0);
+	return sel;
+}

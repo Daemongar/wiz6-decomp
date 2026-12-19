@@ -108,3 +108,6 @@ WBASE  CS:66a7 pick_roster
 WBASE  CS:6a9e add_member
 WROOT  DS:4fd8 pc_status                 # per PCFILE record: 1 roster, 2 party
 WBASE  DS:515a roster_slot
+WBASE  CS:6b30 remove_member
+WBASE  CS:6be6 member_name
+WBASE  CS:6c2b choose_member
