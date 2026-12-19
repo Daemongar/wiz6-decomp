@@ -126,3 +126,5 @@ WMELE  CS:45f1 load_music
 WMELE  CS:46cd load_pic
 WMELE  CS:4829 roll                      # dice {base; n; sides} by value
 WMELE  CS:4858 pic_slot                  # find/load monster picture slot
+WMELE  CS:5ed5 gauge                     # unrolled copy of WBASE gauge
+WMELE  CS:5fe6 draw_member

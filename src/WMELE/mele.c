@@ -114,7 +114,8 @@ struct monster {		/* MONSTERS database record (db_io 4) */
 	struct dice num;	/* +74 group size */
 	struct dice hp;		/* +78 */
 	struct dice f7c;
-	char f80[0x24];
+	char f80[0x22];
+	unsigned char fa2[2];
 	unsigned char ally[2];	/* +a4 */
 	unsigned char ally_pct[2];
 	unsigned char fa8, fa9, faa, fab;
@@ -306,7 +307,7 @@ sub_4d5b()
 	}
 }
 
-struct frame { char a, b, c; };
+struct frame { unsigned char a, b, c; };
 extern struct frame dat_3648[][10];
 
 /* Pick picture frames for the members of group g, into row `row`. */
@@ -633,7 +634,7 @@ sub_5c7a()
 	for (i = 0; i < nparty; i++) {
 		if (dat_43a8[0]->m[i].f22 < 3) {
 			if (sub_51f0(0, i, party[i].f1a2, party[i].f1a3) == 1) {
-				sub_5fe6(i);
+				draw_member(i);
 				play_sound(party[i].race + 8);
 				set_cursor(i % 2 == 0 ? dat_4fba : dat_4fb8, 0, i / 2 * 4);
 				win_puts(i % 2 == 0 ? dat_4fba : dat_4fb8, party[i].name, -4);
@@ -669,4 +670,156 @@ sub_5c7a()
 		dat_4fce = 0x17;
 		dat_4356 = 1;
 	}
+}
+
+/* Draw an hp/sp gauge three cells tall; WBASE has a looped copy. */
+gauge(win, x, y, cur, max, base)
+struct window *win;
+int x, y, cur, max, base;
+{
+	int n;
+	unsigned char g[3];
+
+	n = (int)((long)cur * 100 / max / 10) + 1;
+	if (n > 10)
+		n = 10;
+	if (cur == 0)
+		n = 0;
+	g[0] = base + 9;
+	g[1] = base + 4;
+	g[2] = base;
+	if (n <= 3)
+		g[2] = base + n;
+	else {
+		g[2] = base + 3;
+		n -= 3;
+		if (n <= 4)
+			g[1] = base + n + 4;
+		else {
+			g[1] = base + 8;
+			n -= 4;
+			g[0] = base + n + 9;
+		}
+	}
+	set_cursor(win, x, y);
+	sub_23e3(win, g[0], 1);
+	set_cursor(win, x, y + 1);
+	sub_23e3(win, g[1], 1);
+	set_cursor(win, x, y + 2);
+	sub_23e3(win, g[2], 1);
+}
+
+extern int dat_0526[], dat_0532[];
+
+draw_member(n)
+int n;
+{
+	int status, x, y;
+	char unused[80];
+	struct window *win;
+	int pic;
+	register int k, m;
+
+	sub_5bf3(n);
+	win = n % 2 == 0 ? dat_4fba : dat_4fb8;
+	x = 0;
+	y = n / 2 * 4;
+	set_cursor(win, x, y);
+	sub_251d(win, party[n].name, 3);
+	for (k = strlen(party[n].name); k < 7; k++)
+		sub_23e3(win, ' ', 3);
+	pic = dat_43d0[n] * 9 + 0x48;
+	for (k = 0; k < 3; k++) {
+		set_cursor(win, x, y + k + 1);
+		for (m = 0; m < 3; m++)
+			sub_23e3(win, (unsigned char)(k * 3 + pic + m), 2);
+	}
+	status = dat_0526[party[n].f1a1];
+	status = status == 0 && party[n].cond[2] > 0 ? 1 : status;
+	status = status < 2 && party[n].cond[3] > 0 ? 2 : status;
+	set_cursor(win, x + 3, y + 3);
+	sub_23e3(win, (unsigned char)(status + 0x25), 1);
+	status = -1;
+	for (k = 0; k < 10; k++)
+		if (party[n].cond[k] > 0 && dat_0532[k] > status)
+			status = dat_0532[k];
+	if (status != -1)
+		sub_23e3(win, (unsigned char)(status + 0x25), 1);
+	else
+		sub_23e3(win, ' ', 3);
+	set_cursor(win, x + 3, y + 2);
+	for (k = 0; k < 2; k++)
+		sub_23e3(win, (unsigned char)(party[n].klass * 2 + k + 0x3a), 1);
+	set_cursor(win, x + 3, y + 1);
+	for (k = 0; k < 2; k++) {
+		if (party[n].hands[k] != 0xff &&
+		    party[n].items[party[n].hands[k]].count > 0)
+			sub_23e3(win, (unsigned char)(party[n].items[party[n].hands[k]].glyph + 1), 4);
+		else
+			sub_23e3(win, (unsigned char)(k + 0x25), 4);
+	}
+	gauge(win, x + 5, y + 1, party[n].hp, party[n].maxhp, 0x56);
+	gauge(win, x + 6, y + 1, party[n].sp, party[n].maxsp, 0x63);
+}
+
+extern int dat_43c8, dat_43c6, dat_43c4, dat_433a, dat_4354;
+
+/* Start a fight against encounter dat_433a. */
+sub_62ce()
+{
+	int a, b;
+
+	dat_43c8 = 0;
+	dat_43c6 = 0;
+	if (dat_433a == 0x80 || dat_433a == 0x97 || dat_433a == 0x99)
+		dat_4354 = 1;
+	sub_47b1();
+	sub_4965(dat_433a, 1);
+	dat_43c4 = dat_43b6[1]->fa2[dat_4338];
+	sub_54d5();
+	sub_4d5b();
+}
+
+/* Step the animation of group g at position row; glyphs into buf. */
+sub_6326(g, row, buf)
+int g, row;
+char *buf;
+{
+	int a, b, c, i, found, n;
+	register int s, j;
+
+	s = dat_43a8[g]->slot;
+	found = 0;
+	for (i = 0; i < dat_43a8[g]->count; i++)
+		if (dat_43a8[g]->m[i].pos == row)
+			found = i;
+	n = 0;
+	for (j = 0; j < dat_36de[s].f138; j++) {
+		if (dat_43a8[g]->m[found].f22 == 2 || dat_43a8[g]->m[found].cond[3] > 0
+		    || dat_43a8[g]->m[found].cond[2] > 0) {
+			a = dat_3648[row][j].a;
+			b = dat_36de[s].f68[a];
+		} else {
+			b = dat_3648[row][j].b;
+			c = dat_3648[row][j].c;
+			if (--c <= 0) {
+				a = dat_3648[row][j].a;
+				b++;
+				if (dat_36de[s].f68[a] + dat_36de[s].f72[a] - 1 < b) {
+					a = rnd(dat_36de[s].f5e[j]) + dat_36de[s].f54[j];
+					dat_3648[row][j].a = a;
+					b = dat_36de[s].f68[a];
+				}
+				dat_3648[row][j].b = b;
+				c = rnd(dat_36de[s].f7c[b][2]) + dat_36de[s].f7c[b][1];
+			}
+			dat_3648[row][j].c = c;
+		}
+		buf[n] = dat_36de[s].f7c[b][0];
+		if (dat_432c[s] == 0x28 && j == 4)
+			buf[n] = 0;
+		if (buf[n] != 0)
+			n++;
+	}
+	buf[n] = 0;
 }
