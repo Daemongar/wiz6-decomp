@@ -20,7 +20,7 @@ ovmain()
 	if (game_state == 0x13)
 		sub_7f30(cur_member);
 	if (game_state == 0x14)
-		sub_7860(cur_member);
+		use_item(cur_member);
 	game_state = 5;
 	return 0;
 }
@@ -939,7 +939,7 @@ cast_effect(caster, spell, power, target)
 extern int dat_4ee8;
 
 /* Use item k of member n on the square: keyed events and locked doors. */
-use_item_here(n, k)
+item_here(n, k)
 {
 	int u1, u2, key, ev, fl;
 
@@ -1423,4 +1423,213 @@ int unused0, n;
 			return -1;
 	}
 	return (power << 8) + spell;
+}
+
+extern int dat_51b8, dat_51ba[], dat_5346[];
+extern char dat_51e6[][16];
+
+/* Five lines of the usable-item list around pos. */
+draw_item_list(win, n, pos, active)
+struct window *win;
+int n, pos, active;
+{
+	int k;
+	register int i;
+
+	draw_frame(win, 0);
+	sub_3118(win);
+	for (i = -2; i <= 2; i++) {
+		if (pos + i >= 0 && pos + i < dat_51b8) {
+			set_cursor(win, 2, i + 2);
+			k = dat_51ba[pos + i];
+			if (active == 1 && i == 0) {
+				win_puts(win, dat_51e6[k], 3);
+				if (dat_5346[k] > 0) {
+					while (win->cx < 0xf)
+						win_putc(win, 0x20, 3);
+					print_int(win, dat_5346[k], 3, 1);
+				} else
+					while (win->cx < 0x12)
+						win_putc(win, 0x20, 3);
+			} else {
+				sub_251d(win, dat_51e6[k], 3);
+				if (dat_5346[k] > 0) {
+					set_cursor(win, 0xf, i + 2);
+					print_int(win, dat_5346[k], 3, 0x12);
+				}
+			}
+			set_cursor(win, 0x12, i + 2);
+			sub_23e3(win, (unsigned char)(party[n].items[k].glyph + 1), 4);
+		}
+	}
+	sub_31d1(win);
+	sub_2b19(win);
+}
+
+struct itemrec {			/* item database record, 0x4a bytes */
+	char name[0x18];
+	int lvl;			/* +18 */
+	unsigned char fl1, fl2;		/* +1a */
+	int spell;			/* +1c: power * 256 + spell */
+	char f1e[0x27];
+	unsigned char kind;		/* +45 */
+	char f46[4];
+};
+
+extern unsigned char dat_00cc[];
+extern struct window *dat_4fb0, *dat_4fb2;
+extern char scen_hdr[][10];
+extern int dat_4eca;
+
+/* The Use menu for member n. */
+use_item(n)
+{
+	char lname[8];
+	struct window *win1, *win2;
+	int c, k, mode;
+	struct itemrec rec;
+	char text[10];
+	int spell, power, idx;
+
+	get_message(0x7d1, dat_50bc);
+	dat_506a = 0;
+	sub_3118(dat_4fb0);
+	win1 = open_window(0, 0x13, 0x13, 5, 0xa, -4, 0, 0);
+	sub_32be(win1, 0x20, 3, 0);
+	win2 = open_window(0x14, 0x13, 0x14, 5, 0x14, -5, 0, 0);
+	sub_32be(win2, 0x20, 3, 0);
+	str_lower(party[n].name, lname);
+	get_message(0x7f1, dat_506c);
+	str_subst(dat_506c, lname, '$');
+	prompt(dat_506c, 10 - (strlen(dat_506c) + 1) / 2);
+	sub_0a42(dat_4fb2, 0);
+	sub_3118(win1);
+	set_cursor(win1, 2, 1);
+	print_message(0x7f2, win1, 0x12);
+	sub_31d1(win1);
+	draw_frame(win2, 0);
+	sub_2a63();
+	dat_51b8 = 0;
+	for (k = 0; k < party[n].f1ac; k++) {
+		db_io(1, &rec, party[n].items[k].count, 0);
+		strcpy(dat_51e6[k], rec.name);
+		if (dat_00cc[party[n].items[k].f2[2]] == 1)
+			dat_5346[k] = party[n].items[k].f6[0];
+		else
+			dat_5346[k] = 0;
+		dat_51ba[dat_51b8] = k;
+		dat_51b8++;
+	}
+	for (k = 0; k < party[n].f1ad; k++) {
+		idx = k + 10;
+		db_io(1, &rec, party[n].items[idx].count, 0);
+		strcpy(dat_51e6[idx], rec.name);
+		if (dat_00cc[party[n].items[idx].f2[2]] == 1)
+			dat_5346[idx] = party[n].items[idx].f6[0];
+		else
+			dat_5346[idx] = 0;
+		dat_51ba[dat_51b8] = idx;
+		dat_51b8++;
+	}
+	get_message(0x7f3, text);
+	k = 0;
+	mode = 0;
+	sub_0c16(0, win2->x + 2, win2->y + 2, win2->x + 0x13, win2->y + 2);
+	sub_0c16(1, win2->x + 1, win2->y, win2->x + 1, win2->y);
+	sub_0c16(2, win2->x + 1, win2->y + 4, win2->x + 1, win2->y + 4);
+	sub_0c16(3, win1->x + 7, win1->y + 3, strlen(text) + win1->x + 6, win1->y + 3);
+	sub_0c16(4, 0xff, 0, 0, 0);
+	do {
+		if (mode == 1) {
+			set_cursor(win1, 7, 3);
+			win_puts(win1, text, -3);
+			draw_item_list(win2, n, k, 0);
+		} else {
+			set_cursor(win1, 7, 3);
+			sub_251d(win1, text, 3);
+			draw_item_list(win2, n, k, 1);
+		}
+		c = get_choice(dat_50bc, dat_3598);
+		if (dat_4fc4 == 1)
+			switch (c) {
+			case 0:
+				c = 5;
+				break;
+			case 1:
+				c = 2;
+				break;
+			case 2:
+				c = 4;
+				break;
+			case 3:
+				mode = 1;
+				c = 5;
+				break;
+			}
+		switch (c) {
+		case 1:
+			if (mode != 1)
+				mode = 1;
+			break;
+		case 2:
+			if (mode == 1)
+				mode = 0;
+			else if (k > 0)
+				k--;
+			break;
+		case 3:
+			if (mode == 1)
+				mode = 0;
+			break;
+		case 4:
+			if (mode == 1)
+				mode = 0;
+			else if (k + 1 < dat_51b8)
+				k++;
+			break;
+		}
+	} while (c != 5);
+	k = dat_51ba[k];
+	if (mode == 0) {
+		if (item_here(n, k) == 0) {
+			db_io(1, &rec, party[n].items[k].count, 0);
+			if (rec.spell != 0) {
+				power = rec.spell / 256;
+				spell = rec.spell % 256;
+				if (dat_00de[spell].target == 1) {
+					sub_2a63();
+					if ((dat_51b6 = choose_member(0x7f0)) == -1)
+						spell = -1;
+				}
+				if (spell != -1) {
+					use_charge(n, k);
+					cast_effect(n, spell, power, dat_51b6);
+				}
+			} else if (rec.kind == 4 && game_state_arg == rec.lvl) {
+				sub_2881(dat_4eec[rec.lvl], rec.fl1, 0);
+				sub_2881(scen_hdr[rec.lvl], rec.fl1, 0);
+				sub_2881(dat_4eec[rec.lvl], rec.fl2, 1);
+				sub_2881(scen_hdr[rec.lvl], rec.fl2, 1);
+				use_charge(n, k);
+			} else if (rec.kind == 5) {
+				if (game_state_arg == 8)
+					dat_4eca = 1;
+				else {
+					dat_502a = 0x807;
+					dat_502c = 1;
+				}
+			} else {
+				dat_502a = 0x7fe;
+				dat_502c = 1;
+			}
+		} else
+			use_charge(n, k);
+	}
+	close_window(win1, 0);
+	close_window(win2, 0);
+	sub_31d1(dat_4fb0);
+	sub_09fb(active_window, 0);
+	sub_0a42(dat_4fb2, 0);
+	if (dat_502a > 0)
+		show_msg(dat_502a);
 }

@@ -33,7 +33,7 @@ struct window {
 
 struct item {			/* 8 bytes */
 	int count;
-	char f2[3];
+	unsigned char f2[3];		/* +4: item kind */
 	unsigned char glyph;
 	unsigned char f6[2];		/* +6: charges, flags */
 };

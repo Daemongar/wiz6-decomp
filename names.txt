@@ -352,7 +352,7 @@ WDOPT  CS:5b4f draw_hborder
 WDOPT  CS:5be2 show_map
 WDOPT  CS:6004 adjust
 WDOPT  CS:6054 cast_effect
-WDOPT  CS:6561 use_item_here
+WDOPT  CS:6561 item_here
 WDOPT  CS:6737 put_char
 WDOPT  CS:6760 put_glyph
 WDOPT  CS:6789 draw_slot
@@ -363,3 +363,5 @@ WDOPT  CS:6953 draw_stats
 WDOPT  CS:6ae2 known_spells
 WDOPT  CS:6b3d draw_spell_list
 WDOPT  CS:6bfd choose_spell
+WDOPT  CS:76d5 draw_item_list
+WDOPT  CS:7860 use_item
