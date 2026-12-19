@@ -1588,11 +1588,11 @@ use_item(n)
 					use_charge(n, k);
 					cast_effect(n, spell, power, dat_51b6);
 				}
-			} else if (rec.use == 4 && game_state_arg == rec.lvl) {
-				sub_2881(dat_4eec[rec.lvl], rec.fl1, 0);
-				sub_2881(scen_hdr[rec.lvl], rec.fl1, 0);
-				sub_2881(dat_4eec[rec.lvl], rec.fl2, 1);
-				sub_2881(scen_hdr[rec.lvl], rec.fl2, 1);
+			} else if (rec.use == 4 && game_state_arg == rec.dmg.base) {
+				sub_2881(dat_4eec[rec.dmg.base], rec.dmg.n, 0);
+				sub_2881(scen_hdr[rec.dmg.base], rec.dmg.n, 0);
+				sub_2881(dat_4eec[rec.dmg.base], rec.dmg.sides, 1);
+				sub_2881(scen_hdr[rec.dmg.base], rec.dmg.sides, 1);
 				use_charge(n, k);
 			} else if (rec.use == 5) {
 				if (game_state_arg == 8)

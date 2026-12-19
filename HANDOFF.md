@@ -4,7 +4,7 @@ Where the work stands and how to pick it up. Last updated 2026-12-19.
 
 ## State
 
-- `tools/check_all.sh`: **814 functions match (274,916 bytes), 0 differ** (takes a few seconds). 53 of those bytes are hand-patched in the game (see below).
+- `tools/check_all.sh`: **914 functions match (321,154 bytes), 0 differ** (takes a few seconds). 53 of those bytes are hand-patched in the game (see below).
 - Done (byte-for-byte):
   - WROOT C code (CS:0000-1462)
   - WINIT (`src/WINIT/`)
@@ -17,15 +17,15 @@ Where the work stands and how to pick it up. Last updated 2026-12-19.
   - WMEXE (CS:4572-f2c2, 93 functions): carries out the combat round. `exec1.c` (the physical attack `strike`, side effects of hits, sprites, message printing, use_charge; CS:4572-7230), `exec2.c` (spells `cast_spell`, items, breath, hide/run/move, the round loop `run_round`; CS:7230-d4c9), `view.c`
   - WTREA (CS:4572-ba8f, 85 functions): treasure after a fight (game_state 15) or in the maze (21). `trea.c` (chest menu, trap inspection, disarming and effects, sharing the loot; CS:4572-9c96), `view.c`
   - WMNPC (CS:4572-f6ca, 140 functions): meeting people in the maze. `npc1.c` (pictures, windows, menus, member items; CS:4572-6a6d), `npc2.c` (`ovmain`, scripts, spells, trade, theft, the main loop; CS:6a6d-bb01), `talk.c` (the typed conversation parser; CS:bb01-d8d1), `view.c`
-- Not started: WPCVW, and WROOT's hand-written asm (CS:1462-36DC).
-- `src/WPCVW/sub_fa10.c` is an early experiment, not real progress.
+  - WPCVW (CS:4572-fadb, 101 functions): looking at a party member (game_state 0x11) and gaining levels after a fight (0x16). `cvw1.c` (sheet, menus, item lists, spell casting and learning; CS:4572-8891), `cvw2.c` (choosing members, using, trading and merging items, class changes, portrait, the main menu; CS:8891-b139), `cvw3.c` (what an item does, equipping; CS:b139-dd93), `cvw4.c` (skills, levels; CS:dd93-fadb)
+- **All eleven overlays are done.** Not started: WROOT's hand-written asm (CS:1462-36DC).
 - The repo is private on GitHub (Daemongar/wiz6-decomp). Commit and push after each batch. Game files are never committed.
 
 ## Suggested next step
 
-WPCVW (48 KB, 104 functions: looking at and managing a party member), the last overlay. `tools/shared.py WPCVW` finds 34 functions identical to ones elsewhere and 12 close to one. After that: WROOT's hand-written asm and the data file formats.
+Either WROOT's hand-written asm (CS:1462-36DC: graphics, keyboard, mouse, sound, far memory; it needs an assembler harness instead of `cmatch.py`) or the data file formats (SCENARIO.DBS, MSG.DBS, *.PIC, *.SND, saves), for which the C code now has the record structures. Most globals are still called `dat_XXXX`, and the asm functions `sub_XXXX`; naming them would make all the C easier to read.
 
-What worked for WTREA and WMNPC: sketch the whole overlay, put all names in `names.txt` with a script, copy the shared functions by script (address map from `shared.py`), write the rest from the sketch in one go, then run `alldiff.sh`. In WMNPC 95 of the 115 functions outside the view matched on the first compile. `tools/msg.py` shows the texts behind message numbers, which explains most of the code. Overlays that include `mazeview.c` only need `view.c` plus names.txt entries: CS names at the WMAZE address plus the code delta, and the view's BSS names (vdepth ... vk_sider) at the WMAZE address plus the BSS delta (WDOPT: +0x5b8 code, +0x3d2 BSS; WPOPS: +0x118e code, WDOPT's BSS - 0x398; WTREA: +0x1c00 from WDOPT's code, its BSS - 0x190; WMNPC: +0x583b from WDOPT's code, its BSS + 0x1692). Get the deltas by comparing the `draw_maze` disassembly. `struct maze` and `struct mevents` are now in `include/maze.h`; the party position is DS:4f9a (facing), 4f9c (map z), 4f9e (y), 4fa0 (x). Event records: `mevents.n[]` is the event type (dispatcher `run_events`, CS:c8eb).
+What worked for WTREA, WMNPC and WPCVW: sketch the whole overlay, put all names in `names.txt` with a script, copy the shared functions by script (address map from `shared.py`), write the rest from the sketch in one go, then run `alldiff.sh`. In WMNPC 95 of the 115 functions outside the view matched on the first compile, in WPCVW 92 of 101. `tools/msg.py` shows the texts behind message numbers, which explains most of the code. Overlays that include `mazeview.c` only need `view.c` plus names.txt entries: CS names at the WMAZE address plus the code delta, and the view's BSS names (vdepth ... vk_sider) at the WMAZE address plus the BSS delta (WDOPT: +0x5b8 code, +0x3d2 BSS; WPOPS: +0x118e code, WDOPT's BSS - 0x398; WTREA: +0x1c00 from WDOPT's code, its BSS - 0x190; WMNPC: +0x583b from WDOPT's code, its BSS + 0x1692). Get the deltas by comparing the `draw_maze` disassembly. `struct maze` and `struct mevents` are now in `include/maze.h`; the party position is DS:4f9a (facing), 4f9c (map z), 4f9e (y), 4fa0 (x). Event records: `mevents.n[]` is the event type (dispatcher `run_events`, CS:c8eb).
 
 ## Workflow per overlay
 
@@ -49,6 +49,14 @@ What worked for WTREA and WMNPC: sketch the whole overlay, put all names in `nam
    - External names are significant to only 8 characters, so don't add clashes.
    - Then run `tools/sync_names.sh` with the Ghidra GUI closed.
 7. **Finish each module:** run `tools/check_all.sh`, update the README status, commit and push.
+
+## Characters and items (WPCVW)
+
+- **Two source files:** the second half (from CS:b139) has its own copies of `set_cell`, `msg_at`, `msg_puts` and `glyph4_at` (here `cell_set`, `text_at`, `text_puts`, `icon4_at`), and its strings start on a new word at DS:5192. So the original had a separate file there.
+- **Item record** (`struct itemrec`, `db_io` type 1): described now except +49 and flag bits 1, 0x10 and 0x20. `use` 1-6 are the special uses in `use_item`, `gift` the one-time effect when first put on (`equip_menu`: 1-8 a stat, 9 swings, 10 attacks, 11 heal, 12 a year younger, 13 hit points).
+- **Item flags** (`struct item` f6[1]): 1 equipped, 2 cursed, 4 fits the second hand, 8 two hands, 0x40 can't be dropped. The record's own flags use other bits (8 and 4 for the two hands, 2 for can't be dropped).
+- **Levels:** experience tables are `db_io` type 0, 16 longs per class; from level 16 on each level costs the same. After a class change `f1af` keeps the old level, and until it is reached again levels give 1 hit point and no to-hit.
+- **Merging:** nine recipes at DS:0546 (two items, result).
 
 ## Treasure data (WTREA)
 
@@ -105,6 +113,8 @@ The longer list is in the README and the memory notes. These are the ones that m
 - **Boolean vs ternary:** `x = a || b;` and `x = a || b ? 1 : 0;` lay the 0 and 1 arms out in opposite order.
 - **Unused locals** still take frame space; pad with them to fix the frame size (WMAZE camp_menu, riddle_ev).
 - **Byte `+=`:** `p->b += rnd(6) + 6` loads the byte first, then calls; `p->b = p->b + rnd(6) + 6` calls first.
+- **Dense switches** fill missing values with the end address, so a table entry that points to the end may have no `case` in the source.
+- **`v == 9 ? 8 : v`** keeps v in ax (`push ax; cmp; pop ax`); `v != 9 ? v : 8` loads it twice.
 - **Undeclared library functions** return int: `long amt = atol(s)` then shows a `cwd` after the call.
 - **`ax` remembered across an if:** `if (k == 0) x = k;` stores `ax`, `x = 0` stores a constant. `(a - b) * 5` and `a * 5 - b * 5` are not merged, so write what the game computes.
 - **Empty then-branch:** a `jne X ... X: jmp end` chain comes from `if (a || b) ; else if (...)`.
@@ -124,7 +134,7 @@ Try hard before using that mark: `act` first looked patched too, but `m->sp += r
 All are in `include/wiz.h`, `include/combat.h` (groups, members, monsters, sprites) or `include/maze.h`.
 
 - `struct pc`: party member, 0x1b0 bytes, `party[]` at DS:43e8. `skill[]` starts at +0x134. `items[22]` +40, `slots[2]` +f0, `equip[8]` +110, `stats[8]` +12c (str int pie vit dex spd per kar), `skill[30]` +134, `resist[14]` +152, `ac[8]` +160, `spells[]` +188 (known-spell bits), `race` +19d, `sex` +19e, `klass` +19f.
-- `struct item`: +0 item number, +2 weight, +4 kind, +6 charges, +7 flags (bit 0 = identified).
+- `struct item`: +0 item number, +2 weight, +4 kind, +6 charges, +7 flags (see Characters and items).
 - `struct picslot`: picture slot, 0x13a bytes, `dat_36de[]`.
   - +6: width table
   - +39: y offsets

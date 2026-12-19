@@ -17,7 +17,7 @@ are accounted for.
 |---|---|
 | `CS:0000-36DC` | resident game code (WROOT.EXE) |
 | `CS:36DC-4572` | resident Aztec library (`ovloader_` … `rsvstk_`) |
-| `CS:4572-…`    | overlay code: one `.OVR` resident at a time; `ovmain_` is always at 4572 |
+| `CS:4572-…`    | overlay code: one `.OVR` resident at a time; `ovmain_` is at 4572 except in WMEXE (7230) and WMNPC (6a6d) |
 | `DS:0000-06BE` | resident initialized data |
 | `DS:06BE-4FEE` | resident BSS |
 | `DS:4FEE-…`    | overlay initialized data, then overlay BSS |
@@ -162,7 +162,7 @@ Rules:
 - [x] WMEXE overlay: carries out the combat round: attacks, spells, items, breath (93 functions, CS:4572-f2c2)
 - [x] WTREA overlay: treasure: chests and their traps, sharing gold, experience and items (85 functions, CS:4572-ba8f)
 - [x] WMNPC overlay: meeting people: their scripts, trade, theft, spells and typed conversation (140 functions, CS:4572-f6ca)
-- [ ] WPCVW overlay
+- [x] WPCVW overlay: the character sheet: items, equipment, spells, trading, class changes, gaining levels (101 functions, CS:4572-fadb)
 - [x] Name sync between `names.txt` and all Ghidra programs (`tools/sync_names.sh`)
 - [ ] Name game functions and globals
 - [ ] Data file formats (SCENARIO.DBS, MSG.DBS, *.PIC, *.SND, saves)

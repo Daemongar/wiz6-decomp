@@ -383,7 +383,7 @@ int hand, mode;
 			skill_up(dat_435c, skill, 2);
 		e = burden(dat_435c);
 		hb = hand == 0 ? e.hit1 : e.hit2;
-		hit = fatigue(0, m->sp, m->maxsp) + party[dat_435c].f1ae[0]
+		hit = fatigue(0, m->sp, m->maxsp) + party[dat_435c].f1ae
 		    + party[dat_435c].slots[hand].fe + m->f27 * 5 + diff + hb
 		    - party[dat_435c].skill[skill] / 3;
 		d = party[dat_435c].slots[hand].dmg;

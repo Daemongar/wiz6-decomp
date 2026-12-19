@@ -35,7 +35,8 @@ struct item {			/* 8 bytes */
 	int id, weight;
 	unsigned char kind;		/* +4 */
 	unsigned char glyph;
-	unsigned char f6[2];		/* +6: charges, flags */
+	unsigned char f6[2];		/* +6: charges; flags: 1 equipped, 2 cursed,
+				   4 fits the second hand, 8 two hands, 0x40 can't be dropped */
 };
 
 struct dice { int base; unsigned char n, sides; };	/* base + n d sides */
@@ -87,7 +88,8 @@ struct pc {			/* party member, 0x1b0 bytes */
 	unsigned char f1ab;		/* +1ab: initiative bonus */
 	unsigned char f1ac;		/* +1ac: items in the first list */
 	unsigned char f1ad;		/* +1ad: items in the second list (from items[10]) */
-	char f1ae[2];
+	char f1ae;			/* +1ae: to-hit penalty, better with each level */
+	unsigned char f1af;		/* +1af: level in the class left, 0 = passed it */
 };
 extern struct pc party[];		/* DS:43e8 */
 extern int nparty;			/* DS:43ce */
@@ -122,18 +124,24 @@ struct itemrec {			/* item database record, 0x4a bytes */
 	char name[16];
 	long price;			/* +10: each, or for a full set */
 	struct dice charges;		/* +14 */
-	int lvl;			/* +18 */
-	unsigned char fl1, fl2;		/* +1a */
+	struct dice dmg;		/* +18; use 4: maze level and two of its flags */
 	int spell;			/* +1c: power * 256 + spell */
 	int weight;			/* +1e */
-	char f20[0x16];
+	unsigned char resist[14];	/* +20: added to struct pc resist */
+	unsigned char special[8];	/* +2e: like f4 in struct slot */
 	char classes[2], races[2];	/* +36: bit sets of who can use it */
 	char sexes;			/* +3a */
-	unsigned char flags;		/* +3b: 2 = can't be given up */
+	unsigned char flags;		/* +3b: 2 can't be given up, 4 two hands, 8 fits the second hand */
 	unsigned char kind, glyph;	/* +3c */
-	char f3e[7];
+	unsigned char hide;		/* +3e: how hard it is to identify */
+	unsigned char curse;		/* +3f: shown as a code by the identify spell */
+	unsigned char fd, fc;		/* +40: like those in struct slot */
+	unsigned char heal, drain;	/* +42: hp per turn, to f1a2 and f1a3 */
+	unsigned char gift;		/* +44: effect when first put on, see equip_menu */
 	unsigned char use;		/* +45: special effect when used */
-	char f46[4];
+	char ac, hit;			/* +46: bonuses */
+	unsigned char ways;		/* +48: bit set of ways to attack */
+	unsigned char f49;
 };
 extern unsigned char dat_00cc[];	/* by item kind: 1 = has charges */
 

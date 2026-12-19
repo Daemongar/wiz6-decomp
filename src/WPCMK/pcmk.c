@@ -2201,7 +2201,7 @@ init_char()
 	newpc.f1a9 = 1;
 	newpc.f1aa = 1;
 	newpc.f1ab = newpc.stats[5] + 1;
-	newpc.f1ae[0] = 100;
+	newpc.f1ae = 100;
 	roll_vitals();
 	init_magic();
 	newpc.f1a2 = 0;
