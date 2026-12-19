@@ -42,10 +42,12 @@ struct pc {			/* party member, 0x1b0 bytes */
 	char name[0x18];
 	int hp, maxhp, sp, maxsp;	/* +18 */
 	int f20, f22, f24;
-	char f26[0x1a];
+	int f26;
+	struct { int cur, max; } f28[6];	/* +28 */
 	struct item items[26];		/* +40 */
 	unsigned char hands[2];		/* +110: item index or 0xff */
-	char f112[0x10];
+	char f112[10];
+	unsigned char f11c[6];		/* +11c */
 	unsigned char cond[10];		/* +122 */
 	char f12c;
 	unsigned char f12d;
@@ -60,7 +62,11 @@ struct pc {			/* party member, 0x1b0 bytes */
 	unsigned char f1a1;
 	unsigned char f1a2, f1a3;
 	unsigned char f1a4;
-	char f1a5[0xb];
+	unsigned char f1a5;
+	unsigned char f1a6, f1a7;
+	char f1a8[4];
+	unsigned char f1ac;
+	char f1ad[3];
 };
 extern struct pc party[];		/* DS:43e8 */
 extern int nparty;			/* DS:43ce */

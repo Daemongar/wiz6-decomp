@@ -250,3 +250,12 @@ WMAZE  CS:5651 save_pos
 WMAZE  CS:56a9 restore_pos
 WMAZE  CS:56f4 step
 WMAZE  CS:5a9d draw_menu_item
+WMAZE  CS:5ad8 menu
+WMAZE  CS:606f reorder
+WMAZE  CS:63f4 rest
+WMAZE  CS:65ea can_act
+WMAZE  CS:664f save_game
+WMAZE  CS:6cf8 camp_menu
+WMAZE  CS:6f30 put_2x2
+WMAZE  CS:6fa3 put_4x2
+WMAZE  CS:7020 maze_loop

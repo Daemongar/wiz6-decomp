@@ -18,7 +18,7 @@ ovmain()
 	if (game_state == 6)
 		sub_4937(game_state_arg);
 	if (game_state == 5)
-		sub_7020();
+		maze_loop();
 	return 0;
 }
 
@@ -694,4 +694,718 @@ char *str;
 {
 	set_cursor(win, i / rows * colw + x0, i % rows + y0);
 	sub_251d(win, str, 3);
+}
+
+/*
+ * Menu of messages first+i for each avail[i] == 1 (list ends at -1),
+ * laid out in columns of `rows`.  Returns the chosen i; with
+ * cancel == 1 the choice may also be "cancel" (-1).
+ */
+menu(win, first, avail, x0, y0, colw, rows, hilite, cancel)
+struct window *win;
+int first, *avail, x0, y0, colw, rows, hilite, cancel;
+{
+	int i, n, sel;
+	int map[15];
+	char text[15][40];
+	char lbl1[10];
+	char lbl2[10];
+	int px, py, cx, cy;
+
+	if (cancel == 1) {
+		px = active_window->cx;
+		py = active_window->cy;
+		get_message(0x7eb, lbl1);
+		get_message(0x7ec, lbl2);
+		if (dat_0846 == 1)
+			sub_251d(active_window, lbl1, 3);
+		else
+			win_puts(active_window, lbl2, 0 - hilite);
+	}
+	n = 0;
+	i = 0;
+	while (avail[i] != -1) {
+		if (avail[i] == 1) {
+			cx = n / rows * colw + x0;
+			cy = n % rows + y0;
+			set_cursor(win, cx, cy);
+			get_message(first + i, text[n]);
+			if (dat_0846 == 0 && cancel == 0 && n == 0)
+				win_puts(win, text[n], 0 - hilite);
+			else
+				sub_251d(win, text[n], 3);
+			map[n] = i;
+			sub_0c16(n, win->x + cx, win->y + cy,
+			    strlen(text[n]) + win->x + cx - 1, win->y + cy);
+			n++;
+		}
+		i++;
+	}
+	sub_0c16(n, 0xff, 0, 0, 0);
+	if (cancel == 1) {
+		sub_0c16(n, active_window->x + px, active_window->y + py,
+		    strlen(lbl2) + active_window->x + px - 1, active_window->y + py);
+		sub_0c16(n + 1, 0xff, 0, 0, 0);
+	}
+	sel = cancel == 1 ? -1 : 0;
+	do {
+		if (dat_0846 == 0) {
+			if (sel == -1) {
+				set_cursor(active_window, px, py);
+				win_puts(active_window, lbl2, 0 - hilite);
+			} else {
+				set_cursor(win, sel / rows * colw + x0, sel % rows + y0);
+				win_puts(win, text[sel], 0 - hilite);
+			}
+		}
+		i = get_choice(dat_5028, dat_3598);
+		if (dat_4fc4 == 1) {
+			sel = i < n ? i : -1;
+			i = 5;
+		} else
+			switch (i) {
+			case 1:
+				if (sel != -1 && sel - rows >= 0) {
+					draw_menu_item(win, sel, colw, rows, x0, y0, text[sel]);
+					sel -= rows;
+				}
+				break;
+			case 2:
+				if (sel != -1) {
+					if (sel % rows > 0) {
+						draw_menu_item(win, sel, colw, rows, x0, y0, text[sel]);
+						sel--;
+					} else if (cancel == 1) {
+						draw_menu_item(win, sel, colw, rows, x0, y0, text[sel]);
+						sel = -1;
+					}
+				}
+				break;
+			case 3:
+				if (sel != -1 && sel + rows < n) {
+					draw_menu_item(win, sel, colw, rows, x0, y0, text[sel]);
+					sel += rows;
+				}
+				break;
+			case 4:
+				if (sel == -1) {
+					set_cursor(active_window, px, py);
+					sub_251d(active_window, lbl1, 3);
+					sel = 0;
+				} else if (sel % rows < rows - 1 && sel + 1 < n) {
+					draw_menu_item(win, sel, colw, rows, x0, y0, text[sel]);
+					sel++;
+				}
+				break;
+			}
+	} while (i != 5);
+	if (sel == -1)
+		return -1;
+	return map[sel];
+}
+
+/* Swap order[a] and order[b] and redraw both names in the grid. */
+sub_5fa1(win, a, b, order)
+struct window *win;
+int a, b, *order;
+{
+	int t;
+
+	t = order[a];
+	order[a] = order[b];
+	order[b] = t;
+	set_cursor(win, a % 2 * 9 + 2, a / 2 + 1);
+	sub_251d(win, party[order[a]].name, 3);
+	set_cursor(win, b % 2 * 9 + 2, b / 2 + 1);
+	sub_251d(win, party[order[b]].name, 3);
+}
+
+extern int cur_member, dat_43dc[];
+
+/* Pick the members one by one to put the party in a new order. */
+reorder()
+{
+	int j;
+	struct pc tmp[6];
+	int a[6], b[6];
+	int i, n;
+
+	n = nparty;
+	for (i = 0; i < n - 1; i++) {
+		cur_member = choose_member(0x7f5, 0);
+		tmp[i] = party[cur_member];
+		a[i] = dat_43dc[cur_member];
+		b[i] = dat_43d0[cur_member];
+		nparty--;
+		for (j = cur_member; j < nparty; j++) {
+			party[j] = party[j + 1];
+			dat_43dc[j] = dat_43dc[j + 1];
+			dat_43d0[j] = dat_43d0[j + 1];
+		}
+	}
+	tmp[n - 1] = party[0];
+	a[n - 1] = dat_43dc[0];
+	b[n - 1] = dat_43d0[0];
+	nparty = n;
+	for (j = 0; j < nparty; j++) {
+		party[j] = tmp[j];
+		dat_43dc[j] = a[j];
+		dat_43d0[j] = b[j];
+		draw_member(j);
+	}
+}
+
+/* Member n recovers: hp by rnd(r) and the f1a2-f1a4 rates times d, sp by
+   s percent, conditions wear off by d, and with k > 0 the f28 stats. */
+sub_61f8(n, r, s, d, k)
+int n, r, s, d, k;
+{
+	int x, i, t;
+
+	if (party[n].f1a1 < 3) {
+		party[n].hp += rnd(r) + party[n].f1a2 * d - party[n].f1a3 * d - party[n].f1a4 * d;
+		if (party[n].hp > party[n].maxhp)
+			party[n].hp = party[n].maxhp;
+		if (party[n].hp <= 0) {
+			party[n].hp = 0;
+			party[n].sp = 0;
+			party[n].f1a1 = 3;
+			play_sound(party[n].race + 8);
+		} else {
+			if (party[n].sp <= 0) {
+				party[n].sp = 0;
+				party[n].cond[2] = rnd(6) + 6;
+			}
+			if (s > 0) {
+				t = (long)party[n].maxsp * s / 100;
+				party[n].sp += rnd(t / 2) + t / 2 + 1;
+				if (party[n].sp > party[n].maxsp)
+					party[n].sp = party[n].maxsp;
+			}
+			for (i = 0; i < 10; i++) {
+				t = party[n].cond[i];
+				if (t > 0 && t != 0xff) {
+					t -= d;
+					if (t < 0)
+						t = 0;
+					party[n].cond[i] = t;
+				}
+			}
+			if (party[n].cond[5] == 0 || party[n].f1a4 == 0) {
+				party[n].cond[5] = 0;
+				party[n].f1a4 = 0;
+			}
+			if (k > 0) {
+				for (i = 0; i < 6; i++) {
+					if (party[n].f11c[i] < 1)
+						party[n].f11c[i] = 1;
+					party[n].f28[i].cur += rnd(party[n].f11c[i] + 1);
+					if (party[n].f28[i].cur > party[n].f28[i].max)
+						party[n].f28[i].cur = party[n].f28[i].max;
+				}
+			}
+		}
+		draw_member(n);
+	}
+}
+
+extern long dat_4f78, dat_4f7c, dat_4f80;
+extern unsigned char dat_3593;
+
+/* Rest up to 8 hours; 1 if something interrupts. */
+rest()
+{
+	int i, x1, x2, left, t, k, chance;
+
+	sub_53e5(0x7f4);
+	dat_5038 = 0;
+	left = 8;
+	dat_4f78 += dat_4f80 - dat_4f7c;
+	t = dat_4f78 / 60;
+	k = 0;
+	while (t >= 4) {
+		k++;
+		t -= 4;
+		dat_4f78 -= 240;
+	}
+	dat_4f7c = dat_4f80;
+	while (left > 0 && dat_5038 == 0 && game_state == 5) {
+		for (i = 0; i < nparty; i++) {
+			party[i].cond[2] = 10;
+			draw_member(i);
+		}
+		sub_533b(10);
+		left--;
+		dat_4f80 += 60;
+		sub_55b7(60);
+		for (i = 0; i < nparty; i++) {
+			sub_61f8(i, k > 0 ? party[i].f1a6 + 1 : 0, party[i].f1a7, 6, 1);
+			party[i].cond[2] = rnd(5);
+			if (party[i].f1a4 > 0)
+				party[i].f1a4--;
+		}
+		k--;
+		party[rnd(nparty)].cond[2] = 0;
+		chance = dat_3593 == 1 ? 0x3de : 0x3cf;
+		if (rnd(1000) >= chance)
+			return 1;
+		if (sub_2643(1) && sub_2724(1) == 13)
+			dat_5038 = 1;
+	}
+	for (i = 0; i < nparty; i++) {
+		if (party[i].sp > (long)party[i].maxsp * 3 / 4)
+			party[i].cond[2] = 0;
+		draw_member(i);
+	}
+	return 0;
+}
+
+/* 1 if member n can act; else beeps. */
+can_act(n)
+int n;
+{
+	int ok;
+
+	ok = 1;
+	if (party[n].f1a1 != 0)
+		ok = 0;
+	if (party[n].cond[2] > 0 || party[n].cond[3] > 0)
+		ok = 0;
+	if (ok == 0)
+		play_sound(0);
+	return ok;
+}
+
+/* Error message str with a beep. */
+sub_6631(str)
+char *str;
+{
+	sub_53b8(str);
+	play_sound(0);
+	sub_533b(dat_4fca);
+}
+
+struct savestate {		/* 0x42 bytes after the scenario records */
+	int arg;
+	int f2, f4, f6, f8, fa, fc, fe, f10, f12, f14, f16, f18, f1a;
+	long l1c, l20, l24;
+	struct xy pos[6];
+	int nparty;
+};
+extern int dat_3318, disk_id;
+extern struct window *dat_4fb0, *dat_4fb2;
+
+#define SAVE_FAILED { \
+	sub_6631(errmsg); \
+	close(fd); \
+	if (swapped) \
+		insert_disk(dir0, disk, reopen, 1); \
+	return -1; \
+}
+
+/* Write SAVEGAME.DBS. Returns 0, or -1 on error. */
+save_game()
+{
+	int i, j, fd;
+	struct savestate st;
+	struct pc rec;
+	char buf1[0x542];
+	char buf2[0x6cc];
+	int n;
+	char path[40];
+	char unused[82];
+	int swapped, disk;
+	char dir0[20];
+	char dir3[20];
+	char errmsg[40];
+	char msg[40];
+	int reopen;
+
+	swapped = 0;
+	disk = disk_id;
+	disk = dat_3592 == 5 && disk > 0 ? disk + 2 : disk;
+	get_message(0x8d1, msg);
+	get_message(0x8d2, errmsg);
+	sub_09fb(active_window, 0);
+	sub_3640();
+	copy_thru(dir0, data_dirs[0], ':');
+	copy_thru(dir3, data_dirs[3], ':');
+	reopen = 1;
+	strcpy(path, dir0);
+	if (strlen(dir3) > 0) {
+		if (strcmp(dir0, dir3) == 0 || dat_3592 == 5)
+			swapped = 1;
+		insert_disk(dir3, -1, swapped, 0);
+		reopen = swapped != 0 ? 0 : 1;
+		strcpy(path, data_dirs[3]);
+	} else if (dat_3592 > 1) {
+		swapped = 1;
+		insert_disk(dir0, -1, swapped, 0);
+		reopen = swapped != 0 ? 0 : 1;
+		strcpy(path, dir0);
+	} else if (strlen(data_dirs[3]) > 0)
+		strcpy(path, data_dirs[3]);
+	strcat(path, "SAVEGAME.DBS");
+	sub_0a42(dat_4fb2, 0);
+	sub_31d1(dat_4fb0);
+	sub_2a63();
+	if ((fd = open(path, 0x301)) == -1) {
+		sub_6631(errmsg);
+		if (swapped)
+			insert_disk(dir0, disk, reopen, 1);
+		return -1;
+	}
+	lseek(fd, 0L, 0);
+	sub_53b8(msg);
+	far_move((char far *)dat_4faa, dat_07d2[game_state_arg], dat_3304);
+	far_move((char far *)dat_4fa8, dat_080a[game_state_arg], dat_3306);
+	movmem(dat_4eec[game_state_arg], scen_hdr[game_state_arg], 10);
+	if ((n = write(fd, scen_hdr, 0x19e)) <= 0)
+		SAVE_FAILED;
+	for (j = 0; j < dat_3318; j++) {
+		if (j < 14) {
+			far_move(dat_07d2[j], (char far *)buf1, dat_3304);
+			far_move(dat_080a[j], (char far *)buf2, dat_3306);
+		} else {
+			setmem(buf1, 0x542, 0);
+			setmem(buf2, 0x6cc, 0);
+		}
+		if ((n = write(fd, buf1, dat_3304)) <= 0)
+			SAVE_FAILED;
+		if ((n = write(fd, buf2, dat_3306)) <= 0)
+			SAVE_FAILED;
+	}
+	st.f2 = dat_4fa4;
+	st.f4 = dat_4fa2;
+	st.f6 = dat_4fa0;
+	st.f8 = dat_4f9e;
+	st.fa = dat_4f9c;
+	st.fc = dat_4f9a;
+	st.arg = game_state_arg;
+	st.f10 = dat_4f96;
+	st.f12 = dat_4f94;
+	st.f14 = dat_4f92;
+	st.f16 = dat_4f90;
+	st.f18 = dat_4f8e;
+	st.f1a = dat_4f8c;
+	st.fe = dat_4f98;
+	for (i = 0; i < 6; i++) {
+		st.pos[i].a = dat_4ec8[i].a;
+		st.pos[i].b = dat_4ec8[i].b;
+	}
+	st.l1c = dat_4f80;
+	st.l20 = dat_4f7c;
+	st.l24 = dat_4f78;
+	st.nparty = nparty;
+	if ((n = write(fd, &st, 0x42)) <= 0)
+		SAVE_FAILED;
+	for (i = 0; i < nparty; i++) {
+		rec = party[i];
+		if ((n = write(fd, &rec, 0x1b0)) <= 0)
+			SAVE_FAILED;
+	}
+	close(fd);
+	if (swapped)
+		insert_disk(dir0, disk, reopen, 1);
+	return 0;
+}
+
+extern int dat_503c;
+
+/* The disk options menu. */
+sub_6bcd()
+{
+	int a, b, i;
+	int avail[15];
+	struct window *win;
+
+	win = open_window(0, 0x13, 0x28, 5, 0x14, -1, 0, 0);
+	sub_32be(win, 0x20, 3, 0);
+	sub_09fb(active_window, 0);
+	sub_09fb(dat_4fb2, 0);
+	sub_2a63();
+	dat_503c = 1;
+	sub_53e5(0x898);
+	for (i = 0; i <= 5; i++)
+		avail[i] = 1;
+	avail[3] = 0;
+	avail[6] = -1;
+	i = menu(win, 0x899, avail, 1, 1, 0x14, 3, 5, 0);
+	close_window(win, 0);
+	switch (i) {
+	case 0:
+		save_game();
+		break;
+	case 1:
+		if (save_game() != -1)
+			game_state = 7;
+		break;
+	case 2:
+		game_state = 7;
+		break;
+	case 3:
+		break;
+	case 4:
+		game_state = 0x18;
+		dat_4fce = 0x19;
+		break;
+	case 5:
+		break;
+	}
+	sub_0a42(dat_4fb2, 0);
+}
+
+extern int *dat_4f84, dat_4338, dat_4354;
+
+/* The camp menu. */
+camp_menu()
+{
+	int a, b, i;
+	int avail[15];
+	struct window *win;
+	char unused[20];
+
+	sub_3118(dat_4fb0);
+	win = open_window(0, 0x13, 0x13, 5, 0x14, -4, 0, 0);
+	sub_32be(win, 0x20, 3, 0);
+	sub_09fb(active_window, 0);
+	sub_0a42(active_window, 0);
+	sub_2a63();
+	dat_503c = 1;
+	set_cursor(active_window, 3, 0);
+	print_message(0x7d2, active_window, 0x12);
+	active_window->cx++;
+	for (i = 0; i <= 8; i++)
+		avail[i] = 1;
+	if (nparty < 2)
+		avail[5] = 0;
+	avail[9] = -1;
+	i = menu(win, 0x7d5, avail, 1, 1, 7, 3, 5, 0);
+	close_window(win, 0);
+	switch (i) {
+	case 0:
+		sub_ccd2();
+		sub_55b7(1);
+		break;
+	case 1:
+		if ((cur_member = choose_member(0x7ea, 1)) != -1) {
+			sub_55b7(1);
+			game_state = 0x11;
+			dat_4fce = 5;
+		}
+		break;
+	case 2:
+		if ((cur_member = choose_member(0x7ed, 1)) != -1 && can_act(cur_member)) {
+			sub_55b7(1);
+			game_state = 0x13;
+			dat_4fce = 5;
+		}
+		break;
+	case 3:
+		if ((cur_member = choose_member(0x7ef, 1)) != -1 && can_act(cur_member)
+		    && party[cur_member].f1ac > 0) {
+			sub_55b7(1);
+			game_state = 0x14;
+			dat_4fce = 5;
+		}
+		break;
+	case 4:
+		sub_db1e();
+		sub_55b7(1);
+		break;
+	case 5:
+		reorder();
+		break;
+	case 6:
+		if (rest() == 1) {
+			*dat_4f84 = sub_467b(sub_46e8(dat_4f9c));
+			dat_4338 = 0;
+			dat_4354 = 0;
+			game_state = 10;
+		}
+		break;
+	case 7:
+		sub_6bcd();
+		break;
+	case 8:
+		break;
+	}
+	sub_31d1(dat_4fb0);
+	sub_09fb(active_window, 0);
+}
+
+/* Four glyphs as a 2x2 block. */
+put_2x2(win, x, y, a, b, c, d)
+struct window *win;
+int x, y;
+unsigned char a, b, c, d;
+{
+	set_cursor(win, x, y);
+	sub_23e3(win, a, 2);
+	sub_23e3(win, b, 2);
+	set_cursor(win, x, y + 1);
+	sub_23e3(win, c, 2);
+	sub_23e3(win, d, 2);
+}
+
+/* Glyphs base..base+7 as a 4x2 block. */
+put_4x2(win, x, y, base)
+struct window *win;
+int x, y;
+unsigned char base;
+{
+	int i;
+
+	set_cursor(win, x, y);
+	for (i = 0; i < 4; i++)
+		sub_23e3(win, (unsigned char)(base + i), 2);
+	set_cursor(win, x, y + 1);
+	for (i = 0; i < 4; i++)
+		sub_23e3(win, (unsigned char)(base + i + 4), 2);
+}
+
+extern int dat_503e, dat_4f88;
+
+/* Walk the maze until something changes game_state. */
+maze_loop()
+{
+	int c, i, u, t, hit, alive, out;
+
+	if (dat_4ee8 >= 0 && dat_4fa8->first[dat_4f9c] > dat_4ee8)
+		dat_4ee8 = dat_4fa8->first[dat_4f9c];
+	if (dat_4fce != 0x17)
+		sub_4735(dat_4f9c, dat_4fa0, dat_4f9e, 0);
+	sub_4e89();
+	sub_2a63();
+	dat_4fce = 5;
+	game_state = 5;
+	dat_503e = 1;
+	do {
+		if (dat_5032 == 1)
+			show_maze();
+		hit = sub_28af(dat_4e08, dat_4f9c * 64 + dat_4f9e * 8 + dat_4fa0);
+		if (hit == 1) {
+			*dat_4f84 = sub_467b(sub_46e8(dat_4f9c));
+			dat_4338 = hit;
+			dat_4354 = 0;
+			game_state = 10;
+			return;
+		}
+		if (sub_28af(dat_4e68, dat_4f9c * 64 + dat_4f9e * 8 + dat_4fa0) == 1
+		    && dat_5034 == 1) {
+			sub_c8eb();
+			if (game_state != 5)
+				return;
+		}
+		dat_4f80++;
+		if (dat_4f80 % 10 == 5) {
+			for (i = 0; i < nparty; i++) {
+				if (party[i].f1a1 < 3) {
+					t = dat_4f80 % 60 / 10 == i ? 1 : 0;
+					if (t) {
+						party[i].sp -= party[i].f1a5 + 1;
+						if (party[i].sp < 0)
+							party[i].sp = 0;
+					}
+					sub_61f8(i, 0, 0, 1, t);
+				}
+			}
+		}
+		alive = 0;
+		out = 0;
+		for (i = 0; i < nparty; i++) {
+			if (party[i].f1a1 == 0)
+				alive++;
+			if (party[i].cond[2] > 0 || party[i].cond[3] > 0)
+				out++;
+		}
+		if (alive == 0) {
+			game_state = 8;
+			return;
+		}
+		if (out == nparty && rest() == 1) {
+			*dat_4f84 = sub_467b(sub_46e8(dat_4f9c));
+			dat_4338 = 0;
+			dat_4354 = 0;
+			game_state = 10;
+			return;
+		}
+		dat_5032 = 0;
+		dat_5034 = 0;
+		if (rnd(1000) >= 995) {
+			*dat_4f84 = sub_467b(sub_46e8(dat_4f9c));
+			dat_4338 = 0;
+			dat_4354 = 0;
+			game_state = 10;
+			return;
+		}
+		if (dat_503c == 1) {
+			sub_2a63();
+			dat_503c = 0;
+		}
+		if ((game_state_arg == 5 || game_state_arg == 12 && dat_4f9c > 8)
+		    && sub_28af(dat_4faa->f43a, dat_4f9c * 64 + dat_4f9e * 8 + dat_4fa0) == 1) {
+			sub_09fb(active_window, 1);
+			sub_282f();
+			sub_53e5(0x7e7);
+			dat_503e = 1;
+		} else if (game_state_arg == 8 && dat_4eca == 1) {
+			sub_09fb(active_window, 1);
+			sub_282f();
+			sub_53e5(0x806);
+			dat_503e = 1;
+		} else if (dat_503e == 1) {
+			sub_09fb(active_window, 1);
+			dat_503e = 0;
+		}
+		sub_0c16(0, 0x21, 0x14, 0x22, 0x15);
+		sub_0c16(1, 0x24, 0x16, 0x25, 0x17);
+		sub_0c16(2, 0x20, 0x16, 0x23, 0x17);
+		sub_0c16(3, 0x1e, 0x16, 0x1f, 0x17);
+		sub_0c16(4, 0x15, 0x14, 0x1b, 0x17);
+		sub_0c16(5, 0xff, 0, 0, 0);
+		c = get_choice(dat_501e, dat_3598);
+		switch (c) {
+		case 0:
+			dat_5036 = 0;
+			sub_5949(0);
+			sub_55b7(1);
+			break;
+		case 1:
+		case 3:
+			dat_5036 = 0;
+			if (dat_4f88 == 0) {
+				dat_4f9a = (dat_4f9a + c) % 4;
+				dat_5032 = 1;
+				if (dat_4f9a == dat_4f8a) {
+					dat_5034 = 1;
+					dat_4ee8 = dat_4fa8->first[dat_4f9c];
+				}
+			} else
+				sub_5949(c == 3 ? -1 : 1);
+			sub_55b7(1);
+			break;
+		case 2:
+			dat_4f88 = (dat_4f88 + 1) % 2;
+			sub_3118(dat_4fb0);
+			if (dat_4f88 == 0) {
+				put_2x2(dat_4fb0, 0xd, 1, 5, 6, 7, 8);
+				put_2x2(dat_4fb0, 0xa, 3, 1, 0xd, 3, 0xe);
+				put_4x2(dat_4fb0, 0xc, 3, 0x11);
+				put_2x2(dat_4fb0, 0x10, 3, 0xf, 0xa, 0x10, 0xc);
+			} else {
+				put_2x2(dat_4fb0, 0xd, 1, 5, 6, 7, 8);
+				put_2x2(dat_4fb0, 0xa, 3, 1, 2, 3, 4);
+				put_4x2(dat_4fb0, 0xc, 3, 0x19);
+				put_2x2(dat_4fb0, 0x10, 3, 9, 0xa, 0xb, 0xc);
+			}
+			sub_31d1(dat_4fb0);
+			sub_2b19(dat_4fb0);
+			dat_5032 = 1;
+			break;
+		case 4:
+			camp_menu();
+			break;
+		}
+	} while (game_state == 5);
 }
