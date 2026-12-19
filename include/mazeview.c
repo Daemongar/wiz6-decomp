@@ -1,4 +1,5 @@
-/* Maze view: shared by WMELE (CS:74ef-92e8) and WMAZE (CS:7ade-98d7).
+/* Maze view: shared by WMELE (CS:74ef-92e8), WMAZE (CS:7ade-98d7) and
+   WDOPT (CS:8096-9e8f).
    The game links the same object into both overlays; each module's
    view.c includes this file. Its BSS lies 0xd8 lower in WMAZE. */
 

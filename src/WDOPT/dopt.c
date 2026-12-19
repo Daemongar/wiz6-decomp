@@ -18,7 +18,7 @@ ovmain()
 	dat_502c = 0;
 	dat_502e = -1;
 	if (game_state == 0x13)
-		sub_7f30(cur_member);
+		cast_menu(cur_member);
 	if (game_state == 0x14)
 		use_item(cur_member);
 	game_state = 5;
@@ -89,7 +89,7 @@ struct rect *rects;
 			}
 			if (dat_506a == 0) {
 				anim_frame = (anim_frame + 1) % 2;
-				sub_9e83();
+				show_maze();
 				if (dat_502e != -1 && anim_frame == old)
 					sub_46ae();
 			} else
@@ -113,7 +113,7 @@ pause(n)
 			return;
 		if (dat_506a == 0) {
 			anim_frame = (anim_frame + 1) % 2;
-			sub_9e83();
+			show_maze();
 		} else
 			sub_4688();
 		dat_506a = (dat_506a + 1) % 10;
@@ -762,7 +762,7 @@ show_map(mode)
 	go = 1;
 	do {
 		anim_frame = (anim_frame + 1) % 2;
-		sub_95f3();
+		draw_maze();
 		sub_3694(win, 0);
 		draw_hborder(w, h);
 		for (j = 0; j < h; j++)
@@ -785,7 +785,7 @@ show_map(mode)
 			go = 0;
 	} while (go);
 	close_window(win, 0);
-	sub_9e83();
+	show_maze();
 	dat_506a = 0;
 	dat_4330 = 0xff;
 	dat_4326 = 0;
@@ -1145,7 +1145,8 @@ extern int dat_51b6;
 /* Pick a school, a spell and a power level for member n.
  * Returns power * 256 + spell, or -1. */
 choose_spell(unused0, n)
-int unused0, n;
+struct window *unused0;
+int n;
 {
 	struct window *win1, *win2;
 	int c, u1, cnt;
@@ -1627,6 +1628,38 @@ use_item(n)
 	}
 	close_window(win1, 0);
 	close_window(win2, 0);
+	sub_31d1(dat_4fb0);
+	sub_09fb(active_window, 0);
+	sub_0a42(dat_4fb2, 0);
+	if (dat_502a > 0)
+		show_msg(dat_502a);
+}
+
+/* The Cast menu for member n. */
+cast_menu(n)
+{
+	struct window *win;
+	int spell, power;
+
+	get_message(0x7d1, dat_50bc);
+	dat_506a = 0;
+	sub_3118(dat_4fb0);
+	win = open_window(0, 0x13, 0x13, 5, 0xa, -4, 0, 0);
+	sub_32be(win, 0x20, 3, 0);
+	spell = choose_spell(win, n);
+	dat_502e = -1;
+	if (spell != -1) {
+		power = spell / 256;
+		spell = spell % 256;
+		party[n].f28[dat_00de[spell].school].cur -= dat_00de[spell].cost * power;
+		cast_effect(n, spell, power, dat_51b6);
+		party[n].sp -= rnd(power) + dat_00de[spell].lvl + power;
+		if (party[n].sp < 0) {
+			party[n].sp = 0;
+			party[n].cond[2] = rnd(6) + 6;
+		}
+	}
+	close_window(win, 0);
 	sub_31d1(dat_4fb0);
 	sub_09fb(active_window, 0);
 	sub_0a42(dat_4fb2, 0);

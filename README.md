@@ -134,7 +134,8 @@ Rules:
 - [x] WBASE overlay C code (CS:4572-7e9f, 46 functions) matches
 - [x] WMELE overlay C code (CS:4572-92e8, 61 functions: combat setup, monster groups, animation, maze view) matches
 - [x] WMAZE overlay C code (CS:4572-dbd0, 128 functions: movement, camp, events, doors, lock picking, maze view) matches
-- [ ] Other overlays (WDOPT, WPCMK, WPOPS, WTREA, WMEXE, WMNPC, WPCVW)
+- [x] WDOPT overlay C code (CS:4572-9e8f, 69 functions: Use and Cast menus, spell effects, automap) matches
+- [ ] Other overlays (WPCMK, WPOPS, WTREA, WMEXE, WMNPC, WPCVW)
 - [x] Name sync between `names.txt` and all Ghidra programs (`tools/sync_names.sh`)
 - [ ] Name game functions and globals
 - [ ] Data file formats (SCENARIO.DBS, MSG.DBS, *.PIC, *.SND, saves)
