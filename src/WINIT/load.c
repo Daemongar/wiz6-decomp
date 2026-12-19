@@ -24,11 +24,11 @@ char *name;
 
 	flag = 0;
 	if (dat_3592 == 3) {
-		copy_name(buf, dat_3540[0], 0x3a);
+		copy_thru(buf, dat_3540[0], 0x3a);
 		sub_0d26(buf, 1, 0, 0);
 		flag = 1;
 	} else if (dat_3592 == 5) {
-		copy_name(buf, dat_3540[1], 0x3a);
+		copy_thru(buf, dat_3540[1], 0x3a);
 		sub_0d26(buf, 1, 0, 0);
 	}
 	if ((fd = open(make_path(name, 1), 0)) == -1)

@@ -1,7 +1,7 @@
 # Names for game symbols, used by tools/cmatch.py.
 # MODULE SEG:OFF name     (WROOT names apply to every module)
 WROOT  CS:00d5 die                       # shut down, then exit(code)
-WROOT  CS:0c82 copy_name
+WROOT  CS:0c82 copy_thru                 # copy src to dst through the first ch, then NUL
 WROOT  CS:0cd6 make_path                 # prefix (by drive/disk) + file name, into a static buffer
 WROOT  DS:4fe8 pic_fd
 WINIT  CS:45a3 load_file
