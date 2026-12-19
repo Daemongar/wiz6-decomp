@@ -277,5 +277,13 @@ WMAZE  CS:9f54 pick_open
 WMAZE  CS:9f8c spinner
 WMAZE  CS:a1bc set_flag
 WMAZE  CS:a22c teleport
-WMAZE  CS:a311 teleport_ev
+WMAZE  CS:a311 warp_ev
 WMAZE  CS:a386 fight_ev
+WMAZE  CS:a421 notice
+WMAZE  CS:a4f5 search
+WMAZE  CS:a5cd wall_ev
+WMAZE  CS:a68e field2
+WMAZE  CS:a6a8 walls_ev
+WMAZE  CS:a88c switch_ev
+WMAZE  CS:aa50 say_line
+WMAZE  CS:ab6c afflict

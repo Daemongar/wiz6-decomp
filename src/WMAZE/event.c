@@ -392,7 +392,7 @@ teleport()
 	}
 }
 
-teleport_ev()
+warp_ev()
 {
 	int m;
 
@@ -441,4 +441,199 @@ fight_ev()
 		return;
 	dat_43c4 = dat_4fa8->f630[dat_4ee8];
 	game_state = 0x15;
+}
+
+/* Member n notices something. */
+notice(n)
+int n;
+{
+	char buf[80];
+
+	dat_5230 = 1;
+	sub_3118(active_window);
+	sub_3118(dat_4fb2);
+	dat_522a = open_window(0, 0x13, 0x28, 5, 0x14, -1, 0, 0);
+	sub_2a63();
+	get_message(0x7f8, buf);
+	str_subst(buf, party[n].name, '^');
+	set_cursor(dat_522a, 20 - (strlen(buf) + 1) / 2, 1);
+	win_puts(dat_522a, buf, 5);
+	play_sound(0);
+	sub_533b(dat_4fca);
+	close_window(dat_522a, 0);
+	sub_31d1(active_window);
+	sub_31d1(dat_4fb2);
+}
+
+extern int dat_4ed0, dat_4ed2, dat_4f86;
+
+/* Does anyone spot the secret here? */
+search()
+{
+	int i, k;
+	int tried[6];
+
+	if (dat_4ed0 > 0 && rnd(100) < dat_4ed2)
+		dat_4f86 = 1;
+	for (i = 0; i < nparty; i++)
+		tried[i] = 0;
+	for (i = 0; i < nparty; i++) {
+		do
+			k = rnd(nparty);
+		while (tried[k] != 0);
+		tried[k] = 1;
+		if (party[k].f1a1 != 0 || party[k].cond[2] != 0 || party[k].cond[3] != 0)
+			;
+		else if (rnd(game_state_arg * 10 + 0x6e) < party[k].skill[0xb]) {
+			notice(k);
+			return;
+		}
+	}
+}
+
+extern int dat_4ee0[];
+
+/* Walls/doors event: sets the four sides from the event bits. */
+wall_ev()
+{
+	int i, any, b;
+
+	if (dat_4fa8->msg[dat_4ee8] > 0)
+		show_text(dat_4fa8->msg[dat_4ee8], 0);
+	any = 0;
+	for (i = 0; i < 4; i++) {
+		dat_4ee0[i] = sub_2962(dat_4fa8->bits[dat_4ee8], i * 2, 2);
+		if (sub_2962(dat_4fa8->bits[dat_4ee8], i * 2 + 8, 2) == 2)
+			any = 1;
+	}
+	if (any)
+		search();
+	b = dat_4fa8->f630[dat_4ee8];
+	set_flag(sub_2962(b, 5, 2));
+}
+
+sub_a68d()
+{
+}
+
+/* 2-bit field i of bits. */
+field2(bits, i)
+int bits, i;
+{
+	return sub_2962(bits, i * 2, 2);
+}
+
+/* Change the walls round a square given in the event bits. */
+walls_ev()
+{
+	int cell, bits, x, y, z, lx, ly, show, fl;
+
+	bits = dat_4fa8->bits[dat_4ee8];
+	lx = sub_2962(bits, 0, 3);
+	ly = sub_2962(bits, 3, 3);
+	z = sub_2962(bits, 6, 4);
+	show = sub_2962(bits, 10, 1);
+	fl = sub_2962(bits, 11, 2);
+	x = dat_4faa->ox[z] + lx;
+	y = dat_4faa->oy[z] + ly;
+	bits = dat_4fa8->f630[dat_4ee8];
+	cell = z * 64 + ly * 8 + lx;
+	sub_28da(dat_4faa->seen, cell, 2, field2(bits, 0));
+	sub_28da(dat_4faa->f120, cell, 2, field2(bits, 1));
+	if (locate(&lx, &ly, &z, x, y - 1) == 0) {
+		cell = z * 64 + ly * 8 + lx;
+		sub_28da(dat_4faa->seen, cell, 2, field2(bits, 2));
+	}
+	if (locate(&lx, &ly, &z, x - 1, y) == 0) {
+		cell = z * 64 + ly * 8 + lx;
+		sub_28da(dat_4faa->f120, cell, 2, field2(bits, 3));
+	}
+	if (show == 1)
+		show_maze();
+	if (dat_4fa8->msg[dat_4ee8] > 0)
+		play_sound(dat_4fa8->msg[dat_4ee8]);
+	set_flag(fl);
+}
+
+/* Set, clear or toggle a flag when two others both equal a value. */
+switch_ev()
+{
+	int bits, flag, want, lvl;
+
+	if (dat_4fa8->f630[dat_4ee8] > 0)
+		play_sound(dat_4fa8->f630[dat_4ee8]);
+	bits = dat_4fa8->bits[dat_4ee8];
+	want = sub_2962(bits, 15, 1);
+	if (sub_28af(dat_4eec[game_state_arg], dat_4fa8->msg[dat_4ee8]) != want
+	    || sub_28af(dat_4eec[game_state_arg], dat_4fa8->delay[dat_4ee8]) != want)
+		return;
+	flag = sub_2962(bits, 0, 8);
+	lvl = sub_2962(bits, 8, 4);
+	switch (sub_2962(bits, 12, 2)) {
+	case 0:
+		sub_2881(dat_4eec[lvl], flag, 0);
+		break;
+	case 1:
+		sub_2881(dat_4eec[lvl], flag, 1);
+		break;
+	case 2:
+		sub_2881(dat_4eec[lvl], flag, (sub_28af(dat_4eec[lvl], flag) + 1) % 2);
+		break;
+	}
+	if (sub_2962(bits, 14, 1) == 1)
+		sub_2881(scen_hdr[lvl], flag, sub_28af(dat_4eec[lvl], flag));
+}
+
+/* "Name a b c" centred on line 1 of the event window. */
+say_line(n, a, b, c, cn, ca, cb, cc)
+int n;
+char *a, *b, *c;
+int cn, ca, cb, cc;
+{
+	int gaps;
+
+	sub_02f0(dat_522a, 0);
+	sub_2a63();
+	gaps = (*a ? 1 : 0) + (*b ? 1 : 0) + (*c ? 1 : 0) + 1;
+	set_cursor(dat_522a,
+	    20 - (strlen(party[n].name) + strlen(a) + strlen(b) + strlen(c) + gaps) / 2, 1);
+	win_puts(dat_522a, party[n].name, cn);
+	dat_522a->cx++;
+	if (*a) {
+		win_puts(dat_522a, a, ca);
+		dat_522a->cx++;
+	}
+	if (*b) {
+		win_puts(dat_522a, b, cb);
+		dat_522a->cx++;
+	}
+	if (*c) {
+		win_puts(dat_522a, c, cc);
+		dat_522a->cx++;
+	}
+}
+
+/* Member n gets condition cond (message msg) unless saved by skill save. */
+afflict(n, msg, save, cond)
+int n, msg, save, cond;
+{
+	char buf[80];
+	char s1[5], s2[5];
+
+	if (save == 0 || rnd(100) > party[n].skill[save + 0x1e]) {
+		if (party[n].f1a1 < cond) {
+			party[n].f1a1 = cond;
+			if (cond >= 3) {
+				party[n].hp = 0;
+				party[n].sp = 0;
+				play_sound(party[n].race + 8);
+			}
+			get_message(msg, buf);
+			s1[0] = 0;
+			s2[0] = 0;
+			say_line(n, buf, s1, s2, 1, 6, 0, 0);
+			draw_member(n);
+			sub_533b(dat_4fca);
+		}
+	}
 }
