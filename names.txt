@@ -27,6 +27,8 @@ WROOT  CS:0aaa play_sound                # sounds[n], scaled by sound_mode
 WROOT  CS:0b7e center_text               # centre str on a 40-column row
 WROOT  CS:0c82 copy_thru                 # copy src to dst through the first ch, then NUL
 WROOT  CS:0cd6 make_path                 # prefix (by drive/disk) + file name, into a static buffer
+WROOT  CS:0d26 insert_disk               # prompt until DISK.HDR matches
+WROOT  CS:1124 need_disk                 # (kind, what) -> insert_disk if needed
 WROOT  CS:22b7 win_putc                  # (win, ch, color)
 WROOT  CS:24e9 win_puts                  # (win, str, color)
 WROOT  DS:0842 db_fd
@@ -39,6 +41,7 @@ WROOT  DS:203e msg_cache
 WROOT  DS:303e msg_cur_page
 WROOT  DS:3040 msg_cache_next
 WROOT  DS:3042 msg_missing
+WROOT  DS:3044 disk_id                   # DISK.HDR is read here (700 bytes)
 WROOT  DS:3048 db_base
 WROOT  DS:3300 db_recsize
 WROOT  DS:3338 db_packed

@@ -120,7 +120,10 @@ Rules:
 - [x] Module splitter
 - [x] Library identification (all library code in every module is labelled)
 - [x] Ghidra project: 1,070 functions, all decompile; all 158 switch jump tables recovered
-- [x] Matching harness (`tools/cmatch.py`); first 6 functions match with default flags
+- [x] Matching harness (`tools/cmatch.py`)
+- [x] WROOT C code (CS:0000-1462, 38 functions) matches byte-for-byte
+- [ ] WROOT hand-written asm (CS:1462-36DC)
+- [ ] Overlay C code (6 functions matched so far in WINIT, WPCVW)
 - [x] Name sync between `names.txt` and all Ghidra programs (`tools/sync_names.sh`)
 - [ ] Name game functions and globals
 - [ ] Data file formats (SCENARIO.DBS, MSG.DBS, *.PIC, *.SND, saves)

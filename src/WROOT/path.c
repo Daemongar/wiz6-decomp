@@ -1,6 +1,6 @@
 /* WROOT: data file paths, CS:0c82-0d26 */
 
-extern char dat_3592;
+extern unsigned char dat_3592;	/* install layout: 0-5 */
 extern char data_dirs[][20];	/* DS:3540, "C:..." style prefixes */
 extern char path_buf[];		/* DS:35ea */
 char *strcat();
