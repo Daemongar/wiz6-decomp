@@ -112,8 +112,6 @@ int n;
 	}
 }
 
-extern int cur_music;			/* DS:4336 */
-extern struct sound music;		/* DS:33ec */
 
 /* Load sound n into slot 14; a record with no length borrows another's. */
 load_music(n)

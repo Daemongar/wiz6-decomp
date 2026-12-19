@@ -9,6 +9,8 @@ struct sound {			/* 12 bytes; SOUNDnn.SND table at DS:3344 */
 	unsigned char fb;	/* 11 */
 };
 extern struct sound sounds[];
+extern struct sound music;	/* DS:33ec */
+extern int cur_music;		/* DS:4336 */
 
 extern int game_state, game_state_arg;
 extern int msg_fd, db_fd;

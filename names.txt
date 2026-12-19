@@ -121,3 +121,7 @@ WINIT  CS:4f12 wait_enter
 WINIT  CS:4f57 title                     # game_state 1
 WINIT  CS:535a graveyard                 # game_state 8
 WINIT  CS:54a7 setup_screen              # game_state 2
+WMELE  CS:45f1 load_music
+WMELE  CS:46cd load_pic
+WMELE  CS:4829 roll                      # dice {base; n; sides} by value
+WMELE  CS:4858 pic_slot                  # find/load monster picture slot
