@@ -22,6 +22,7 @@ bat="$work/_RUN.BAT"
 
 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout "${DOSRUN_TIMEOUT:-120}" \
   dosbox-x -silent -nogui -nomenu -fastlaunch \
+    -set "cpu cycles=max" -set "cpu turbo=true" \
     -c "mount c \"$(dirname "$AZTEC")\"" \
     -c "mount d \"$work\"" \
     -c "d:" -c "call _RUN.BAT" -c "exit" >/dev/null 2>&1

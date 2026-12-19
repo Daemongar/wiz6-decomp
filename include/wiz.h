@@ -61,18 +61,13 @@ struct pc {			/* party member, 0x1b0 bytes */
 	char f118[4];
 	unsigned char f11c[6];		/* +11c */
 	unsigned char cond[10];		/* +122 */
-	char f12c;
-	unsigned char f12d;
-	char f12e;
-	unsigned char f12f;		/* +12f: vitality? lost on each resurrection */
-	unsigned char f130;		/* +130 */
-	char f131[3];
+	unsigned char stats[8];		/* +12c: str int pie vit dex spd per kar */
 	unsigned char skill[0x30];	/* +134 */
 	char f164[0x24];
 	char spells[0x14];		/* +188: bit set of known spells */
 	unsigned char portrait;		/* +19c */
-	unsigned char align;		/* +19d */
-	unsigned char race;		/* +19e */
+	unsigned char race;		/* +19d */
+	unsigned char sex;		/* +19e: 1 female */
 	unsigned char klass;		/* +19f */
 	unsigned char f1a0;		/* +1a0: with klass picks the title */
 	unsigned char f1a1;

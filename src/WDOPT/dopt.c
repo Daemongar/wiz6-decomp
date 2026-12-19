@@ -866,9 +866,9 @@ cast_effect(caster, spell, power, target)
 		party[target].cond[5] = a;
 		break;
 	case 0x2e:
-		if (party[target].f1a1 == 2 && power * 3 > 0x15 - party[target].f12f) {
-			party[target].f12f--;
-			if (rnd(0x15) > party[target].f12f) {
+		if (party[target].f1a1 == 2 && power * 3 > 0x15 - party[target].stats[3]) {
+			party[target].stats[3]--;
+			if (rnd(0x15) > party[target].stats[3]) {
 				party[target].f1a1 = 3;
 				party[target].hp = 0;
 				party[target].sp = 0;
@@ -898,8 +898,8 @@ cast_effect(caster, spell, power, target)
 			party[target].hp = party[target].maxhp;
 		break;
 	case 0x4d:
-		if (party[target].f1a1 == 3 && power * 3 > 0x12 - party[target].f12f) {
-			party[target].f12f--;
+		if (party[target].f1a1 == 3 && power * 3 > 0x12 - party[target].stats[3]) {
+			party[target].stats[3]--;
 			party[target].f1a1 = 0;
 			party[target].hp = 1;
 			party[target].sp = party[target].maxsp / 10;

@@ -420,7 +420,7 @@ sub_5404(msg)
 	sub_53e5(msg);
 	for (i = 0; i < nparty; i++) {
 		if (party[i].f1a1 < 3)
-			play_sound(party[i].race + 8);
+			play_sound(party[i].sex + 8);
 		party[i].f1a1 = 3;
 		party[i].hp = 0;
 		party[i].sp = 0;
@@ -870,7 +870,7 @@ int n, r, s, d, k;
 			party[n].hp = 0;
 			party[n].sp = 0;
 			party[n].f1a1 = 3;
-			play_sound(party[n].race + 8);
+			play_sound(party[n].sex + 8);
 		} else {
 			if (party[n].sp <= 0) {
 				party[n].sp = 0;

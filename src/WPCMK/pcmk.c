@@ -393,10 +393,10 @@ show_ident()
 
 	puts_at(sheet, 4, 1, newpc.name, 5);
 	set_cursor(sheet, 0xd, 1);
-	get_message(newpc.race + 0x8c, buf);
+	get_message(newpc.sex + 0x8c, buf);
 	win_putc(sheet, (unsigned char)buf[0], 1);
 	win_putc(sheet, '-', 1);
-	msg_puts(newpc.align + 0x64, sheet, 1);
+	msg_puts(newpc.race + 0x64, sheet, 1);
 	msg_at(newpc.klass + 0x78, sheet, 0xd, 2, 1);
 }
 

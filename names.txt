@@ -107,8 +107,8 @@ WBASE  DS:5060 anim_tick
 WBASE  DS:5062 anim_y
 WBASE  DS:5064 anim_x
 WBASE  DS:507a roster_name               # char [16][8]
-WBASE  DS:50fa roster_race
-WBASE  DS:511a roster_align
+WBASE  DS:50fa roster_sex
+WBASE  DS:511a roster_race
 WBASE  DS:513a roster_class
 WBASE  DS:515a roster_slot
 WDOPT  CS:45ac load_music

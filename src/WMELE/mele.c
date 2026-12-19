@@ -471,7 +471,7 @@ spot_check()
 			r = rnd(100);
 			if (dat_43a8[g]->f19c == 1
 			    && (party[i].skill[23] - game_state_arg * 3 > r
-				|| party[i].f12d > r)) {
+				|| party[i].stats[1] > r)) {
 				dat_43a8[g]->f19c = 0;
 				skill_up(i, 23, 0);
 			}
@@ -635,7 +635,7 @@ party_tick()
 		if (dat_43a8[0]->m[i].f22 < 3) {
 			if (damage(0, i, party[i].f1a2, party[i].f1a3) == 1) {
 				draw_member(i);
-				play_sound(party[i].race + 8);
+				play_sound(party[i].sex + 8);
 				set_cursor(i % 2 == 0 ? dat_4fba : dat_4fb8, 0, i / 2 * 4);
 				win_puts(i % 2 == 0 ? dat_4fba : dat_4fb8, party[i].name, -4);
 			}

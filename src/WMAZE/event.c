@@ -626,7 +626,7 @@ int n, msg, save, cond;
 			if (cond >= 3) {
 				party[n].hp = 0;
 				party[n].sp = 0;
-				play_sound(party[n].race + 8);
+				play_sound(party[n].sex + 8);
 			}
 			get_message(msg, buf);
 			s1[0] = 0;
@@ -738,7 +738,7 @@ trap_ev()
 	}
 	save = dat_4fa8->delay[dat_4ee8];
 	for (i = 0; i < nparty; i++) {
-		if (rnd(0x36) > party[i].f130 - cnt) {
+		if (rnd(0x36) > party[i].stats[4] - cnt) {
 			if (nosave == 0 && (save == 0
 			    || rnd(100) > party[i].skill[save + 0x1e] - cnt * 3))
 				hurt(i, cnt, sides);
@@ -1279,7 +1279,7 @@ fountain_ev()
 						party[who].f1a1 = 3;
 						party[who].hp = 0;
 						party[who].sp = 0;
-						play_sound(party[who].race + 8);
+						play_sound(party[who].sex + 8);
 					}
 					break;
 				case 11:
@@ -1568,7 +1568,7 @@ pick_lock(who, ev)
 	get_message(0x840, text);
 	set_cursor(active_window, 0x15, 0);
 	sub_251d(active_window, text, 3);
-	target = 0x12 - ((unsigned char)party[who].f12c - lvl) + lvl;
+	target = 0x12 - ((unsigned char)party[who].stats[0] - lvl) + lvl;
 	if (target < 1)
 		target = 1;
 	if (target > 0x12)
@@ -1584,7 +1584,7 @@ pick_lock(who, ev)
 	do {
 		sub_3118(win);
 		chance = party[who].sp * 100L / party[who].maxsp
-		    * (unsigned char)party[who].f12c / 100;
+		    * (unsigned char)party[who].stats[0] / 100;
 		if (chance <= 0 || rnd(50) == 0) {
 			party[who].sp--;
 			if (chance <= 0 || party[who].sp <= 0) {

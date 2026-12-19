@@ -1,20 +1,26 @@
 #!/usr/bin/env bash
 # Match every src/<MODULE>/*.c against the game and summarize.
-#   tools/check_all.sh [MODULE ...]
+#   tools/check_all.sh [MODULE ...]      JOBS=n files at a time (default 6)
 cd "$(dirname "$0")/.."
 mods=("$@"); [ ${#mods[@]} -eq 0 ] && mods=($(ls src))
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+files=(); for m in "${mods[@]}"; do for f in src/$m/*.c; do [ -e "$f" ] && files+=("$f"); done; done
+one() {		# $1 = result dir, $2 = source file
+  local o="$1/$(echo "$2" | tr / _)" m
+  m=$(basename "$(dirname "$2")")
+  python3 -I tools/cmatch.py "$m" "$2" > "$o" 2>&1; echo $? > "$o.rc"
+}
+export -f one
+printf '%s\0' "${files[@]}" | xargs -0 -P "${JOBS:-6}" -I{} bash -c 'one "$0" "$1"' "$tmp" {}
 fail=0; nmatch=0; ndiff=0; bytes=0
-for m in "${mods[@]}"; do
-  for f in src/$m/*.c; do
-    [ -e "$f" ] || continue
-    out=$(python3 -I tools/cmatch.py "$m" "$f" 2>&1); rc=$?
-    echo "$out" | grep -E '^[^ ].*: (MATCH|DIFF)' | sed "s|^|$f: |"
-    [ $rc -ne 0 ] && ! echo "$out" | grep -q ': DIFF' && { echo "$f: ERROR"; echo "$out" | sed 's/^/    /' | head -5; }
-    nmatch=$((nmatch + $(echo "$out" | grep -c ': MATCH$')))
-    ndiff=$((ndiff + $(echo "$out" | grep -c ': DIFF')))
-    bytes=$((bytes + $(echo "$out" | grep ': MATCH$' | sed -E 's/.*\(([0-9]+) bytes\).*/\1/' | paste -sd+ | bc 2>/dev/null || echo 0)))
-    [ $rc -ne 0 ] && fail=1
-  done
+for f in "${files[@]}"; do
+  o="$tmp/$(echo "$f" | tr / _)"; rc=$(cat "$o.rc" 2>/dev/null || echo 99)
+  grep -E '^[^ ].*: (MATCH|DIFF)' "$o" | sed "s|^|$f: |"
+  [ "$rc" -ne 0 ] && ! grep -q ': DIFF' "$o" && { echo "$f: ERROR"; sed 's/^/    /' "$o" | head -5; }
+  nmatch=$((nmatch + $(grep -c ': MATCH$' "$o")))
+  ndiff=$((ndiff + $(grep -c ': DIFF' "$o")))
+  bytes=$((bytes + $(grep ': MATCH$' "$o" | sed -E 's/.*\(([0-9]+) bytes\).*/\1/' | awk '{s+=$1} END {print s+0}')))
+  [ "$rc" -ne 0 ] && fail=1
 done
 echo "== $nmatch functions match ($bytes bytes), $ndiff differ"
 exit $fail

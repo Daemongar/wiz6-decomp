@@ -935,7 +935,7 @@ int show;
 }
 
 extern char roster_name[][8];			/* DS:507a */
-extern int roster_race[], roster_align[], roster_class[];	/* DS:50fa, 511a, 513a */
+extern int roster_sex[], roster_race[], roster_class[];	/* DS:50fa, 511a, 513a */
 
 /* Roster entries sel-2..sel+2 of n; the selected one highlighted if hilite. */
 draw_roster(win, sel, hilite, n)
@@ -954,10 +954,10 @@ int sel, hilite, n;
 				win_puts(win, roster_name[sel + k], 5);
 				while (win->cx < 10)
 					win_putc(win, ' ', 1);
-				get_message(roster_race[sel + k] + 0x8c, buf);
+				get_message(roster_sex[sel + k] + 0x8c, buf);
 				win_putc(win, (unsigned char)buf[0], 7);
 				win_putc(win, '-', 9);
-				get_message(roster_align[sel + k] + 0x64, buf);
+				get_message(roster_race[sel + k] + 0x64, buf);
 				buf[3] = 0;
 				win_puts(win, buf, 6);
 				win_putc(win, ' ', 1);
@@ -968,10 +968,10 @@ int sel, hilite, n;
 				sub_251d(win, roster_name[sel + k], 3);
 				while (win->cx < 10)
 					sub_23e3(win, ' ', 3);
-				get_message(roster_race[sel + k] + 0x8c, buf);
+				get_message(roster_sex[sel + k] + 0x8c, buf);
 				sub_23e3(win, (unsigned char)buf[0], 3);
 				sub_23e3(win, '-', 3);
-				get_message(roster_align[sel + k] + 0x64, buf);
+				get_message(roster_race[sel + k] + 0x64, buf);
 				buf[3] = 0;
 				sub_251d(win, buf, 3);
 				win->cx++;
@@ -1004,8 +1004,8 @@ pick_roster()
 		if (pc_status[c] == 1) {
 			pcfile_io(&rec, c, 0);
 			strcpy(roster_name[n], rec.name);
+			roster_sex[n] = rec.sex;
 			roster_race[n] = rec.race;
-			roster_align[n] = rec.align;
 			roster_class[n] = rec.klass;
 			roster_slot[n] = c;
 			n++;

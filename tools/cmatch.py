@@ -216,7 +216,8 @@ def main():
     m = re.search(r"/\*\s*udata:\s*(0x[0-9a-fA-F]+|\d+)\s*\*/", text)
     udata_base = int(m.group(1), 0) if m else None
 
-    work = os.path.join(BUILD, "cmatch", module)
+    # one directory per source file, so several files can be matched at once
+    work = os.path.join(BUILD, "cmatch", f"{module}-{os.path.splitext(os.path.basename(src))[0]}")
     shutil.rmtree(work, ignore_errors=True)
     os.makedirs(work)
     with open(os.path.join(work, "SRC.C"), "w", newline="\r\n", encoding="latin1") as f:
