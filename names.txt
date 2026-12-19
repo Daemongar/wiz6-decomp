@@ -124,68 +124,28 @@ WINIT  CS:4f12 wait_enter
 WINIT  CS:4f57 title                     # game_state 1
 WINIT  CS:535a graveyard                 # game_state 8
 WINIT  CS:54a7 setup_screen              # game_state 2
-WMELE  CS:45a6 anim_delay
-WMELE  CS:45f1 load_music
-WMELE  CS:46cd load_pic
-WMELE  CS:47b1 clear_groups
-WMELE  CS:4829 roll                      # dice {base; n; sides} by value
-WMELE  CS:4858 pic_slot                  # find/load monster picture slot
-WMELE  CS:4965 roll_group                # roll a monster group (and its allies)
-WMELE  CS:4d5b party_group               # copy the party into group 0
-WMELE  CS:4f02 pick_frames
-WMELE  CS:5066 close_ranks
-WMELE  CS:51f0 damage                    # apply damage/conditions to one member
-WMELE  CS:53ca drop_dead
-WMELE  CS:5493 skill_up
-WMELE  CS:54d5 spot_check                # can the party identify the monsters
-WMELE  CS:5574 reload_pics
-WMELE  CS:55ea tidy_groups
-WMELE  CS:574b advance                   # strong groups push forward
-WMELE  CS:5bf3 sync_member
-WMELE  CS:5c7a party_tick
-WMELE  CS:5ed5 gauge                     # unrolled copy of WBASE gauge
-WMELE  CS:5fe6 draw_member
-WMELE  CS:62ce encounter
-WMELE  CS:6326 step_anim
-WMELE  CS:65bf add_sprite
-WMELE  CS:66bf queue_monster
-WMELE  CS:6913 draw_sprite
-WMELE  CS:6af9 place_member
-WMELE  CS:6bcf place_any
-WMELE  CS:6bf6 deploy
-WMELE  CS:6d4d anim_step
-WMELE  CS:6e01 anim_cycle
-WMELE  CS:6e12 slide_monsters
-WMELE  CS:6fb6 end_combat
-WMELE  CS:70ce approach                  # game_state 11
-WMELE  CS:7113 wear_off
-WMELE  CS:724f round_end                 # game_state 14
-WMELE  CS:72d1 combat_start              # game_state 10
-WMELE  CS:74ef in_region
-WMELE  CS:752c locate
-WMELE  CS:75e3 find_event
-WMELE  CS:7652 seen_bit
-WMELE  CS:76b7 map_bit2
-WMELE  CS:771c step_pos
-WMELE  CS:779d look_side
-WMELE  CS:7f02 queue_glyph
-WMELE  CS:7fe1 draw_square
-WMELE  CS:8529 draw_ahead
-WMELE  CS:8718 draw_sidewall
-WMELE  CS:898a draw_icons
-WMELE  CS:8a4c draw_maze
-WMELE  CS:92dc show_maze
-WMELE  DS:51a6 ndq
-WMELE  DS:51a8 dq                        # struct dq[30], maze draw queue
-WMELE  CS:7b86 face_a
-WMELE  CS:7d43 face_b
-WMELE  CS:8807 occl_ahead
-WMELE  CS:886a occl_left
-WMELE  CS:889b occl_right
-WMELE  CS:88cc occl_al
-WMELE  CS:88f9 occl_al2
-WMELE  CS:892b occl_ar2
-WMELE  CS:895d occl_ar
+WMAZE  CS:4ac7 gauge
+WMAZE  CS:4ba8 draw_member
+WMAZE  CS:4ee7 member_name
+WMAZE  CS:4f2c choose_member
+WMAZE  CS:5534 get_choice
+WMAZE  CS:5651 save_pos
+WMAZE  CS:56a9 restore_pos
+WMAZE  CS:56f4 step
+WMAZE  CS:5a9d draw_menu_item
+WMAZE  CS:5ad8 menu
+WMAZE  CS:606f reorder
+WMAZE  CS:63f4 rest
+WMAZE  CS:65ea can_act
+WMAZE  CS:664f save_game
+WMAZE  CS:6cf8 camp_menu
+WMAZE  CS:6f30 put_2x2
+WMAZE  CS:6fa3 put_4x2
+WMAZE  CS:7020 maze_loop
+WMAZE  CS:75d7 move_to
+WMAZE  CS:7601 flee_step
+WMAZE  CS:77a8 flee_ahead
+WMAZE  CS:7868 flee
 WMAZE  CS:7ade in_region
 WMAZE  CS:7b1b locate
 WMAZE  CS:7bd2 find_event
@@ -209,60 +169,6 @@ WMAZE  CS:8f4c occl_ar
 WMAZE  CS:8f79 draw_icons
 WMAZE  CS:903b draw_maze
 WMAZE  CS:98cb show_maze
-WMELE  DS:5118 vdepth
-WMAZE  DS:5040 vdepth
-WMELE  DS:511a view_a
-WMAZE  DS:5042 view_a
-WMELE  DS:5126 view_b
-WMAZE  DS:504e view_b
-WMELE  DS:513e view_c
-WMAZE  DS:5066 view_c
-WMELE  DS:514a vis
-WMAZE  DS:5072 vis
-WMELE  DS:5182 view_d
-WMAZE  DS:50aa view_d
-WMELE  DS:518e view_e
-WMAZE  DS:50b6 view_e
-WMELE  DS:52f2 vparity
-WMAZE  DS:521a vparity
-WMELE  DS:52f4 vparity2
-WMAZE  DS:521c vparity2
-WMELE  DS:52f6 vmaxdepth
-WMAZE  DS:521e vmaxdepth
-WMELE  DS:52f8 vk_ahead
-WMAZE  DS:5220 vk_ahead
-WMELE  DS:52fa vk_left
-WMAZE  DS:5222 vk_left
-WMELE  DS:52fc vk_right
-WMAZE  DS:5224 vk_right
-WMELE  DS:52fe vk_sidel
-WMAZE  DS:5226 vk_sidel
-WMELE  DS:5300 vk_sider
-WMAZE  DS:5228 vk_sider
-WMAZE  DS:50ce ndq
-WMAZE  DS:50d0 dq
-WMAZE  CS:4ac7 gauge
-WMAZE  CS:4ba8 draw_member
-WMAZE  CS:4ee7 member_name
-WMAZE  CS:4f2c choose_member
-WMAZE  CS:5534 get_choice
-WMAZE  CS:5651 save_pos
-WMAZE  CS:56a9 restore_pos
-WMAZE  CS:56f4 step
-WMAZE  CS:5a9d draw_menu_item
-WMAZE  CS:5ad8 menu
-WMAZE  CS:606f reorder
-WMAZE  CS:63f4 rest
-WMAZE  CS:65ea can_act
-WMAZE  CS:664f save_game
-WMAZE  CS:6cf8 camp_menu
-WMAZE  CS:6f30 put_2x2
-WMAZE  CS:6fa3 put_4x2
-WMAZE  CS:7020 maze_loop
-WMAZE  CS:75d7 move_to
-WMAZE  CS:7601 flee_step
-WMAZE  CS:77a8 flee_ahead
-WMAZE  CS:7868 flee
 WMAZE  CS:98d7 store_maze
 WMAZE  CS:9948 load_music
 WMAZE  CS:9a24 skill_up
@@ -314,3 +220,102 @@ WMAZE  CS:ccd2 use_wall
 WMAZE  CS:ce13 set_bits
 WMAZE  CS:ce81 close_wall
 WMAZE  CS:ceb2 put_cell
+WMAZE  CS:ced8 pick_lock
+WMAZE  CS:d3b3 force_lock
+WMAZE  CS:d8a9 lock_menu
+WMAZE  CS:da96 fight_here
+WMAZE  CS:db1e open_ev
+WMAZE  DS:5040 vdepth
+WMAZE  DS:5042 view_a
+WMAZE  DS:504e view_b
+WMAZE  DS:5066 view_c
+WMAZE  DS:5072 vis
+WMAZE  DS:50aa view_d
+WMAZE  DS:50b6 view_e
+WMAZE  DS:50ce ndq
+WMAZE  DS:50d0 dq
+WMAZE  DS:521a vparity
+WMAZE  DS:521c vparity2
+WMAZE  DS:521e vmaxdepth
+WMAZE  DS:5220 vk_ahead
+WMAZE  DS:5222 vk_left
+WMAZE  DS:5224 vk_right
+WMAZE  DS:5226 vk_sidel
+WMAZE  DS:5228 vk_sider
+WMELE  CS:45a6 anim_delay
+WMELE  CS:45f1 load_music
+WMELE  CS:46cd load_pic
+WMELE  CS:47b1 clear_groups
+WMELE  CS:4829 roll                      # dice {base; n; sides} by value
+WMELE  CS:4858 pic_slot                  # find/load monster picture slot
+WMELE  CS:4965 roll_group                # roll a monster group (and its allies)
+WMELE  CS:4d5b party_group               # copy the party into group 0
+WMELE  CS:4f02 pick_frames
+WMELE  CS:5066 close_ranks
+WMELE  CS:51f0 damage                    # apply damage/conditions to one member
+WMELE  CS:53ca drop_dead
+WMELE  CS:5493 skill_up
+WMELE  CS:54d5 spot_check                # can the party identify the monsters
+WMELE  CS:5574 reload_pics
+WMELE  CS:55ea tidy_groups
+WMELE  CS:574b advance                   # strong groups push forward
+WMELE  CS:5bf3 sync_member
+WMELE  CS:5c7a party_tick
+WMELE  CS:5ed5 gauge                     # unrolled copy of WBASE gauge
+WMELE  CS:5fe6 draw_member
+WMELE  CS:62ce encounter
+WMELE  CS:6326 step_anim
+WMELE  CS:65bf add_sprite
+WMELE  CS:66bf queue_monster
+WMELE  CS:6913 draw_sprite
+WMELE  CS:6af9 place_member
+WMELE  CS:6bcf place_any
+WMELE  CS:6bf6 deploy
+WMELE  CS:6d4d anim_step
+WMELE  CS:6e01 anim_cycle
+WMELE  CS:6e12 slide_monsters
+WMELE  CS:6fb6 end_combat
+WMELE  CS:70ce approach                  # game_state 11
+WMELE  CS:7113 wear_off
+WMELE  CS:724f round_end                 # game_state 14
+WMELE  CS:72d1 combat_start              # game_state 10
+WMELE  CS:74ef in_region
+WMELE  CS:752c locate
+WMELE  CS:75e3 find_event
+WMELE  CS:7652 seen_bit
+WMELE  CS:76b7 map_bit2
+WMELE  CS:771c step_pos
+WMELE  CS:779d look_side
+WMELE  CS:7b86 face_a
+WMELE  CS:7d43 face_b
+WMELE  CS:7f02 queue_glyph
+WMELE  CS:7fe1 draw_square
+WMELE  CS:8529 draw_ahead
+WMELE  CS:8718 draw_sidewall
+WMELE  CS:8807 occl_ahead
+WMELE  CS:886a occl_left
+WMELE  CS:889b occl_right
+WMELE  CS:88cc occl_al
+WMELE  CS:88f9 occl_al2
+WMELE  CS:892b occl_ar2
+WMELE  CS:895d occl_ar
+WMELE  CS:898a draw_icons
+WMELE  CS:8a4c draw_maze
+WMELE  CS:92dc show_maze
+WMELE  DS:5118 vdepth
+WMELE  DS:511a view_a
+WMELE  DS:5126 view_b
+WMELE  DS:513e view_c
+WMELE  DS:514a vis
+WMELE  DS:5182 view_d
+WMELE  DS:518e view_e
+WMELE  DS:51a6 ndq
+WMELE  DS:51a8 dq                        # struct dq[30], maze draw queue
+WMELE  DS:52f2 vparity
+WMELE  DS:52f4 vparity2
+WMELE  DS:52f6 vmaxdepth
+WMELE  DS:52f8 vk_ahead
+WMELE  DS:52fa vk_left
+WMELE  DS:52fc vk_right
+WMELE  DS:52fe vk_sidel
+WMELE  DS:5300 vk_sider

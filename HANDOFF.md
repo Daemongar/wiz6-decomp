@@ -4,19 +4,20 @@ Where the work stands and how to pick it up. Last updated 2026-12-19.
 
 ## State
 
-- `tools/check_all.sh`: **162 functions match (44,475 bytes), 0 differ.**
+- `tools/check_all.sh`: **290 functions match (82,969 bytes), 0 differ.**
 - Done (byte-for-byte):
   - WROOT C code (CS:0000-1462)
   - WINIT (`src/WINIT/`)
   - WBASE (`src/WBASE/base.c`)
   - WMELE (`src/WMELE/mele.c`, CS:4572-92e8, 61 functions)
-- Not started: WDOPT, WPCMK, WPOPS, WTREA, WMAZE, WMEXE, WMNPC, WPCVW, and WROOT's hand-written asm (CS:1462-36DC).
+  - WMAZE (CS:4572-dbd0, 128 functions): `maze.c` (movement, camp menu, save, flee), `view.c` (includes `include/mazeview.c`, shared with WMELE), `event.c` (maze events, doors, puzzles, lock picking)
+- Not started: WDOPT, WPCMK, WPOPS, WTREA, WMEXE, WMNPC, WPCVW, and WROOT's hand-written asm (CS:1462-36DC).
 - `src/WPCVW/sub_fa10.c` is an early experiment, not real progress.
 - The repo is private on GitHub (Daemongar/wiz6-decomp). Commit and push after each batch. Game files are never committed.
 
 ## Suggested next step
 
-Do WMAZE next. It should reuse the maze structures worked out in WMELE: `struct maze` (DS:4faa), `struct mevents` (DS:4fa8), the view arrays at DS:511a-518e, `dq`/`ndq`, and the party position at DS:4f9a-4fa4. Move these into `include/wiz.h` when a second module needs them.
+Pick the next overlay by size: WMEXE or WMNPC. `struct maze` and `struct mevents` are now in `include/maze.h`; the party position is DS:4f9a (facing), 4f9c (map z), 4f9e (y), 4fa0 (x). Event records: `mevents.n[]` is the event type (dispatcher `run_events`, CS:c8eb).
 
 ## Workflow per overlay
 
@@ -72,7 +73,15 @@ The longer list is in the README and the memory notes. These are the ones that m
   - Long K&R parameter lists are common; WMELE draw_square has 35 ints.
   - `unsigned char` vs `char` shows up as `sub ah,ah` vs `cbw`.
   - `char` params are read as bytes.
-- **`(long)a * k / n`** compiles to `imul` followed by `$ldv`.
+- **`(long)a * k / n`** compiles to `imul` followed by `$ldv`. `x * 100L / y` gives the same `imul` form.
+- **Constant ternaries:** the false arm is preloaded and the jump is taken when the condition is false. `a >= b ? 0 : 1` gives `mov ax,1; cmp; jl; mov ax,0`.
+- **for with constant init and constant bound** (`for (j = 0; j < 6; ...)`) has no initial jump; with a variable bound it jumps to the test.
+- **Unused locals** still take frame space; pad with them to fix the frame size (WMAZE camp_menu, riddle_ev).
+- **Byte `+=`:** `p->b += rnd(6) + 6` loads the byte first, then calls; `p->b = p->b + rnd(6) + 6` calls first.
+- **Empty then-branch:** a `jne X ... X: jmp end` chain comes from `if (a || b) ; else if (...)`.
+- **The compiler remembers `ax`/`bx`** across a statement boundary: `x = f(); if (x <= 0)` can compile to a bare `cmp ax,0`.
+- **Struct return** (`struct dice mkdice()`) uses a hidden static in the file's BSS. Add `/* udata: 0xADDR */` to the source so cmatch maps that static to the game's address.
+- **Names are significant to 8 characters:** `teleport` and `teleport_ev` collide, and so do any two names with the same first 8 characters.
 
 ## Key shared structures
 

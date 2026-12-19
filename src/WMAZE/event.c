@@ -1531,3 +1531,285 @@ char c;
 {
 	g->cell[g->w * y + x][0] = c;
 }
+
+/* Lock picking: fill a bar toward the target until Enter is pressed. */
+pick_lock(who, ev)
+{
+	int i, bits, chance, lvl, delay;
+	struct window *win;
+	char text[40];
+	int result, target, got, locked, again;
+
+	sub_0bd1();
+	win = open_window(0x14, 0x13, 0x14, 5, 0x14, -1, 0, 0);
+	sub_32be(win, 0x20, 1, 0);
+	put_cell(win, 0, 0, 0x11);
+	put_cell(win, 0x13, 0, 0x13);
+	put_cell(win, 0, 1, 4);
+	put_cell(win, 0x13, 1, 5);
+	put_cell(win, 0, 2, 9);
+	put_cell(win, 0x13, 2, 10);
+	put_cell(win, 0, 3, 4);
+	put_cell(win, 0x13, 3, 5);
+	put_cell(win, 0, 4, 6);
+	put_cell(win, 0x13, 4, 8);
+	for (i = 1; i < 0x13; i++) {
+		put_cell(win, i, 0, 0x12);
+		put_cell(win, i, 2, 0xc);
+		put_cell(win, i, 4, 7);
+	}
+	delay = dat_4fa8->delay[ev];
+	bits = dat_4fa8->f630[ev];
+	lvl = sub_2962(bits, 0, 5);
+	locked = 0;
+	bits = dat_4fa8->bits[ev];
+	if (sub_2962(bits, dat_4f9a * 2, 2) == 2)
+		locked = 1;
+	get_message(0x840, text);
+	set_cursor(active_window, 0x15, 0);
+	sub_251d(active_window, text, 3);
+	target = 0x12 - ((unsigned char)party[who].f12c - lvl) + lvl;
+	if (target < 1)
+		target = 1;
+	if (target > 0x12)
+		target = 0x12;
+	if (locked)
+		target = 0x12;
+	sub_3118(win);
+	set_cursor(win, 1, 3);
+	for (i = 0; i < target; i++)
+		win_putc(win, 'a', 0xc);
+	sub_31d1(win);
+	again = 1;
+	do {
+		sub_3118(win);
+		chance = party[who].sp * 100L / party[who].maxsp
+		    * (unsigned char)party[who].f12c / 100;
+		if (chance <= 0 || rnd(50) == 0) {
+			party[who].sp--;
+			if (chance <= 0 || party[who].sp <= 0) {
+				party[who].cond[2] = rnd(6) + 6;
+				party[who].sp = 0;
+				draw_member(who);
+				close_window(win, 0);
+				return locked + 1;
+			}
+			draw_member(who);
+		}
+		got = (rnd(chance) + rnd(chance) + rnd(chance) + rnd(chance)) / 4;
+		if (got < 1)
+			got = 1;
+		if (got > 0x12)
+			got = 0x12;
+		set_cursor(win, 1, 1);
+		for (i = 0; i < got; i++)
+			win_putc(win, 'a', locked == 1 ? 4 : 6);
+		clear_lines(win, win->cx, 1, 0x12, 1);
+		sub_31d1(win);
+		sub_2b19(win);
+		if (sub_2643(1) && sub_2724(1) == '\r')
+			again = 0;
+	} while (again == 1 && sub_0c42() == 0);
+	result = got >= target ? 0 : 1;
+	if (locked)
+		result = 2;
+	if (result) {
+		if (rnd(3) == 0)
+			set_bits(ev);
+	} else
+		close_wall(ev);
+	sub_09fb(active_window, 1);
+	get_message(result + 0x841, text);
+	set_cursor(active_window, 20 - (strlen(text) + 1) / 2, 0);
+	sub_251d(active_window, text, 3);
+	sub_533b(dat_4fca);
+	close_window(win, 0);
+	return result;
+}
+
+extern int dat_5234[];
+
+/* Tumbler lock: every tumbler must roll above its threshold. */
+force_lock(who, ev)
+{
+	int i, bits, skill, lvl, delay;
+	struct window *win;
+	char text[40];
+	int result;
+	int vals[6];
+	int n, locked, color, again;
+
+	sub_0bd1();
+	win = open_window(0x14, 0x13, 0x14, 5, 0x14, -1, 0, 0);
+	sub_32be(win, 0x20, 1, 0);
+	put_cell(win, 0, 0, 0x11);
+	put_cell(win, 0x12, 0, 0x13);
+	put_cell(win, 0, 1, 4);
+	put_cell(win, 0x12, 1, 5);
+	put_cell(win, 0, 2, 9);
+	put_cell(win, 0x12, 2, 10);
+	put_cell(win, 0, 3, 4);
+	put_cell(win, 0x12, 3, 5);
+	put_cell(win, 0, 4, 6);
+	put_cell(win, 0x12, 4, 8);
+	for (i = 1; i < 0x12; i++) {
+		put_cell(win, i, 0, 0x12);
+		put_cell(win, i, 2, 0xc);
+		put_cell(win, i, 4, 7);
+	}
+	for (i = 3; i < 0x12; i += 3) {
+		put_cell(win, i, 0, 0x22);
+		put_cell(win, i, 1, 0xd);
+		put_cell(win, i, 2, 0x10);
+		put_cell(win, i, 3, 0xd);
+		put_cell(win, i, 4, 0xb);
+	}
+	sub_3118(win);
+	for (i = 0; i < 5; i++) {
+		set_cursor(win, 0x13, i);
+		sub_23e3(win, 0x20, 3);
+	}
+	sub_31d1(win);
+	delay = dat_4fa8->delay[ev];
+	bits = dat_4fa8->f630[ev];
+	lvl = sub_2962(bits, 0, 5);
+	skill = party[who].f24 + party[who].skill[15];
+	if (skill > 0x5f)
+		skill = 0x5f;
+	n = lvl / 3 + 1;
+	if (n > 6)
+		n = 6;
+	locked = 0;
+	bits = dat_4fa8->bits[ev];
+	if (sub_2962(bits, dat_4f9a * 2, 2) == 2) {
+		dat_5234[(dat_4fa4 + dat_4fa2) % n] = 100;
+		locked = 1;
+	}
+	get_message(0x83f, text);
+	set_cursor(active_window, 0x15, 0);
+	sub_251d(active_window, text, 3);
+	text[0] = 'c';
+	text[1] = 'c';
+	text[2] = 0;
+	again = 1;
+	do {
+		result = 0;
+		sub_3118(win);
+		for (i = 0; i < n; i++) {
+			vals[i] = rnd(skill);
+			set_cursor(win, i * 3 + 1, 3);
+			print_int(win, vals[i], 2, 1);
+			set_cursor(win, i * 3 + 1, 1);
+			if (vals[i] > dat_5234[i])
+				color = 6;
+			else {
+				color = 0xc;
+				result = locked + 1;
+			}
+			win_puts(win, text, color);
+		}
+		sub_31d1(win);
+		sub_2b19(win);
+		if (sub_2643(1) && sub_2724(1) == '\r')
+			again = 0;
+	} while (again == 1 && sub_0c42() == 0);
+	if (result) {
+		if (result == 1 && (party[who].klass == 3 || party[who].klass == 6
+		    || party[who].klass == 13))
+			skill_up(who, 0xf, 1);
+		if (rnd(3) == 0)
+			set_bits(ev);
+	} else {
+		close_wall(ev);
+		if (party[who].klass == 3 || party[who].klass == 6
+		    || party[who].klass == 13)
+			skill_up(who, 0xf, 4);
+	}
+	sub_09fb(active_window, 1);
+	get_message(result + 0x841, text);
+	set_cursor(active_window, 20 - (strlen(text) + 1) / 2, 0);
+	sub_251d(active_window, text, 3);
+	sub_533b(dat_4fca);
+	close_window(win, 0);
+	return result;
+}
+
+extern struct window *dat_4fb0;
+
+lock_menu(ev)
+{
+	int i, who;
+	struct window *win;
+	int avail[10];
+	int sel, bits, lvl, delay;
+
+	delay = dat_4fa8->delay[ev];
+	bits = dat_4fa8->f630[ev];
+	lvl = sub_2962(bits, 0, 5);
+	for (i = 0; i < 6; i++)
+		dat_5234[i] = rnd(lvl * 5);
+	for (i = 0; i <= 2; i++)
+		avail[i] = 1;
+	avail[3] = -1;
+	sub_3118(dat_4fb0);
+	win = open_window(0, 0x13, 0x13, 5, 0xa, -4, 0, 0);
+	do {
+		sub_32be(win, 0x20, 3, 0);
+		sub_09fb(active_window, 0);
+		sub_0a42(active_window, 0);
+		set_cursor(active_window, 3, 0);
+		sub_3118(active_window);
+		print_message(0x7d2, active_window, 0x12);
+		sub_31d1(active_window);
+		sub_2a63();
+		sel = menu(win, 0x834, avail, 1, 1, 7, 1, 5, 0);
+		switch (sel) {
+		case 0:
+			if ((who = choose_member(0x83e, 1)) != -1 && can_act(who)
+			    && pick_lock(who, ev) == 0)
+				sel = 2;
+			break;
+		case 1:
+			if ((who = choose_member(0x83e, 1)) != -1 && can_act(who)
+			    && force_lock(who, ev) == 0)
+				sel = 2;
+			break;
+		}
+	} while (sel != 2);
+	close_window(win, 0);
+	sub_31d1(dat_4fb0);
+	sub_09fb(active_window, 0);
+}
+
+fight_here(ev)
+{
+	int bits;
+
+	bits = dat_4fa8->bits[ev];
+	if (sub_2962(bits, 14, 1) == 1 && sub_2962(bits, 12, 2) != dat_4f9a)
+		return 0;
+	if (sub_2962(bits, 8, 1) == 0)
+		return 0;
+	dat_4ee8 = ev;
+	dat_43c4 = dat_4fa8->f630[ev];
+	game_state = 0x15;
+	return 1;
+}
+
+open_ev()
+{
+	int ev;
+
+	ev = dat_4fa8->first[dat_4f9c];
+	while ((ev = find_event(dat_4fa0, dat_4f9e, dat_4f9c, ev)) != -1) {
+		if (dat_4fa8->n[ev] == 3 && fight_here(ev) == 1)
+			return;
+		if (dat_4fa8->n[ev] == 7
+		    && (sub_2962(dat_4fa8->bits[ev], dat_4f9a * 2, 2) == 1
+		    || sub_2962(dat_4fa8->bits[ev], dat_4f9a * 2, 2) == 2)) {
+			lock_menu(ev);
+			return;
+		}
+		ev++;
+	}
+}
