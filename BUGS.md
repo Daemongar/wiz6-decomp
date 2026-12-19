@@ -10,6 +10,7 @@ and no prototypes. The bugs in play are fixed in the native version,
 | What happens | Why | Where |
 |---|---|---|
 | Giving a person 32,768 gold or more is refused, or gives another amount. | `atol` isn't declared, so C takes its result for a 16-bit `int`. | `give`, `src/WMNPC/npc.c` |
+| The weight that a character can carry never goes up, however much strength or vitality they gain. | `maxload` is only set when the character is made; nothing that raises an attribute works it out again. | `roll_vitals`, `src/WPCMK/pcmk.c`; `raise_stats`, `src/WPCVW/cvw3.c` |
 | Going back to change a member's order in combat can mark the wrong monster as a target, or write a 1 far outside the table (DS:5943). | The table of targets is rebuilt with `tgroup` instead of `tgroup - 1`, and `tgroup` is 0xff for a member without a target. | `party_actions`, `src/WPOPS/pops.c` |
 | Stamina above 327 is shown as a wrong percentage, 900 of 900 as 27%. | `sp * 100` runs over the 16 bits of an `int`; other gauges use `long`. | `draw_sheet`, `src/WPCVW/cvw1.c`; `raise_vitals`, `cvw3.c` |
 | "Block" can be offered in combat to a member with nothing in the second hand, depending on what is in memory. | `items[equip[1]]` is read without a look at whether `equip[1]` is 0xff (nothing). | `party_actions`, `src/WPOPS/pops.c` |
