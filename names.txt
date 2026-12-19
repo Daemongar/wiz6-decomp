@@ -111,3 +111,8 @@ WBASE  DS:515a roster_slot
 WBASE  CS:6b30 remove_member
 WBASE  CS:6be6 member_name
 WBASE  CS:6c2b choose_member
+WBASE  CS:6fd4 remove_all
+WBASE  CS:6fe7 close_base_windows
+WBASE  CS:705b menu_pos
+WBASE  CS:709a camp                      # game_state 4
+WROOT  DS:43cc cur_member

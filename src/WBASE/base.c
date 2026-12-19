@@ -9,7 +9,7 @@ ovmain()
 	if (game_state == 7)
 		sub_7345();
 	if (game_state == 4)
-		sub_709a();
+		camp();
 	if (game_state == 0x18) {
 		sub_76b5();
 		game_state = dat_4fce;
@@ -43,7 +43,7 @@ int index, mode;
 
 extern int anim_tick, anim_frame;	/* DS:5060, DS:3646 */
 extern int anim_x, anim_y;		/* DS:5064, DS:5062 */
-extern char *dat_4fbc, *dat_4fa8, *dat_4faa;
+extern char *dat_4fbc, *dat_4fbe, *dat_4fa8, *dat_4faa;
 extern struct window *active_window;
 struct window *open_window();
 extern int dat_3596, dat_4fc4, dat_0846;
@@ -820,7 +820,7 @@ start_game(mode)
 int mode;
 {
 	if (protection() == -1) {
-		sub_6fe7();
+		close_base_windows();
 		game_state = 3;
 		return;
 	}
@@ -1264,4 +1264,140 @@ int msg;
 	close_window(win, 0);
 	sub_0a42(dat_4fb2, 0);
 	return sel;
+}
+
+/* Return everyone to the roster. */
+remove_all()
+{
+	while (nparty > 0)
+		remove_member(nparty - 1);
+}
+
+close_base_windows()
+{
+	close_window(dat_4fac, 0);
+	close_window(dat_4fbc, 0);
+	close_window(dat_4fbe, 0);
+	close_window(dat_4fb6, 0);
+	close_window(dat_4fba, 0);
+	close_window(dat_4fb8, 0);
+	close_window(active_window, 0);
+	close_window(dat_4fb2, 0);
+	sub_3640();
+}
+
+/* Menu position of item idx in avail[] (counting only available items). */
+menu_pos(avail, idx)
+int *avail, idx;
+{
+	int i, n;
+
+	i = 0;
+	n = 0;
+	while (i != idx) {
+		if (avail[i] == -1)
+			return 0;
+		if (avail[i] == 1)
+			n++;
+		i++;
+	}
+	return n;
+}
+
+extern int cur_member;		/* DS:43cc */
+
+/* game_state 4: the camp menu. */
+camp()
+{
+	struct window *win;
+	int i, u6, choice, def;
+	int avail[15];
+
+	get_message(1000, dat_5066);
+	load_pic(8, 4);
+	anim_tick = 0;
+	anim_frame = 0;
+	sub_3118(dat_4fba);
+	sub_3118(dat_4fb8);
+	if (nparty > 0)
+		for (cur_member = 0; cur_member < nparty; cur_member++)
+			draw_member(cur_member);
+	sub_31d1(dat_4fba);
+	sub_31d1(dat_4fb8);
+	sub_4ee8();
+	def = nparty < 6 ? 0 : 3;
+	game_state = -1;
+	while (game_state < 0) {
+		show_prompt(0x3e9);
+		sub_09fb(dat_4fb2, 0);
+		win = open_window(0, 0x13, 0x28, 5, 0xf, -1, 0, 0);
+		sub_32be(win, 0x20, 3, 0);
+		for (choice = 0; choice <= 8; choice++)
+			avail[choice] = 1;
+		avail[9] = -1;
+		if (nparty < 1) {
+			avail[1] = 0;
+			avail[2] = 0;
+		}
+		if (nparty < 2)
+			avail[3] = 0;
+		avail[0] = 0;
+		for (i = 0; i < pcfile.f2; i++)
+			if (pc_status[i] == 1)
+				avail[0] = 1;
+		if (nparty > 5)
+			avail[0] = 0;
+		if (nparty > 0)
+			avail[4] = 0;
+		def = menu_pos(avail, def);
+		choice = menu(win, 0x3ea, avail, 2, 1, 0x13, 4, 5, def);
+		close_window(win, 0);
+		def = nparty < 6 ? 0 : 3;
+		switch (choice) {
+		case 0:
+			add_member();
+			if (nparty == 6)
+				def = 3;
+			break;
+		case 1:
+			if ((cur_member = choose_member(0x4b2)) != -1) {
+				game_state = 0x11;
+				dat_4fce = 4;
+			}
+			def = 1;
+			break;
+		case 2:
+			if ((cur_member = choose_member(0x4b3)) != -1)
+				remove_member(cur_member);
+			if (nparty > 0)
+				def = 2;
+			break;
+		case 5:
+			remove_all();
+			game_state = 0x10;
+			break;
+		case 3:
+			for (i = 0; i < nparty; i++)
+				pc_status[dat_43dc[i]] = 1;
+			start_game(0);
+			break;
+		case 4:
+			start_game(1);
+			break;
+		case 6:
+			dat_4fce = 4;
+			sub_76b5();
+			break;
+		case 7:
+			remove_all();
+			close_base_windows();
+			game_state = 1;
+			break;
+		case 8:
+			remove_all();
+			close_base_windows();
+			game_state = 3;
+			break;
+		}
+	}
 }
