@@ -132,7 +132,8 @@ Rules:
 - [ ] WROOT hand-written asm (CS:1462-36DC)
 - [x] WINIT overlay C code (CS:4572-575d, 16 functions) matches
 - [x] WBASE overlay C code (CS:4572-7e9f, 46 functions) matches
-- [ ] Other overlays (WMELE, WDOPT, WPCMK, WPOPS, WTREA, WMAZE, WMEXE, WMNPC, WPCVW)
+- [x] WMELE overlay C code (CS:4572-92e8, 61 functions: combat setup, monster groups, animation, maze view) matches
+- [ ] Other overlays (WDOPT, WPCMK, WPOPS, WTREA, WMAZE, WMEXE, WMNPC, WPCVW)
 - [x] Name sync between `names.txt` and all Ghidra programs (`tools/sync_names.sh`)
 - [ ] Name game functions and globals
 - [ ] Data file formats (SCENARIO.DBS, MSG.DBS, *.PIC, *.SND, saves)

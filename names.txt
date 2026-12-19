@@ -36,9 +36,6 @@ WROOT  DS:0844 msg_fd
 WROOT  DS:0848 msg_nblocks
 WROOT  DS:084a msg_blocks
 WROOT  DS:1c36 msg_cache_tag
-WROOT  DS:4362 grid                      # int[2][5] combat positions: group number
-WROOT  DS:438e nsprites
-WROOT  DS:4390 sprites                   # struct sprite *[], combat draw list
 WROOT  DS:1c3e msg_page
 WROOT  DS:203e msg_cache
 WROOT  DS:303e msg_cur_page
@@ -59,6 +56,9 @@ WROOT  DS:363a game_state                # selects the overlay main() runs next
 WROOT  DS:363c game_state_arg
 WROOT  DS:3646 anim_frame
 WROOT  DS:4336 cur_music
+WROOT  DS:4362 grid                      # int[2][5] combat positions: group number
+WROOT  DS:438e nsprites
+WROOT  DS:4390 sprites                   # struct sprite *[], combat draw list
 WROOT  DS:43cc cur_member
 WROOT  DS:43ce nparty
 WROOT  DS:43e8 party                     # struct pc[6], 0x1b0 each
@@ -124,11 +124,56 @@ WINIT  CS:4f12 wait_enter
 WINIT  CS:4f57 title                     # game_state 1
 WINIT  CS:535a graveyard                 # game_state 8
 WINIT  CS:54a7 setup_screen              # game_state 2
+WMELE  CS:45a6 anim_delay
 WMELE  CS:45f1 load_music
 WMELE  CS:46cd load_pic
+WMELE  CS:47b1 clear_groups
 WMELE  CS:4829 roll                      # dice {base; n; sides} by value
 WMELE  CS:4858 pic_slot                  # find/load monster picture slot
+WMELE  CS:4965 roll_group                # roll a monster group (and its allies)
+WMELE  CS:4d5b party_group               # copy the party into group 0
+WMELE  CS:4f02 pick_frames
+WMELE  CS:5066 close_ranks
+WMELE  CS:51f0 damage                    # apply damage/conditions to one member
+WMELE  CS:53ca drop_dead
+WMELE  CS:5493 skill_up
+WMELE  CS:54d5 spot_check                # can the party identify the monsters
+WMELE  CS:5574 reload_pics
+WMELE  CS:55ea tidy_groups
+WMELE  CS:574b advance                   # strong groups push forward
+WMELE  CS:5bf3 sync_member
+WMELE  CS:5c7a party_tick
 WMELE  CS:5ed5 gauge                     # unrolled copy of WBASE gauge
 WMELE  CS:5fe6 draw_member
+WMELE  CS:62ce encounter
+WMELE  CS:6326 step_anim
+WMELE  CS:65bf add_sprite
+WMELE  CS:66bf queue_monster
+WMELE  CS:6913 draw_sprite
+WMELE  CS:6af9 place_member
+WMELE  CS:6bcf place_any
+WMELE  CS:6bf6 deploy
+WMELE  CS:6d4d anim_step
+WMELE  CS:6e01 anim_cycle
+WMELE  CS:6e12 slide_monsters
+WMELE  CS:6fb6 end_combat
+WMELE  CS:70ce approach                  # game_state 11
+WMELE  CS:7113 wear_off
+WMELE  CS:724f round_end                 # game_state 14
+WMELE  CS:72d1 combat_start              # game_state 10
+WMELE  CS:74ef in_region
+WMELE  CS:752c locate
+WMELE  CS:75e3 find_event
+WMELE  CS:7652 seen_bit
+WMELE  CS:76b7 map_bit2
+WMELE  CS:771c step_pos
+WMELE  CS:779d look_side
+WMELE  CS:7f02 queue_glyph
+WMELE  CS:7fe1 draw_square
+WMELE  CS:8529 draw_ahead
+WMELE  CS:8718 draw_sidewall
+WMELE  CS:898a draw_icons
+WMELE  CS:8a4c draw_maze
+WMELE  CS:92dc show_maze
 WMELE  DS:51a6 ndq
 WMELE  DS:51a8 dq                        # struct dq[30], maze draw queue

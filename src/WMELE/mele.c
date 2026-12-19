@@ -10,16 +10,16 @@ ovmain()
 	dat_5010 = 0;
 	dat_5012 = 0;
 	if (game_state == 10)
-		sub_72d1();
+		combat_start();
 	if (game_state == 14)
-		sub_724f();
+		round_end();
 	if (game_state == 11)
-		sub_70ce();
+		approach();
 	return 0;
 }
 
 /* Wait n*10 ticks; Enter or a click cuts it short. */
-sub_45a6(n)
+anim_delay(n)
 int n;
 {
 	sub_280c();
@@ -29,7 +29,7 @@ int n;
 			return;
 		if (sub_2643(1) && sub_2724(1) == '\r')
 			return;
-		sub_6d4d();
+		anim_step();
 		n--;
 	}
 }
@@ -133,7 +133,7 @@ extern int grid[][5];			/* DS:4362: group at row, col */
 extern char dat_4376[];
 extern int dat_4360, dat_4356, dat_4358;
 
-sub_47b1()
+clear_groups()
 {
 	char buf[0x1a0];
 	register int i;
@@ -203,7 +203,7 @@ extern unsigned char dat_3593;
 extern int dat_4338;
 
 /* Roll monster `mon` into group g, then maybe an ally group after it. */
-sub_4965(mon, g)
+roll_group(mon, g)
 int mon, g;
 {
 	int i, chance;
@@ -274,7 +274,7 @@ int mon, g;
 			i++;
 		} while (i < 2 && mon == -1);
 		if (mon != -1)
-			sub_4965(mon, g + 1);
+			roll_group(mon, g + 1);
 	}
 }
 
@@ -282,7 +282,7 @@ extern int dat_4ed8;
 extern int dat_4eda;
 
 /* Group 0 is the party. */
-sub_4d5b()
+party_group()
 {
 	register int i, g;
 
@@ -311,7 +311,7 @@ struct frame { unsigned char a, b, c; };
 extern struct frame dat_3648[][10];
 
 /* Pick picture frames for the members of group g, into row `row`. */
-sub_4f02(g, row)
+pick_frames(g, row)
 int g, row;
 {
 	int a, b;
@@ -341,7 +341,7 @@ extern unsigned char dat_4348[][5], dat_433e[][5];
 extern char dat_00ba[][5];		/* where each position advances to */
 
 /* Close up the ranks of group g. */
-sub_5066(g)
+close_ranks(g)
 int g;
 {
 	int i, pos, row, col, nrow, ncol;
@@ -367,18 +367,18 @@ int g;
 			grid[nrow][ncol] = g;
 			dat_43a8[g]->m[i].pos = nrow * 10 + ncol;
 			if (nrow == 0)
-				sub_4f02(g, ncol);
+				pick_frames(g, ncol);
 		}
 	}
-	sub_6e01();
-	sub_45a6(4);
+	anim_cycle();
+	anim_delay(4);
 }
 
 extern char dat_3498[];
 
 /* Apply a, less b and armour, to member i of group g; tick its conditions.
    Returns 1 if it died. */
-sub_51f0(g, i, a, b)
+damage(g, i, a, b)
 int g, i, a, b;
 {
 	int t;
@@ -434,7 +434,7 @@ int g, i, a, b;
 }
 
 /* Tick group g and drop its dead members. */
-sub_53ca(g)
+drop_dead(g)
 int g;
 {
 	int n, i;
@@ -442,7 +442,7 @@ int g;
 	n = 0;
 	for (i = 0; i < dat_43a8[g]->count; i++) {
 		if (dat_43a8[g]->m[i].f22 < 3)
-			if (sub_51f0(g, i, dat_43b6[g]->fd7, 0) == 1)
+			if (damage(g, i, dat_43b6[g]->fd7, 0) == 1)
 				;
 		if (dat_43a8[g]->m[i].f22 < 3) {
 			dat_43a8[g]->m[n] = dat_43a8[g]->m[i];
@@ -453,7 +453,7 @@ int g;
 }
 
 /* Maybe raise skill k of party member n. */
-sub_5493(n, k, mult)
+skill_up(n, k, mult)
 int n, k, mult;
 {
 	if (party[n].skill[k] < 100
@@ -462,7 +462,7 @@ int n, k, mult;
 }
 
 /* Can anyone in the party spot the monster groups? */
-sub_54d5()
+spot_check()
 {
 	int g, i, r;
 
@@ -473,13 +473,13 @@ sub_54d5()
 			    && (party[i].skill[23] - game_state_arg * 3 > r
 				|| party[i].f12d > r)) {
 				dat_43a8[g]->f19c = 0;
-				sub_5493(i, 23, 0);
+				skill_up(i, 23, 0);
 			}
 		}
 }
 
 /* Reload the pictures and music of the groups. */
-sub_5574()
+reload_pics()
 {
 	int g, i;
 
@@ -494,19 +494,19 @@ sub_5574()
 extern int dat_4fce;
 
 /* End of round: drop dead monsters and empty groups. */
-sub_55ea()
+tidy_groups()
 {
 	int g, i, n, a, b, c;
 
 	n = 0;
 	for (g = 1; g <= dat_4360; g++) {
-		sub_53ca(g);
+		drop_dead(g);
 		if (dat_43a8[g]->count > 0) {
 			n++;
 			if (n != g) {
 				*dat_43a8[n] = *dat_43a8[g];
 				*dat_43b6[n] = *dat_43b6[g];
-				sub_5066(n);
+				close_ranks(n);
 				dat_43a8[g]->count = 0;
 			} else
 				for (i = 0; i < dat_43a8[n]->count; i++) {
@@ -514,13 +514,13 @@ sub_55ea()
 						grid[1][1] = 0;
 						grid[0][3] = n;
 						dat_43a8[n]->m[i].pos = 3;
-						sub_4f02(n, 3);
+						pick_frames(n, 3);
 					}
 					if (dat_43a8[n]->m[i].pos == 12 && grid[0][4] == 0) {
 						grid[1][2] = 0;
 						grid[0][4] = n;
 						dat_43a8[n]->m[i].pos = 4;
-						sub_4f02(n, 4);
+						pick_frames(n, 4);
 					}
 				}
 		}
@@ -531,8 +531,8 @@ sub_55ea()
 			dat_4fce = 15;
 		dat_4356 = 1;
 	}
-	sub_5574();
-	sub_54d5();
+	reload_pics();
+	spot_check();
 }
 
 extern struct window *active_window, *dat_4fb2, *dat_4fb6;
@@ -540,7 +540,7 @@ extern char dat_5014[], dat_5064[];
 extern int dat_50b4[][5];
 
 /* Stronger groups behind may push forward past weaker ones. */
-sub_574b()
+advance()
 {
 	int g, i, row, col, j, sum, power[7];
 	char unused[0x322];
@@ -573,7 +573,7 @@ sub_574b()
 		if (rnd(power[g]) > rnd(power[g - 1])) {
 			sub_02f0(dat_4fb6, 0);
 			sub_2a63();
-			sub_45a6(1);
+			anim_delay(1);
 			strcpy(dat_5014, dat_43b6[g]->name[0][0] + ((dat_43a8[g]->count == 1 ? 0 : 1) * 16
 			    + dat_43a8[g]->f19c * 32));
 			get_message(dat_43a8[g]->count == 1 ? 0xdb6 : 0xdb7, dat_5064);
@@ -587,7 +587,7 @@ sub_574b()
 					col = dat_43a8[g - 1]->m[i].pos % 10;
 					dat_50b4[row][col] = 1;
 				}
-			sub_6e12(1);
+			slide_monsters(1);
 			for (i = 0; i < dat_43a8[g - 1]->count; i++)
 				if (dat_43a8[g - 1]->m[i].pos != -1) {
 					row = dat_43a8[g - 1]->m[i].pos / 10;
@@ -595,22 +595,22 @@ sub_574b()
 					grid[row][col] = 0;
 					dat_43a8[g - 1]->m[i].pos = 0xff;
 				}
-			sub_6e01();
+			anim_cycle();
 			row = power[g];
 			power[g] = power[g - 1];
 			power[g - 1] = row;
 			swapmem(dat_43a8[g], dat_43a8[g - 1], 0x1a0);
 			swapmem(dat_43b6[g], dat_43b6[g - 1], 0xde);
-			sub_5574();
-			sub_5066(g - 1);
-			sub_6bf6();
-			sub_6e12(0);
+			reload_pics();
+			close_ranks(g - 1);
+			deploy();
+			slide_monsters(0);
 		}
 	}
 }
 
 /* Copy party member n's combat state back to the party. */
-sub_5bf3(n)
+sync_member(n)
 int n;
 {
 	party[n].hp = dat_43a8[0]->m[n].hp;
@@ -624,7 +624,7 @@ extern struct window *dat_4fb8, *dat_4fba;
 extern int dat_43d0[], dat_43dc[];
 
 /* End of round for the party: tick, re-sort by status, check for defeat. */
-sub_5c7a()
+party_tick()
 {
 	int i, j;
 	struct pc tp;
@@ -633,7 +633,7 @@ sub_5c7a()
 
 	for (i = 0; i < nparty; i++) {
 		if (dat_43a8[0]->m[i].f22 < 3) {
-			if (sub_51f0(0, i, party[i].f1a2, party[i].f1a3) == 1) {
+			if (damage(0, i, party[i].f1a2, party[i].f1a3) == 1) {
 				draw_member(i);
 				play_sound(party[i].race + 8);
 				set_cursor(i % 2 == 0 ? dat_4fba : dat_4fb8, 0, i / 2 * 4);
@@ -642,7 +642,7 @@ sub_5c7a()
 		}
 	}
 	for (i = 0; i < nparty; i++)
-		sub_5bf3(i);
+		sync_member(i);
 	for (i = 0; i < nparty - 1; i++)
 		for (j = i + 1; j < nparty; j++)
 			if (party[i].f1a1 > party[j].f1a1) {
@@ -720,7 +720,7 @@ int n;
 	int pic;
 	register int k, m;
 
-	sub_5bf3(n);
+	sync_member(n);
 	win = n % 2 == 0 ? dat_4fba : dat_4fb8;
 	x = 0;
 	y = n / 2 * 4;
@@ -765,7 +765,7 @@ int n;
 extern int dat_43c8, dat_43c6, dat_43c4, dat_433a, dat_4354;
 
 /* Start a fight against encounter dat_433a. */
-sub_62ce()
+encounter()
 {
 	int a, b;
 
@@ -773,15 +773,15 @@ sub_62ce()
 	dat_43c6 = 0;
 	if (dat_433a == 0x80 || dat_433a == 0x97 || dat_433a == 0x99)
 		dat_4354 = 1;
-	sub_47b1();
-	sub_4965(dat_433a, 1);
+	clear_groups();
+	roll_group(dat_433a, 1);
 	dat_43c4 = dat_43b6[1]->fa2[dat_4338];
-	sub_54d5();
-	sub_4d5b();
+	spot_check();
+	party_group();
 }
 
 /* Step the animation of group g at position row; glyphs into buf. */
-sub_6326(g, row, buf)
+step_anim(g, row, buf)
 int g, row;
 char *buf;
 {
@@ -833,7 +833,7 @@ extern int nsprites;			/* DS:438e */
 extern struct sprite *sprites[];	/* DS:4390 */
 
 /* Insert a sprite into the draw list, kept sorted by key. */
-sub_65bf(key, slot, x, y, c, d, e, str)
+add_sprite(key, slot, x, y, c, d, e, str)
 int key, slot, x, y, c, d, e;
 char *str;
 {
@@ -862,7 +862,7 @@ extern int dat_433c;
 extern unsigned char dat_00b0[][5];
 
 /* Queue the monster at row, col, shifted dx pixels. */
-sub_66bf(row, col, dx)
+queue_monster(row, col, dx)
 int row, col, dx;
 {
 	int g, s, h, x0, lim;
@@ -877,7 +877,7 @@ int row, col, dx;
 	x0 = 0x48;
 	lim = 0xf8;
 	if (row == 0)
-		sub_6326(g, col, buf);
+		step_anim(g, col, buf);
 	else {
 		buf[0] = dat_36de[s].f132;
 		buf[1] = 0;
@@ -901,12 +901,12 @@ int row, col, dx;
 		xx = 0;
 	else if (xx >= lim)
 		return;
-	sub_65bf(key, s, xx, dat_36de[s].off[row][col][1] + dat_433e[row][col]
+	add_sprite(key, s, xx, dat_36de[s].off[row][col][1] + dat_433e[row][col]
 	    + dat_36de[s].f39[k], x0, lim, h, buf);
 }
 
 /* Draw sprite n. Some monsters are drawn glyph by glyph. */
-sub_6913(n)
+draw_sprite(n)
 int n;
 {
 	int x, y, u;
@@ -939,7 +939,7 @@ int n;
 }
 
 /* Put a free member of group g at row, col. */
-sub_6af9(g, row, col)
+place_member(g, row, col)
 int g, row, col;
 {
 	register int i;
@@ -954,25 +954,25 @@ int g, row, col;
 			grid[row][col] = g;
 			dat_43a8[g]->m[i].pos = row * 10 + col;
 			if (row == 0)
-				sub_4f02(g, col);
+				pick_frames(g, col);
 			return 0;
 		}
 	return -1;
 }
 
 /* Place a member of group g, or failing that a later group, at row, col. */
-sub_6bcf(g, row, col)
+place_any(g, row, col)
 int g, row, col;
 {
 	for (; g <= 3; g++)
-		if (sub_6af9(g, row, col) == 0)
+		if (place_member(g, row, col) == 0)
 			return;
 }
 
 extern int dat_5010;
 
 /* Deploy the groups across the positions in random order. */
-sub_6bf6()
+deploy()
 {
 	int j, used[5];
 	register int row, col;
@@ -993,19 +993,19 @@ sub_6bf6()
 				switch (row) {
 				case 0:
 					if (col < 3 || dat_4360 == 1)
-						sub_6bcf(1, row, col);
+						place_any(1, row, col);
 					else if (col == 3 || dat_433c == 1 || dat_4360 == 2)
-						sub_6bcf(2, row, col);
+						place_any(2, row, col);
 					else
-						sub_6bcf(3, row, col);
+						place_any(3, row, col);
 					break;
 				case 1:
 					if (dat_4360 == 1)
-						sub_6bcf(1, row, col);
+						place_any(1, row, col);
 					else if (col == 1 || col == 2 || dat_4360 == 2)
-						sub_6bcf(2, row, col);
+						place_any(2, row, col);
 					else
-						sub_6bcf(3, row, col);
+						place_any(3, row, col);
 					break;
 				}
 		}
@@ -1017,7 +1017,7 @@ extern char *dat_4fbc;
 
 /* One animation tick: -3 flip, -2 clear the sprite list, -1 queue the
    monsters, 0..11 draw a sprite. */
-sub_6d4d()
+anim_step()
 {
 	int r, c;
 
@@ -1027,7 +1027,7 @@ sub_6d4d()
 		anim_frame = (anim_frame + 1) % 2;
 		break;
 	case -2:
-		sub_8a4c();
+		draw_maze();
 		for (r = 0; r < 12; r++)
 			sprites[r]->key = 0xff;
 		nsprites = 0;
@@ -1035,10 +1035,10 @@ sub_6d4d()
 	case -1:
 		for (r = 0; r < 2; r++)
 			for (c = 0; c < 5; c++)
-				sub_66bf(r, c, 0);
+				queue_monster(r, c, 0);
 		break;
 	default:
-		sub_6913(dat_4358);
+		draw_sprite(dat_4358);
 		break;
 	}
 	if (++dat_4358 == 12)
@@ -1046,18 +1046,18 @@ sub_6d4d()
 }
 
 /* Run the animation through a whole frame. */
-sub_6e01()
+anim_cycle()
 {
 	dat_4358 = -2;
 	do
-		sub_6d4d();
+		anim_step();
 	while (dat_4358 != -2);
 }
 
 extern unsigned char dat_00c4[][4];	/* slide offsets per direction, step */
 
 /* Slide the monsters in (dir 1) or back (dir 0). */
-sub_6e12(dir)
+slide_monsters(dir)
 int dir;
 {
 	int step, r, c, snd, dx;
@@ -1073,18 +1073,18 @@ int dir;
 		if ((rnd(8) == 0 || step == snd) && dat_43b6[1]->music > 0)
 			play_sound(14);
 		dat_4358 = -2;
-		sub_6d4d();
+		anim_step();
 		for (r = 0; r < 2; r++)
 			for (c = 0; c < 5; c++) {
 				dx = c % 2 == 1 || c == 0 ? 0 - dat_00c4[dir][step] : dat_00c4[dir][step];
 				dx = dat_50b4[r][c] == 1 ? dx : 0;
 				if (r == 0 && c == 0 && dat_5010 == 1)
 					dx = 0;
-				sub_66bf(r, c, dx);
+				queue_monster(r, c, dx);
 			}
 		dat_4358 = 0;
 		do
-			sub_6d4d();
+			anim_step();
 		while (dat_4358 != -2);
 	}
 	for (r = 0; r < 2; r++)
@@ -1096,7 +1096,7 @@ int dir;
 extern struct window *dat_438a, *dat_438c, *dat_4fb0;
 
 /* Close the combat windows and free the combat buffers. */
-sub_6fb6()
+end_combat()
 {
 	int i, j;
 
@@ -1125,22 +1125,22 @@ sub_6fb6()
 }
 
 /* The monsters approach. */
-sub_70ce()
+approach()
 {
 	int i;
 
 	for (i = 0; i < nparty; i++)
 		draw_member(i);
-	sub_6bf6();
-	sub_6e12(0);
+	deploy();
+	slide_monsters(0);
 	if (dat_5012 == 0)
-		sub_574b();
+		advance();
 	dat_5012 = 0;
 	game_state = 12;
 }
 
 /* Wear off the groups' timed effects. */
-sub_7113()
+wear_off()
 {
 	int g, i, d, v;
 
@@ -1188,21 +1188,21 @@ sub_7113()
 }
 
 /* End of a combat round. */
-sub_724f()
+round_end()
 {
 	int i;
 
-	sub_5c7a();
-	sub_55ea();
-	sub_53ca(6);
-	sub_7113();
+	party_tick();
+	tidy_groups();
+	drop_dead(6);
+	wear_off();
 	sub_32be(dat_438a, 0x20, 3, 0);
 	sub_02f0(dat_438c, 0);
 	sub_02f0(dat_4fb6, 0);
 	if (dat_4356 == 1) {
 		for (i = 0; i < nparty; i++)
 			draw_member(i);
-		sub_6fb6();
+		end_combat();
 		game_state = dat_4fce;
 	} else {
 		game_state = 11;
@@ -1215,7 +1215,7 @@ char *malloc();
 extern int dat_4352, dat_4fae;
 
 /* Start of combat. */
-sub_72d1()
+combat_start()
 {
 	int i, j;
 	char unused[0x296];
@@ -1244,7 +1244,7 @@ sub_72d1()
 	sub_3118(dat_438c);
 	sub_3118(dat_438a);
 	sub_02f0(dat_4fb6, 0);
-	sub_62ce();
+	encounter();
 	dat_500e = dat_4fce == 0x12 ? 0 : 1;
 	dat_5010 = dat_4fce == 0x12 ? 1 : 0;
 	if (dat_4fce == 0x12 && dat_4360 > 1) {
@@ -1252,7 +1252,7 @@ sub_72d1()
 		sub_3118(dat_4fb2);
 		sub_02f0(dat_4fb6, 0);
 		sub_2a63();
-		sub_45a6(1);
+		anim_delay(1);
 		strcpy(dat_5014, dat_43b6[1]->name[0]);
 		get_message(0xdb8, dat_5064);
 		set_cursor(dat_4fb6, 20 - (strlen(dat_5014) + strlen(dat_5064) + 1) / 2, 0);
@@ -1260,7 +1260,7 @@ sub_72d1()
 		win_puts(dat_4fb6, dat_5064, 14);
 		play_sound(0);
 	}
-	sub_5c7a();
+	party_tick();
 	game_state = 11;
 }
 
@@ -1291,7 +1291,7 @@ extern int dat_4fa6;
 extern char dat_4eec[][10];
 
 /* i if region i contains x, y; else -1. */
-sub_74ef(i, x, y)
+in_region(i, x, y)
 int i, x, y;
 {
 	if (dat_4faa->ox[i] <= x && dat_4faa->ox[i] + 7 >= x
@@ -1301,14 +1301,14 @@ int i, x, y;
 }
 
 /* Find the region holding x, y; make x, y local to it. */
-sub_752c(px, py, pz, x, y)
+locate(px, py, pz, x, y)
 int *px, *py, *pz, x, y;
 {
 	register int i, r;
 
-	if ((r = sub_74ef(*pz, x, y)) == -1 && (r = sub_74ef(dat_4fa6, x, y)) == -1) {
+	if ((r = in_region(*pz, x, y)) == -1 && (r = in_region(dat_4fa6, x, y)) == -1) {
 		i = (*pz + 1) % 12;
-		while ((r = sub_74ef(i, x, y)) == -1) {
+		while ((r = in_region(i, x, y)) == -1) {
 			i = (i + 1) % 12;
 			if (i == *pz)
 				return 1;
@@ -1322,7 +1322,7 @@ int *px, *py, *pz, x, y;
 }
 
 /* The next live event at x, y, z from event i on, or -1. */
-sub_75e3(x, y, z, i)
+find_event(x, y, z, i)
 int x, y, z;
 register int i;
 {
@@ -1337,19 +1337,19 @@ register int i;
 }
 
 /* Automap bit for a, b. */
-sub_7652(a, b, x, y, z)
+seen_bit(a, b, x, y, z)
 int a, b, x, y, z;
 {
-	if (sub_752c(&x, &y, &z, a, b - 1) != 0)
+	if (locate(&x, &y, &z, a, b - 1) != 0)
 		return game_state_arg != 10 && game_state_arg != 12 ? 2 : 0;
 	return sub_2925(dat_4faa->seen, z * 64 + y * 8 + x, 2);
 }
 
 /* The +120 bit for a, b. */
-sub_76b7(a, b, x, y, z)
+map_bit2(a, b, x, y, z)
 int a, b, x, y, z;
 {
-	if (sub_752c(&x, &y, &z, a - 1, b) != 0)
+	if (locate(&x, &y, &z, a - 1, b) != 0)
 		return game_state_arg != 10 && game_state_arg != 12 ? 2 : 0;
 	return sub_2925(dat_4faa->f120, z * 64 + y * 8 + x, 2);
 }
@@ -1357,7 +1357,7 @@ int a, b, x, y, z;
 extern int dat_4f9a;			/* facing: 0-3 */
 
 /* Move *px, *py by fwd ahead and side to the right, then locate it. */
-sub_771c(px, py, x, y, z, fwd, side)
+step_pos(px, py, x, y, z, fwd, side)
 int *px, *py, *x, *y, *z, fwd, side;
 {
 	switch (dat_4f9a) {
@@ -1378,7 +1378,7 @@ int *px, *py, *x, *y, *z, fwd, side;
 		*py += fwd;
 		break;
 	}
-	return sub_752c(x, y, z, *px, *py);
+	return locate(x, y, z, *px, *py);
 }
 
 extern int dat_5118;
@@ -1388,13 +1388,13 @@ extern char dat_514a[][8];
 
 /* Look at the square off to the side (-1, 0, 1) at depth dat_5118 and
    note what to draw there. */
-sub_779d(mx, my, x, y, z, off)
+look_side(mx, my, x, y, z, off)
 int mx, my, x, y, z, off;
 {
 	int u, r, f, d;
 	register int bit, v;
 
-	if (off != 0 && sub_771c(&mx, &my, &x, &y, &z, off, 0) != 0) {
+	if (off != 0 && step_pos(&mx, &my, &x, &y, &z, off, 0) != 0) {
 		if (dat_5118 == 0 && off == 0)
 			dat_433c = 0;
 		if (game_state_arg == 10 || game_state_arg == 12) {
@@ -1459,10 +1459,10 @@ int mx, my, x, y, z, off;
 		r = sub_2925(dat_4faa->f120, bit, 2);
 		break;
 	case 2:
-		r = sub_7652(mx, my, x, y, z);
+		r = seen_bit(mx, my, x, y, z);
 		break;
 	case 3:
-		r = sub_76b7(mx, my, x, y, z);
+		r = map_bit2(mx, my, x, y, z);
 		break;
 	}
 	f = sub_2925(dat_4faa->f1f8, bit, 4);
@@ -1506,7 +1506,7 @@ int mx, my, x, y, z, off;
 	int f, d;
 	register int bit, r;
 
-	if (off != 0 && sub_771c(&mx, &my, &x, &y, &z, off, 0) != 0) {
+	if (off != 0 && step_pos(&mx, &my, &x, &y, &z, off, 0) != 0) {
 		if (game_state_arg == 10 || game_state_arg == 12)
 			return 0;
 		return 2;
@@ -1522,7 +1522,7 @@ int mx, my, x, y, z, off;
 	r = 0;
 	switch (dat_4f9a) {
 	case 0:
-		r = sub_76b7(mx, my, x, y, z);
+		r = map_bit2(mx, my, x, y, z);
 		break;
 	case 1:
 		r = sub_2925(dat_4faa->seen, bit, 2);
@@ -1531,7 +1531,7 @@ int mx, my, x, y, z, off;
 		r = sub_2925(dat_4faa->f120, bit, 2);
 		break;
 	case 3:
-		r = sub_7652(mx, my, x, y, z);
+		r = seen_bit(mx, my, x, y, z);
 		break;
 	}
 	f = sub_2925(dat_4faa->f1f8, bit, 4);
@@ -1559,7 +1559,7 @@ int mx, my, x, y, z, off;
 	int f, d;
 	register int bit, r;
 
-	if (off != 0 && sub_771c(&mx, &my, &x, &y, &z, off, 0) != 0) {
+	if (off != 0 && step_pos(&mx, &my, &x, &y, &z, off, 0) != 0) {
 		if (game_state_arg == 10 || game_state_arg == 12)
 			return 0;
 		return 2;
@@ -1578,10 +1578,10 @@ int mx, my, x, y, z, off;
 		r = sub_2925(dat_4faa->f120, bit, 2);
 		break;
 	case 1:
-		r = sub_7652(mx, my, x, y, z);
+		r = seen_bit(mx, my, x, y, z);
 		break;
 	case 2:
-		r = sub_76b7(mx, my, x, y, z);
+		r = map_bit2(mx, my, x, y, z);
 		break;
 	case 3:
 		r = sub_2925(dat_4faa->seen, bit, 2);
@@ -1613,7 +1613,7 @@ extern int ndq;				/* DS:51a6 */
 extern struct dq dq[];			/* DS:51a8, 30 entries */
 
 /* Queue glyph g of picture slot at x, y. */
-sub_7f02(slot, x, y, g, a, b, c)
+queue_glyph(slot, x, y, g, a, b, c)
 int slot, x, y;
 unsigned char g;
 int a, b, c;
@@ -1638,7 +1638,7 @@ extern int dat_52f2, dat_52f4, dat_363e;
 extern int dat_0052[][3];
 
 /* Draw the walls, doors and specials of the square at depth d, side off. */
-sub_7fe1(d, kind, off, x, y, w0, w1, w2, w3, w4, w5, w6, w7, w8, w9, w10,
+draw_square(d, kind, off, x, y, w0, w1, w2, w3, w4, w5, w6, w7, w8, w9, w10,
     w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24,
     w25, w26, w27, w28, w29)
 int d, kind, off, x, y, w0, w1, w2, w3, w4, w5, w6, w7, w8, w9, w10;
@@ -1655,19 +1655,19 @@ int w25, w26, w27, w28, w29;
 			if (kind == 3) {
 				if (off == 1) {
 					if (d == 0 && dat_363e > 0)
-						sub_7f02(2, 0, 0, dat_363e + 15, x, y, d);
+						queue_glyph(2, 0, 0, dat_363e + 15, x, y, d);
 					else if (d > 0 || dat_363e == 0)
-						sub_7f02(0xff, w4 + d, -1, 0, -1, -1, d);
+						queue_glyph(0xff, w4 + d, -1, 0, -1, -1, d);
 				} else if (d > 0)
-					sub_7f02(0xff, w4 + d, -1, 0, -1, -1, d);
+					queue_glyph(0xff, w4 + d, -1, 0, -1, -1, d);
 			} else if (kind == 4) {
 				if (d > 0 || off == 1)
-					sub_7f02(2, dat_0052[d][off], 0, d + 10, x, y, d);
+					queue_glyph(2, dat_0052[d][off], 0, d + 10, x, y, d);
 			}
-			sub_7f02(0xff, w5 + d, w7 + d, 0, w6 + d, w8 + d, d);
-			sub_7f02(0xff, w9 + d, w11 + d, 0, w10 + d, w12 + d, d);
+			queue_glyph(0xff, w5 + d, w7 + d, 0, w6 + d, w8 + d, d);
+			queue_glyph(0xff, w9 + d, w11 + d, 0, w10 + d, w12 + d, d);
 			if (d > 0 || off == 1)
-				sub_7f02(2, dat_0052[d][off], 0, d + 13, x, y, d + 1);
+				queue_glyph(2, dat_0052[d][off], 0, d + 13, x, y, d + 1);
 			break;
 		case 5:
 			sub_36ac(dat_52f4 ? w14 + d : w13 + d, 1, dat_52f4 ? w13 + d : -1);
@@ -1680,12 +1680,12 @@ int w25, w26, w27, w28, w29;
 			break;
 		case 8:
 			if (d > 0 || off == 1)
-				sub_7f02(1, dat_0052[d][off], 0,
+				queue_glyph(1, dat_0052[d][off], 0,
 				    (dat_52f4 && d < 2 ? 18 : 0) + d * 2 + anim_frame + 1, x, y, d);
 			break;
 		case 9:
 			if (d > 0 || off == 1)
-				sub_7f02(2, dat_0052[d][off], 0, d + 1, x, y, d);
+				queue_glyph(2, dat_0052[d][off], 0, d + 1, x, y, d);
 			break;
 		case 10: case 11: case 12: case 13:
 			sub_36ac(dat_52f4 ? w20 + d : w19 + d, 0, dat_52f4 ? w19 + d : -1);
@@ -1714,7 +1714,7 @@ int w25, w26, w27, w28, w29;
 }
 
 /* Draw the square straight ahead at depth d. */
-sub_8529(d, kind, a, b, w0, w1, w2, w3, w4, w5, w6, w7, w8, w9, w10, w11)
+draw_ahead(d, kind, a, b, w0, w1, w2, w3, w4, w5, w6, w7, w8, w9, w10, w11)
 int d, kind, a, b, w0, w1, w2, w3, w4, w5, w6, w7, w8, w9, w10, w11;
 {
 	if (d == 3 && kind != 0 || kind == 2 || kind >= 7)
@@ -1735,10 +1735,10 @@ int d, kind, a, b, w0, w1, w2, w3, w4, w5, w6, w7, w8, w9, w10, w11;
 			sub_36ac(dat_52f2 ? w9 + d : w8 + d, 0, dat_52f2 ? w8 + d : -1);
 			break;
 		case 8:
-			sub_7f02(1, 0, 0, d * 2 + a + anim_frame, 0x48, 0xf8, d);
+			queue_glyph(1, 0, 0, d * 2 + a + anim_frame, 0x48, 0xf8, d);
 			break;
 		case 9:
-			sub_7f02(2, 0, 0, d + b, 0x48, 0xf8, d);
+			queue_glyph(2, 0, 0, d + b, 0x48, 0xf8, d);
 			break;
 		case 10: case 11: case 12: case 13:
 			sub_36ac(dat_52f2 ? w11 + d : w10 + d, 0, dat_52f2 ? w10 + d : -1);
@@ -1747,7 +1747,7 @@ int d, kind, a, b, w0, w1, w2, w3, w4, w5, w6, w7, w8, w9, w10, w11;
 }
 
 /* Draw the side wall and door of the square at depth d. */
-sub_8718(d, off, w0, w1, w2, w3, w4, w5)
+draw_sidewall(d, off, w0, w1, w2, w3, w4, w5)
 int d, off, w0, w1, w2, w3, w4, w5;
 {
 	if (dat_511a[d][off] == 0)
@@ -1844,7 +1844,7 @@ extern int dat_4ec8[][2], dat_4f86;
 extern char *dat_4fac;
 
 /* Draw the active-spell icons. */
-sub_898a()
+draw_icons()
 {
 	int i, g, f;
 
@@ -1880,4 +1880,162 @@ sub_898a()
 		sub_36ac(g, 0, -1);
 	}
 	sub_36a0(dat_4fac);
+}
+
+extern int dat_4fa4, dat_4fa2, dat_4fa0, dat_4f9e, dat_4f9c;	/* party position */
+extern int dat_52f8, dat_52fa, dat_52fc, dat_52fe, dat_5300;
+extern int dat_0042[], dat_004a[];
+
+/* Draw the maze view, far to near. */
+draw_maze()
+{
+	int mx, my, x, y, z, z2;
+	struct dq *p;
+	char str[2];
+	register int i;
+
+	mx = dat_4fa4;
+	my = dat_4fa2;
+	x = dat_4fa0;
+	y = dat_4f9e;
+	z = dat_4f9c;
+	dat_4fa6 = 0;
+	dat_433c = 1;
+	sub_3694(dat_4fbc, 0);
+	if (sub_28af(dat_4faa->f43a, z * 64 + y * 8 + x) == 1)
+		switch (game_state_arg) {
+		case 0: case 4: case 5:
+			draw_icons();
+			return;
+		}
+	for (i = 0; i < 4; i++) {
+		dat_514a[3][i] = 1;
+		dat_514a[0][i] = 1;
+		dat_514a[1][i] = 1;
+		dat_514a[4][i] = 1;
+		dat_514a[5][i] = 1;
+		dat_514a[2][i] = 1;
+		dat_514a[6][i] = 1;
+	}
+	setmem(dat_513e, 12, 0);
+	setmem(dat_511a, 12, 0);
+	setmem(dat_5182, 12, 0);
+	setmem(dat_5126, 0x18, 0);
+	setmem(dat_518e, 0x18, 0);
+	setmem(dq, 0x14a, 0);
+	ndq = 0;
+	dat_514a[0][0] = 0;
+	dat_514a[5][0] = 0;
+	dat_514a[2][0] = 0;
+	dat_514a[2][1] = 0;
+	dat_514a[6][0] = 0;
+	dat_514a[6][1] = 0;
+	z2 = z;
+	step_pos(&mx, &my, &x, &y, &z2, 0, -1);
+	dat_52f6 = 4;
+	dat_52f2 = (dat_4fa4 + dat_4fa2 + dat_4f9a) % 2;
+	dat_5118 = 0;
+	while (dat_5118 < dat_52f6) {
+		dat_52f4 = (dat_4fa4 + dat_4fa2 + dat_4f9a + dat_5118) % 2;
+		if (step_pos(&mx, &my, &x, &y, &z, 0, 1) != 0) {
+			if (game_state_arg == 10 || game_state_arg == 12) {
+				dat_511a[dat_5118][1] = 1;
+				dat_5126[dat_5118][1] = 1;
+				dat_52f8 = 0;
+				dat_52fa = 0;
+				dat_52fc = 0;
+			} else {
+				dat_52f8 = 2;
+				dat_52fa = 2;
+				dat_52fc = 2;
+			}
+		} else {
+			dat_52f8 = look_side(mx, my, x, y, z, 0);
+			dat_52fa = sub_7b86(mx, my, x, y, z, 0);
+			dat_52fc = sub_7d43(mx, my, x, y, z, 0);
+		}
+		dat_52fe = look_side(mx, my, x, y, z, -1);
+		dat_5300 = look_side(mx, my, x, y, z, 1);
+		if (dat_514a[3][dat_5118] == 1)
+			draw_square(dat_5118, dat_52f8, 1, 0x48, 0xf8, 0x7a, 0x7a, 0, 0, 0x5b,
+			    0x17, 0x17, 0x1a, 0x1a, 0x1d, 0x20, 0x20, 0x1d, 0xb2, 0xb2,
+			    0xc7, 0xc7, 0xf2, 0x101, 0x116, 0x116, 0x12b, 0x12b, 0x13a,
+			    0x13a, 0x149, 0x96, 0x96, 0xd6, 0xd6);
+		sub_8807(dat_5118, dat_52f8);
+		if (dat_514a[3][dat_5118] == 1)
+			draw_ahead(dat_5118, dat_52fa, 7, 4, 0xf, 0x13, 0x53, 0x57, 0x6a,
+			    0x72, 0xc1, 0xc4, 0x110, 0x113, 0x125, 0x128);
+		sub_886a(dat_5118, dat_52fa);
+		if (dat_514a[3][dat_5118] == 1)
+			draw_ahead(dat_5118, dat_52fc, 0xd, 7, 0x13, 0xf, 0x57, 0x53, 0x6e,
+			    0x76, 0xc4, 0xc1, 0x113, 0x110, 0x128, 0x125);
+		sub_889b(dat_5118, dat_52fc);
+		if (dat_514a[2][dat_5118] == 1)
+			draw_sidewall(dat_5118, 0, 0x7e, 0x92, 0x9a, 0xae, 0xda, 0xee);
+		if (dat_514a[0][dat_5118] == 1)
+			draw_square(dat_5118, dat_52fe, 0, 0x48, dat_0042[dat_5118], 0x82,
+			    0x8e, 3, 0xc, 0x5e, 0x23, 0x3e, 0x29, 0x44, 0x2f, 0x50, 0x35,
+			    0x4a, 0xb5, 0xbe, 0xca, 0xd3, 0xf5, 0x104, 0x119, 0x122,
+			    0x12e, 0x137, 0x13d, 0x146, 0x14c, 0x9e, 0xaa, 0xde, 0xea);
+		sub_88cc(dat_5118, dat_52fe);
+		if (dat_514a[1][dat_5118] == 1)
+			draw_square(dat_5118, dat_52fe, 0, dat_0042[dat_5118], 0xf8, 0x86,
+			    0x8a, 6, 9, 0x61, 0x26, 0x3b, 0x2c, 0x41, 0x32, 0x4d, 0x38,
+			    0x47, 0xb8, 0xbb, 0xcd, 0xd0, 0xf8, 0x107, 0x11c, 0x11f,
+			    0x131, 0x134, 0x140, 0x143, 0x14f, 0xa2, 0xa6, 0xe2, 0xe6);
+		sub_88f9(dat_5118, dat_52fe);
+		if (dat_514a[4][dat_5118] == 1)
+			draw_square(dat_5118, dat_5300, 2, 0x48, dat_004a[dat_5118], 0x8a,
+			    0x86, 9, 6, 0x64, 0x3b, 0x26, 0x41, 0x2c, 0x47, 0x38, 0x4d,
+			    0x32, 0xbb, 0xb8, 0xd0, 0xcd, 0xfb, 0x10a, 0x11f, 0x11c,
+			    0x134, 0x131, 0x143, 0x140, 0x152, 0xa6, 0xa2, 0xe6, 0xe2);
+		sub_892b(dat_5118, dat_5300);
+		if (dat_514a[5][dat_5118] == 1)
+			draw_square(dat_5118, dat_5300, 2, dat_004a[dat_5118], 0xf8, 0x8e,
+			    0x82, 0xc, 3, 0x67, 0x3e, 0x23, 0x44, 0x29, 0x4a, 0x35, 0x50,
+			    0x2f, 0xbe, 0xb5, 0xd3, 0xca, 0xfe, 0x10d, 0x122, 0x119,
+			    0x137, 0x12e, 0x146, 0x13d, 0x155, 0xaa, 0x9e, 0xea, 0xde);
+		sub_895d(dat_5118, dat_5300);
+		if (dat_514a[6][dat_5118] == 1)
+			draw_sidewall(dat_5118, 2, 0x92, 0x7e, 0xae, 0x9a, 0xee, 0xda);
+		dat_5118++;
+	}
+	for (dat_5118 = dat_52f6; dat_5118 >= 0; dat_5118--) {
+		for (i = ndq - 1; i >= 0; i--) {
+			p = &dq[i];
+			dat_52f4 = (p->c + dat_4fa4 + dat_4fa2 + dat_4f9a) % 2;
+			if (p->c == dat_5118 && p->slot == 0xff) {
+				if (p->x != -1) {
+					if (p->a != -1)
+						sub_36ac(dat_52f4 ? p->a : p->x, p->glyph,
+						    dat_52f4 ? p->x : -1);
+					else
+						sub_36ac(p->x, p->glyph, -1);
+				}
+				if (p->y != -1) {
+					if (p->b != -1)
+						sub_36ac(dat_52f4 ? p->b : p->y, p->glyph,
+						    dat_52f4 ? p->y : -1);
+					else
+						sub_36ac(p->y, p->glyph, -1);
+				}
+			}
+		}
+		for (i = ndq - 1; i >= 0; i--) {
+			p = &dq[i];
+			if (p->c == dat_5118 && p->slot != 0xff) {
+				str[0] = p->glyph;
+				str[1] = 0;
+				sub_3670(p->slot, p->x, p->y, p->a, p->b, 0, 0, str);
+			}
+		}
+	}
+	draw_icons();
+}
+
+/* Draw the maze view and show it. */
+show_maze()
+{
+	draw_maze();
+	sub_36a0(dat_4fbc);
 }
