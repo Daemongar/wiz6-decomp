@@ -216,10 +216,11 @@ def main():
     os.makedirs(work)
     with open(os.path.join(work, "SRC.C"), "w", newline="\r\n", encoding="latin1") as f:
         f.write(text)
-    # Shared headers (include/*.h) are copied next to SRC.C for #include "x.h".
+    # Shared headers (include/*.h) and shared code linked into several
+    # overlays (include/*.c) are copied next to SRC.C for #include "x.h".
     incdir = os.path.join(ROOT, "include")
     for h in sorted(os.listdir(incdir)) if os.path.isdir(incdir) else []:
-        if h.lower().endswith(".h"):
+        if h.lower().endswith((".h", ".c")):
             with open(os.path.join(incdir, h), encoding="latin1") as fi, \
                  open(os.path.join(work, h.upper()), "w", newline="\r\n", encoding="latin1") as fo:
                 fo.write(fi.read())
