@@ -574,3 +574,175 @@ protection()
 	dat_4fc0 = 1;
 	return 0;
 }
+
+struct scenhdr {		/* SCENARIO.HDR / savegame header, DS:33f8 */
+	char f0[0x148];
+	char dirs[4][20];	/* +148 = data_dirs */
+	unsigned char sound_mode, f199, layout, f19b, f19c, adapter;
+};
+extern struct scenhdr scen_hdr;
+
+struct xy { int a, b; };
+struct savestate {		/* 0x42 bytes after the scenario records */
+	int arg;
+	int f2, f4, f6, f8, fa, fc, fe, f10, f12, f14, f16, f18, f1a;
+	long l1c, l20, l24;
+	struct xy pos[6];
+	int nparty;
+};
+
+struct pc {			/* party member, 0x1b0 bytes */
+	char f0[0x19c];
+	unsigned char portrait;
+	char f19d[0x13];
+};
+extern struct pc party[];		/* DS:43e8 */
+extern int nparty;			/* DS:43ce */
+
+extern int dat_4fa4, dat_4fa2, dat_4fa0, dat_4f9e, dat_4f9c, dat_4f9a;
+extern int dat_4f98, dat_4f96, dat_4f94, dat_4f92, dat_4f90, dat_4f8e;
+extern int dat_4f8c;
+extern long dat_4f80, dat_4f7c, dat_4f78;
+extern struct xy dat_4ec8[];
+extern int dat_3304, dat_3306, dat_3318, dat_4fc8, disk_id;
+extern long dat_07d2[], dat_080a[];
+
+#define LOAD_FAILED(beep) { \
+	sub_5211(errmsg, beep); \
+	close(fd); \
+	if (swapped) \
+		insert_disk(dir0, disk, reopen, 1); \
+	return -1; \
+}
+
+/*
+ * mode 0: start from NEWGAME.DBS; otherwise load SAVEGAME.DBS (and, for
+ * mode 1, the party).  Returns 0, or -1 if the file can't be read.
+ */
+load_game(mode)
+int mode;
+{
+	int i, j, fd;
+	struct savestate st;
+	struct pc rec;
+	int n;
+	char path[40];
+	char buf1[1432];
+	char buf2[1740];
+	struct scenhdr hdr;
+	int swapped, disk;
+	char dir0[20];
+	char dir3[20];
+	char errmsg[40];
+	char loadmsg[40];
+	char msg1[40];
+	char msg2[40];
+	int reopen;
+
+	swapped = 0;
+	disk = disk_id;
+	disk = scen_hdr.layout == 5 && disk > 0 ? disk + 2 : disk;
+	sub_3640();
+	get_message(0x4bc, msg1);
+	get_message(0x4bd, msg2);
+	get_message(0x8d2, errmsg);
+	get_message(0x8d3, loadmsg);
+	reopen = 1;
+	if (mode == 0)
+		strcpy(path, make_path("NEWGAME.DBS", 1));
+	else {
+		copy_thru(dir0, scen_hdr.dirs[0], ':');
+		copy_thru(dir3, scen_hdr.dirs[3], ':');
+		strcpy(path, dir0);
+		if (strlen(dir3) > 0) {
+			if (strcmp(dir0, dir3) == 0 || scen_hdr.layout == 5)
+				swapped = 1;
+			insert_disk(dir3, -1, swapped, 0);
+			reopen = swapped != 0 ? 0 : 1;
+			strcpy(path, scen_hdr.dirs[3]);
+		} else if (scen_hdr.layout > 1) {
+			swapped = 1;
+			insert_disk(dir0, -1, swapped, 0);
+			reopen = swapped != 0 ? 0 : 1;
+			strcpy(path, dir0);
+		} else if (strlen(scen_hdr.dirs[3]) > 0)
+			strcpy(path, scen_hdr.dirs[3]);
+		strcat(path, "SAVEGAME.DBS");
+	}
+	if ((fd = open(path, 0)) == -1) {
+		sub_5211(errmsg, 1);
+		if (swapped)
+			insert_disk(dir0, disk, reopen, 1);
+		return -1;
+	}
+	sub_09fb(active_window, 0);
+	sub_2a63();
+	if (mode == 0)
+		sub_4f79(msg1, msg2);
+	else
+		sub_51e4(loadmsg);
+	hdr = scen_hdr;
+	lseek(fd, 0L, 0);
+	if ((n = read(fd, &scen_hdr, 0x19e)) <= 0)
+		LOAD_FAILED(0);
+	for (j = 0; j < 4; j++)
+		strcpy(scen_hdr.dirs[j], hdr.dirs[j]);
+	scen_hdr.sound_mode = hdr.sound_mode;
+	scen_hdr.f199 = hdr.f199;
+	scen_hdr.layout = hdr.layout;
+	scen_hdr.f19b = hdr.f19b;
+	scen_hdr.f19c = hdr.f19c;
+	scen_hdr.adapter = hdr.adapter;
+	dat_4fc8 = scen_hdr.f199;
+	for (j = 0; j < dat_3318; j++) {
+		if ((n = read(fd, buf1, dat_3304)) <= 0)
+			LOAD_FAILED(0);
+		if ((n = read(fd, buf2, dat_3306)) <= 0)
+			LOAD_FAILED(0);
+		if (j < 14) {
+			far_move((char far *)buf1, dat_07d2[j], 0x542);
+			far_move((char far *)buf2, dat_080a[j], 0x6cc);
+		}
+	}
+	if ((n = read(fd, &st, 0x42)) <= 0)
+		LOAD_FAILED(0);
+	dat_4fa4 = st.f2;
+	dat_4fa2 = st.f4;
+	dat_4fa0 = st.f6;
+	dat_4f9e = st.f8;
+	dat_4f9c = st.fa;
+	dat_4f9a = st.fc;
+	game_state_arg = st.arg;
+	dat_4f96 = st.f10;
+	dat_4f94 = st.f12;
+	dat_4f92 = st.f14;
+	dat_4f90 = st.f16;
+	dat_4f8e = st.f18;
+	dat_4f8c = st.f1a;
+	dat_4f98 = st.fe;
+	for (i = 0; i < 6; i++) {
+		dat_4ec8[i].a = st.pos[i].a;
+		dat_4ec8[i].b = st.pos[i].b;
+	}
+	dat_4f80 = st.l1c;
+	dat_4f7c = st.l20;
+	dat_4f78 = st.l24;
+	if (mode == 1) {
+		nparty = 0;
+		for (i = 0; i < st.nparty; i++) {
+			if ((n = read(fd, &rec, 0x1b0)) <= 0)
+				LOAD_FAILED(0);
+			dat_43d0[nparty] = free_id(nparty);
+			party[nparty] = rec;
+			nparty++;
+		}
+	}
+	close(fd);
+	if (swapped)
+		insert_disk(dir0, disk, reopen, 1);
+	for (i = 0; i < nparty; i++) {
+		load_portrait(party[i].portrait, dat_43d0[i]);
+		sub_6091(i);
+	}
+	return 0;
+}

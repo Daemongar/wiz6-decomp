@@ -89,3 +89,7 @@ WBASE  CS:523f anim_getkey
 WBASE  CS:529e get_line
 WBASE  CS:5416 put_glyph
 WBASE  CS:543f protection                # disabled in this release
+WBASE  CS:570a load_game                 # NEWGAME.DBS / SAVEGAME.DBS
+WROOT  DS:33f8 scen_hdr                  # struct scenhdr, 0x19e bytes
+WROOT  DS:43e8 party                     # struct pc[6], 0x1b0 each
+WROOT  DS:43ce nparty
