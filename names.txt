@@ -9,3 +9,13 @@ WROOT  DS:4fe8 pic_fd
 WINIT  CS:45a3 load_file
 WINIT  CS:469f read_file_into
 WINIT  CS:4721 load_monster_pic
+WROOT  CS:0000 shutdown                  # release resources by exit code
+WROOT  CS:00ea far_alloc
+WROOT  CS:00fe far_move
+WROOT  CS:011a open_window
+WROOT  CS:02d2 close_window
+WROOT  CS:030b set_cursor
+WROOT  CS:033f clear_lines
+WROOT  CS:0396 pad_to
+WROOT  CS:03e4 newline
+WROOT  CS:040e strrev
