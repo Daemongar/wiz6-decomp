@@ -769,11 +769,6 @@ int n;
 	sub_2b19(win);
 }
 
-struct spell {
-	unsigned char school, lvl, cost, f3, target, f5;
-};
-extern struct spell dat_00de[];
-
 /* List the spells of a school that member n knows; returns the count. */
 known_spells(n, school, out)
 int n, school, *out;
@@ -1163,17 +1158,6 @@ int *qty;
 	sub_2b19(win);
 }
 
-struct itemrec {			/* item database record, 0x4a bytes */
-	char name[0x18];
-	int lvl;			/* +18 */
-	unsigned char fl1, fl2;		/* +1a */
-	int spell;			/* +1c: power * 256 + spell */
-	char f1e[0x27];
-	unsigned char kind;		/* +45 */
-	char f46[4];
-};
-
-extern unsigned char dat_00cc[];	/* by item kind: 1 = has charges */
 
 /* Choose an item for member n to use, and its target. Returns the item, -1 = back. */
 choose_item(win, n)

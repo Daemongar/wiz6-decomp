@@ -240,8 +240,6 @@ int msg;
 	return sel;
 }
 
-struct dice { int base; unsigned char n, sides; };	/* base + n d sides */
-
 roll(d)
 struct dice d;
 {
@@ -1096,11 +1094,6 @@ int n;
 	sub_2b19(win);
 }
 
-struct spell {
-	unsigned char school, lvl, cost, f3, target, f5;
-};
-extern struct spell dat_00de[];
-
 /* List the spells of a school that member n knows; returns the count. */
 known_spells(n, school, out)
 int n, school, *out;
@@ -1467,17 +1460,6 @@ int n, pos, active;
 	sub_2b19(win);
 }
 
-struct itemrec {			/* item database record, 0x4a bytes */
-	char name[0x18];
-	int lvl;			/* +18 */
-	unsigned char fl1, fl2;		/* +1a */
-	int spell;			/* +1c: power * 256 + spell */
-	char f1e[0x27];
-	unsigned char kind;		/* +45 */
-	char f46[4];
-};
-
-extern unsigned char dat_00cc[];
 extern struct window *dat_4fb0, *dat_4fb2;
 extern char scen_hdr[][10];
 extern int dat_4eca;
@@ -1606,13 +1588,13 @@ use_item(n)
 					use_charge(n, k);
 					cast_effect(n, spell, power, dat_51b6);
 				}
-			} else if (rec.kind == 4 && game_state_arg == rec.lvl) {
+			} else if (rec.use == 4 && game_state_arg == rec.lvl) {
 				sub_2881(dat_4eec[rec.lvl], rec.fl1, 0);
 				sub_2881(scen_hdr[rec.lvl], rec.fl1, 0);
 				sub_2881(dat_4eec[rec.lvl], rec.fl2, 1);
 				sub_2881(scen_hdr[rec.lvl], rec.fl2, 1);
 				use_charge(n, k);
-			} else if (rec.kind == 5) {
+			} else if (rec.use == 5) {
 				if (game_state_arg == 8)
 					dat_4eca = 1;
 				else {

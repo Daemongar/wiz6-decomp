@@ -248,8 +248,6 @@ int msg, f;
 	sub_31d1(dat_4fb2);
 }
 
-struct dice { int base; unsigned char n, sides; };	/* base + n d sides */
-
 roll(d)
 struct dice d;
 {

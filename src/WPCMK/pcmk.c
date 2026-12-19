@@ -845,11 +845,6 @@ struct window *win;
 	sub_2b19(win);
 }
 
-struct spell {
-	unsigned char school, lvl, cost, f3, target, f5;
-};
-extern struct spell dat_00de[];
-
 /* List the spells of a school that the new character knows. */
 known_spells(school, out)
 int school, *out;
@@ -1597,18 +1592,6 @@ init_react()
 	set_react(31, 9);
 }
 
-struct dice { int base; unsigned char n, sides; };	/* base + n d sides */
-
-struct itemrec {			/* item database record, 0x4a bytes */
-	char name[0x14];
-	struct dice charges;		/* +14 */
-	char f18[6];
-	int weight;			/* +1e */
-	char f20[0x1b];
-	unsigned char flags;		/* +3b */
-	unsigned char kind, glyph;	/* +3c */
-	char f3e[0xc];
-};
 
 /* Add database item id to the new character's pack. */
 give_item(id)

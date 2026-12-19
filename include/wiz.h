@@ -110,3 +110,26 @@ extern struct picslot dat_36de[];
 extern unsigned char dat_432c[];	/* picture loaded in each slot, 0xff = none */
 extern char dat_4322[];
 extern int pic_fd;
+
+struct spell {
+	unsigned char school, lvl, cost, f3, target, f5;
+};
+extern struct spell dat_00de[];		/* by spell number */
+
+struct dice { int base; unsigned char n, sides; };	/* base + n d sides */
+
+struct itemrec {			/* item database record, 0x4a bytes */
+	char name[0x14];
+	struct dice charges;		/* +14 */
+	int lvl;			/* +18 */
+	unsigned char fl1, fl2;		/* +1a */
+	int spell;			/* +1c: power * 256 + spell */
+	int weight;			/* +1e */
+	char f20[0x1b];
+	unsigned char flags;		/* +3b */
+	unsigned char kind, glyph;	/* +3c */
+	char f3e[7];
+	unsigned char use;		/* +45: special effect when used */
+	char f46[4];
+};
+extern unsigned char dat_00cc[];	/* by item kind: 1 = has charges */

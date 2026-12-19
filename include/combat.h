@@ -1,7 +1,5 @@
 /* Combat data: groups 0 (party), 1-3 (monsters) and 6 (allies). */
 
-struct dice { int base; unsigned char n, sides; };	/* base + n d sides */
-
 struct member {			/* one monster of a group, 0x2c bytes */
 	int f0, hp, maxhp, sp, maxsp;
 	int fa, fc;		/* arguments of the action and of its second attack */
