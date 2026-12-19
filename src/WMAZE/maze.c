@@ -14,7 +14,7 @@ extern int dat_4fce, dat_4f8a, dat_4ee8, dat_4eca;
 ovmain()
 {
 	if (game_state == 0x17)
-		sub_7868(rnd(10) + 4);
+		flee(rnd(10) + 4);
 	if (game_state == 6)
 		sub_4937(game_state_arg);
 	if (game_state == 5)
@@ -1408,4 +1408,185 @@ maze_loop()
 			break;
 		}
 	} while (game_state == 5);
+}
+
+/* Put the party at x, y. */
+move_to(x, y)
+{
+	dat_4fa4 = x;
+	dat_4fa2 = y;
+	locate(&dat_4fa0, &dat_4f9e, &dat_4f9c, dat_4fa4, dat_4fa2);
+}
+
+/* Flee one square in direction dir, avoiding squares set in visited;
+   1 if blocked (the party stays put). */
+flee_step(dir, visited)
+int dir;
+char *visited;
+{
+	int a, b, c, ox, oy;
+	register int cell;
+
+	cell = dat_4f9c * 64 + dat_4f9e * 8 + dat_4fa0;
+	c = sub_2925(dat_4faa->f1f8, cell, 4);
+	if ((c == 1 || c == 2) && sub_2925(dat_4faa->f378, cell, 2) == dir)
+		return 1;
+	ox = dat_4fa4;
+	oy = dat_4fa2;
+	sub_55ef(dir, 1);
+	if (locate(&dat_4fa0, &dat_4f9e, &dat_4f9c, dat_4fa4, dat_4fa2)) {
+		move_to(ox, oy);
+		return 1;
+	}
+	cell = dat_4f9c * 64 + dat_4f9e * 8 + dat_4fa0;
+	if (sub_28af(visited, cell) == 1 || sub_28af(dat_4e08, cell) == 1) {
+		move_to(ox, oy);
+		return 1;
+	}
+	a = sub_28af(dat_4faa->f43a, cell);
+	b = sub_28af(dat_4faa->f49a, cell);
+	if (a == 1) {
+		switch (game_state_arg) {
+		case 0:
+		case 1:
+		case 2:
+		case 3:
+		case 4:
+		case 6:
+		case 8:
+		case 10:
+		case 12:
+			if (game_state_arg != 12 || dat_4f9c < 9) {
+				move_to(ox, oy);
+				return 1;
+			}
+			break;
+		}
+	}
+	if (b == 1) {
+		switch (game_state_arg) {
+		case 2:
+			move_to(ox, oy);
+			return 1;
+		}
+	}
+	dat_4ee8 = dat_4fa8->first[dat_4f9c];
+	return 0;
+}
+
+/* Flee one square ahead; 1 if blocked. */
+flee_ahead(visited)
+char *visited;
+{
+	int k;
+
+	k = sub_548e(dat_4f9a, dat_4f9c, dat_4fa0, dat_4f9e, dat_4fa4, dat_4fa2);
+	if (k < 2)
+		return flee_step(dat_4f9a, visited);
+	return 1;
+}
+
+/* Show the view from the remembered position for a moment. */
+sub_77ea()
+{
+	int x, y, a, b, c;
+
+	x = dat_4fa4;
+	y = dat_4fa2;
+	a = dat_4fa0;
+	b = dat_4f9e;
+	c = dat_4f9c;
+	dat_4fa4 = dat_4f96;
+	dat_4fa2 = dat_4f94;
+	dat_4fa0 = dat_4f92;
+	dat_4f9e = dat_4f90;
+	dat_4f9c = dat_4f8e;
+	show_maze();
+	sub_533b(2);
+	dat_4fa4 = x;
+	dat_4fa2 = y;
+	dat_4fa0 = a;
+	dat_4f9e = b;
+	dat_4f9c = c;
+}
+
+sub_7859()
+{
+	sub_2a63();
+	sub_53e5(0x7f9);
+	return 1;
+}
+
+/* Run away up to n squares. */
+flee(n)
+int n;
+{
+	int back, turn, shown, dir, moved;
+	char visited[0x60];
+
+	setmem(visited, 0x60, 0);
+	dat_4fce = 0x17;
+	game_state = 5;
+	sub_09fb(active_window, 0);
+	shown = 0;
+	sub_2881(visited, dat_4f9c * 64 + dat_4f9e * 8 + dat_4fa0, 1);
+	back = dat_4f9a;
+	if (game_state_arg == dat_4f98)
+		back = (dat_4f8c + 2) % 4;
+	turn = (dat_4f9a + 3) % 4 == back ? 3 : 1;
+	while (dat_4f9a != back) {
+		dat_4f9a = (dat_4f9a + turn) % 4;
+		show_maze();
+		if (shown == 0)
+			shown = sub_7859();
+		sub_533b(2);
+	}
+	dir = -1;
+	do {
+		moved = 0;
+		save_pos();
+		if (dir != -1 && rnd(4) == 0) {
+			dat_4f9a = (dat_4f9a + dir) % 4;
+			if (flee_ahead(visited) == 0) {
+				if (shown == 0)
+					shown = sub_7859();
+				sub_77ea();
+				moved = 1;
+			} else {
+				dat_4f9a = (dat_4f9a + 2) % 4;
+				if (flee_ahead(visited) == 0) {
+					if (shown == 0)
+						shown = sub_7859();
+					sub_77ea();
+					moved = 1;
+				} else
+					dat_4f9a = dat_4f8c;
+			}
+		}
+		if (moved == 0 && flee_ahead(visited) == 1) {
+			dat_4f9a = ((rnd(2) == 0 ? 1 : 3) + dat_4f9a) % 4;
+			if (flee_ahead(visited) == 0)
+				sub_77ea();
+			else {
+				dat_4f9a = (dat_4f9a + 2) % 4;
+				if (flee_ahead(visited) == 0)
+					sub_77ea();
+				else {
+					dat_4f9a = dat_4f8c;
+					sub_09fb(active_window, 1);
+					return;
+				}
+			}
+		}
+		sub_2881(visited, dat_4f9c * 64 + dat_4f9e * 8 + dat_4fa0, 1);
+		show_maze();
+		if (shown == 0)
+			shown = sub_7859();
+		sub_533b(2);
+		dir = rnd(2) ? 1 : 3;
+		n--;
+	} while (n > 0 && find_event(dat_4fa0, dat_4f9e, dat_4f9c, dat_4ee8) == -1);
+	sub_55b7(2);
+	sub_533b(dat_4fca / 4);
+	sub_09fb(active_window, 1);
 }

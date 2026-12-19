@@ -259,3 +259,7 @@ WMAZE  CS:6cf8 camp_menu
 WMAZE  CS:6f30 put_2x2
 WMAZE  CS:6fa3 put_4x2
 WMAZE  CS:7020 maze_loop
+WMAZE  CS:75d7 move_to
+WMAZE  CS:7601 flee_step
+WMAZE  CS:77a8 flee_ahead
+WMAZE  CS:7868 flee
