@@ -241,3 +241,12 @@ WMELE  DS:5300 vk_sider
 WMAZE  DS:5228 vk_sider
 WMAZE  DS:50ce ndq
 WMAZE  DS:50d0 dq
+WMAZE  CS:4ac7 gauge
+WMAZE  CS:4ba8 draw_member
+WMAZE  CS:4ee7 member_name
+WMAZE  CS:4f2c choose_member
+WMAZE  CS:5534 get_choice
+WMAZE  CS:5651 save_pos
+WMAZE  CS:56a9 restore_pos
+WMAZE  CS:56f4 step
+WMAZE  CS:5a9d draw_menu_item

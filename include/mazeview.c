@@ -5,31 +5,7 @@
 extern int dat_433c, anim_frame;
 extern char *dat_4fbc;
 
-struct maze {			/* DS:4faa -> */
-	char f0[0x60];
-	unsigned char seen[0xc0];	/* +060 automap bits */
-	unsigned char f120[0xc0];	/* +120 bits */
-	unsigned char ox[12];	/* +1e0 region origins */
-	unsigned char oy[12];	/* +1ec */
-	unsigned char f1f8[0x180];	/* +1f8 4-bit fields */
-	unsigned char f378[0xc0];	/* +378 2-bit fields */
-	char f438[2];
-	unsigned char f43a[0x60];	/* +43a bits */
-	unsigned char f49a[0x60];	/* +49a bits */
-};
-extern struct maze *dat_4faa;
-
-struct mevents {		/* DS:4fa8 -> */
-	char f0[0x360];
-	unsigned char n[0x90];	/* +360 */
-	unsigned char x[0x90];	/* +3f0 */
-	unsigned char y[0x90];	/* +480 */
-	unsigned char z[0x90];	/* +510 */
-	unsigned char flag[0x90];	/* +5a0 */
-};
-extern struct mevents *dat_4fa8;
-extern int dat_4fa6;
-extern char dat_4eec[][10];
+#include "maze.h"
 
 /* i if region i contains x, y; else -1. */
 in_region(i, x, y)
