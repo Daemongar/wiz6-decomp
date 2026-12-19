@@ -350,3 +350,5 @@ WDOPT  CS:59c4 draw_glyph
 WDOPT  CS:5a2f draw_cell
 WDOPT  CS:5b4f draw_hborder
 WDOPT  CS:5be2 show_map
+WDOPT  CS:6004 adjust
+WDOPT  CS:6054 cast_effect

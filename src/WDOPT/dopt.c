@@ -790,3 +790,148 @@ show_map(mode)
 	dat_4330 = 0xff;
 	dat_4326 = 0;
 }
+
+/* Move v toward amt: mode 1 lowers a positive v, mode 0 raises a negative one. */
+adjust(amt, v, mode)
+{
+	if (mode == 1) {
+		if (v > 0)
+			v -= amt;
+		else if (0 - amt < v)
+			v = 0 - amt;
+	} else if (mode == 0) {
+		if (v < 0)
+			v += amt;
+		else if (v < amt)
+			v = amt;
+	}
+	return v;
+}
+
+extern int dat_4ec8, dat_4ecc, dat_4ece, dat_4ed0, dat_4ed2, dat_4ed4, dat_4ed6;
+extern int dat_4ed8, dat_4eda, dat_4edc;
+
+/* Effect of a non-combat spell. */
+cast_effect(caster, spell, power, target)
+{
+	int a, b;
+
+	switch (spell) {
+	case 0x35:
+		dat_4ed0 += power * 50;
+		dat_4ed2 = adjust(power * 5 + 0x46, dat_4ed2, 0);
+		break;
+	case 0x44:
+		dat_4ed4 += power * 35;
+		dat_4ed6 = adjust((power - 1) / 2 + 1, dat_4ed6, 0);
+		break;
+	case 0x29:
+		dat_4ecc += power * 50;
+		dat_4ece = adjust((power - 1) / 2 + 1, dat_4ece, 0);
+		break;
+	case 0x1e:
+		dat_4edc += power * 5;
+		break;
+	case 0x26:
+		dat_4ec8 += 100 * power;
+		break;
+	case 0x46:
+		dat_4ed8 += power * 50;
+		dat_4eda = adjust(power * 5, dat_4eda, 0);
+		break;
+	case 0xa:
+		a = roll(mkdice(power * 2, 8, power));
+		party[target].sp += a;
+		if (party[target].sp > party[target].maxsp)
+			party[target].sp = party[target].maxsp;
+		break;
+	case 0xf:
+		a = party[target].cond[3] - power * 25;
+		if (a < 0)
+			a = 0;
+		party[target].cond[3] = a;
+		break;
+	case 0x1a:
+		a = party[target].f1a4 - power;
+		if (a <= 0) {
+			a = 0;
+			party[target].cond[5] = 0;
+		}
+		party[target].f1a4 = a;
+		a = party[target].cond[5] - power * 5;
+		if (a <= 0) {
+			a = 0;
+			party[target].f1a4 = 0;
+		}
+		party[target].cond[5] = a;
+		break;
+	case 0x2e:
+		if (party[target].f1a1 == 2 && power * 3 > 0x15 - party[target].f12f) {
+			party[target].f12f--;
+			if (rnd(0x15) > party[target].f12f) {
+				party[target].f1a1 = 3;
+				party[target].hp = 0;
+				party[target].sp = 0;
+			} else
+				party[target].f1a1 = 0;
+		}
+		break;
+	case 0x39:
+		a = party[target].cond[7] - power * 25;
+		if (a < 0)
+			a = 0;
+		party[target].cond[7] = a;
+		break;
+	case 0x33:
+		for (b = 1; b <= 9; b++)
+			if (b == 1 || b == 2 || b == 4 || b == 8 || b == 9) {
+				a = party[target].cond[b] - power * 2;
+				if (a < 0)
+					a = 0;
+				party[target].cond[b] = a;
+			}
+		break;
+	case 0x40:
+		a = roll(mkdice(power, 7, power));
+		party[target].hp += a;
+		if (party[target].hp > party[target].maxhp)
+			party[target].hp = party[target].maxhp;
+		break;
+	case 0x4d:
+		if (party[target].f1a1 == 3 && power * 3 > 0x12 - party[target].f12f) {
+			party[target].f12f--;
+			party[target].f1a1 = 0;
+			party[target].hp = 1;
+			party[target].sp = party[target].maxsp / 10;
+			party[target].f26++;
+		}
+		break;
+	case 0x27:
+		if (spell_unlock(power) == -1)
+			;
+		break;
+	case 0x3c:
+		show_map(power);
+		break;
+	case 0x3e:
+		break;
+	case 0x50:
+		a = roll(mkdice(power, 8, power));
+		party[caster].sp += a;
+		if (party[caster].sp > party[caster].maxsp)
+			party[caster].sp = party[caster].maxsp;
+		a = roll(mkdice(power, 2, 0));
+		party[caster].hp += a;
+		if (party[caster].hp > party[caster].maxhp)
+			party[caster].hp = party[caster].maxhp;
+		break;
+	case 0x51:
+		for (a = 0; a < 6; a++) {
+			b = roll(mkdice(power, 10, 0));
+			party[caster].f28[a].cur += b;
+			if (party[caster].f28[a].cur > party[caster].f28[a].max)
+				party[caster].f28[a].cur = party[caster].f28[a].max;
+		}
+		break;
+	}
+}

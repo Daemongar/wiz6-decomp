@@ -59,7 +59,8 @@ struct pc {			/* party member, 0x1b0 bytes */
 	unsigned char cond[10];		/* +122 */
 	char f12c;
 	unsigned char f12d;
-	char f12e[2];
+	char f12e;
+	unsigned char f12f;		/* +12f: vitality? lost on each resurrection */
 	unsigned char f130;		/* +130 */
 	char f131[3];
 	unsigned char skill[0x30];	/* +134 */
